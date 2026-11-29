@@ -1,17 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import { GoalLink } from "@/app/my/goal/goal-link";
 import { MAJOR_ICON } from "@/app/ranking/format";
 import { Button } from "@/components/common/button";
 import { CategoryTile } from "@/components/common/category-tile";
-import { ProductCard } from "@/components/common/product-card";
 import { SearchFieldLink } from "@/components/common/search-field";
 import { SectionHeader } from "@/components/common/section-header";
 import { TopBarButton } from "@/components/common/top-bar";
 import { IconBarcode } from "@/components/icons";
-
-import type { Goal, PopularProduct } from "./_fixtures";
 
 /*
  * 2-1 홈의 칸들. 【최종】 2-1 홈(첫 방문 · 사용 중 · 담아 둔 비교함이 있을 때)과 메모를 따른다.
@@ -107,37 +103,6 @@ export function CategorySection() {
         >
           종류 전체 보기<span aria-hidden>&nbsp;›</span>
         </Link>
-      </div>
-    </section>
-  );
-}
-
-export function PopularSection({
-  goal,
-  products,
-}: {
-  goal: Goal;
-  products: PopularProduct[];
-}) {
-  return (
-    <section>
-      {/* 【최종】 메모(안 정함): 순서와 제목은 인기 자료가 생기면 다시 정한다. 지금은 서버가 주는 임시 순서 */}
-      <SectionHeader
-        title="쿠팡에서 살 수 있는 제품"
-        actionLabel="전체"
-        actionHref="/ranking?seller=COUPANG"
-        description={
-          // 【최종】 메모: 목표 → 5-2 목표 바꾸기
-          <GoalLink
-            fallback={goal}
-            className="text-[12px] leading-5 font-medium text-brand-link"
-          />
-        }
-      />
-      <div className="flex gap-2.5 overflow-x-auto px-5 pt-1 pb-8">
-        {products.map((p) => (
-          <ProductCard key={p.id} product={p} />
-        ))}
       </div>
     </section>
   );
