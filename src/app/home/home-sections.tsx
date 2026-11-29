@@ -39,14 +39,14 @@ export function SearchSection() {
       {/* 【최종】: 조건 없이 늘 보인다. 누르면 5-7 내 몸에 맞추기 */}
       <Link href="/my/body" className="mt-[15px] block">
         <Image
-          src="/home/ai-banner.png"
+          src="/home/body-banner.png"
           width={1206}
           height={273}
           // 첫 화면 맨 위 그림이라 먼저 받는다
           loading="eager"
           fetchPriority="high"
           sizes="(max-width: 420px) 100vw, 420px"
-          alt="AI 영양 진단까지 하면 추천이 더 정교해져요"
+          alt="내 몸에 맞춘 영양 기준으로 다이어트 점수를 확인하세요. 키, 체중, 활동량으로 나만의 기준을 만들어요"
           className="h-auto w-full"
         />
       </Link>
