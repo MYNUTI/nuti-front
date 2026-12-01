@@ -31,6 +31,7 @@ describe("lookupBarcode (API)", () => {
         barcode: "8801062633029",
         result: productResultDto({ state: "NO_SCORE", goals: [] }),
         candidates: null,
+        knownName: null,
       }),
     );
     await expect(lookupBarcode("08801062633029")).resolves.toMatchObject({
@@ -47,6 +48,7 @@ describe("lookupBarcode (API)", () => {
         barcode: "8801062633029",
         result: null,
         candidates: null,
+        knownName: null,
       }),
     );
     await expect(lookupBarcode("08801062633029")).resolves.toEqual({

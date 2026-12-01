@@ -5,6 +5,7 @@ import {
   toProductCard,
   toProductResult,
 } from "@/lib/product/mapper";
+import type { ScanResultDto } from "@/lib/product/types";
 import {
   goalResultDto,
   productCardDto,
@@ -92,6 +93,7 @@ describe("toBarcodeScan", () => {
           barcode: "8801062633029",
           result: productResultDto(),
           candidates: null,
+          knownName: null,
         }),
       ).toMatchObject({ outcome, product: { id: "7" } });
     },
@@ -113,6 +115,7 @@ describe("toBarcodeScan", () => {
             stateLabel: "분석 완료",
           },
         ],
+        knownName: null,
       }),
     ).toEqual({
       outcome: "MULTIPLE",
@@ -137,8 +140,86 @@ describe("toBarcodeScan", () => {
         barcode: "8801062633029",
         result: null,
         candidates: null,
+        knownName: null,
       }),
     ).toEqual({ outcome: "NOT_FOUND", barcode: "8801062633029" });
+  });
+
+  it("CANDIDATE는 후보 하나와 바코드 이름을 담는다", () => {
+    expect(
+      toBarcodeScan({
+        outcome: "CANDIDATE",
+        barcode: "8801062633029",
+        result: null,
+        candidates: [
+          {
+            productId: 9,
+            name: "바나나맛 우유 240ml",
+            brandLine: "빙그레",
+            imageUrl: null,
+            state: "ANALYZED",
+            stateLabel: "분석 완료",
+          },
+        ],
+        knownName: { name: "바나나맛우유", company: "빙그레" },
+      }),
+    ).toEqual({
+      outcome: "CANDIDATE",
+      barcode: "8801062633029",
+      candidate: {
+        id: "9",
+        name: "바나나맛 우유 240ml",
+        brandLine: "빙그레",
+        imageUrl: null,
+        state: "ANALYZED",
+        stateLabel: "분석 완료",
+      },
+      knownName: { name: "바나나맛우유", company: "빙그레" },
+    });
+  });
+
+  it("모르는 결과 종류는 미등록으로 본다", () => {
+    expect(
+      toBarcodeScan({
+        outcome: "SOMETHING_NEW",
+        barcode: "8801062633029",
+        result: null,
+        candidates: null,
+        knownName: null,
+      } as unknown as ScanResultDto),
+    ).toEqual({ outcome: "NOT_FOUND", barcode: "8801062633029" });
+  });
+
+  it("CANDIDATE에 후보가 없으면 NAME_ONLY로 본다", () => {
+    expect(
+      toBarcodeScan({
+        outcome: "CANDIDATE",
+        barcode: "8801062633029",
+        result: null,
+        candidates: [],
+        knownName: { name: "바나나맛우유", company: "빙그레" },
+      }),
+    ).toEqual({
+      outcome: "NAME_ONLY",
+      barcode: "8801062633029",
+      knownName: { name: "바나나맛우유", company: "빙그레" },
+    });
+  });
+
+  it("NAME_ONLY는 바코드 이름만 담는다", () => {
+    expect(
+      toBarcodeScan({
+        outcome: "NAME_ONLY",
+        barcode: "8801062633029",
+        result: null,
+        candidates: null,
+        knownName: { name: "바나나맛우유", company: null },
+      }),
+    ).toEqual({
+      outcome: "NAME_ONLY",
+      barcode: "8801062633029",
+      knownName: { name: "바나나맛우유", company: null },
+    });
   });
 });
 

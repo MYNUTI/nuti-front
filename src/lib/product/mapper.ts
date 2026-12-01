@@ -54,7 +54,29 @@ export function toBarcodeScan(dto: ScanResultDto): BarcodeScan {
         barcode: dto.barcode,
         candidates: dto.candidates.map(toCandidate),
       };
-    case "NOT_FOUND":
+    case "CANDIDATE":
+      // 백엔드는 후보를 늘 1개 준다. 비어 오면 후보 없이 바코드 이름만 아는 것과 같다
+      return dto.candidates.length === 0
+        ? {
+            outcome: "NAME_ONLY",
+            barcode: dto.barcode,
+            knownName: dto.knownName,
+          }
+        : {
+            outcome: "CANDIDATE",
+            barcode: dto.barcode,
+            candidate: toCandidate(dto.candidates[0]),
+            knownName: dto.knownName,
+          };
+    case "NAME_ONLY":
+      return {
+        outcome: "NAME_ONLY",
+        barcode: dto.barcode,
+        knownName: dto.knownName,
+      };
+    // 서버가 결과 종류를 더하면(12-9의 `CANDIDATE` · `NAME_ONLY`처럼) 화면이 「불러오지 못했어요」에 갇히지 않게
+    // 미등록으로 본다. 아직 보여 줄 수 없는 제품이라 3-6 기본 시트(요청하기 · 성분표 찍기 · 이름으로 찾기)가 맞다
+    default:
       return { outcome: "NOT_FOUND", barcode: dto.barcode };
   }
 }

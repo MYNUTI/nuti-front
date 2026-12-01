@@ -254,9 +254,13 @@ export type AlternativesDto = {
   items: { product: ProductCardDto; diffs: AlternativeDiffDto[] }[];
 };
 
+/** 바코드에 등록된 제품명 · 회사(운영자가 넣은 바코드 이름 목록). 회사는 없을 수 있다 */
+export type KnownNameDto = { name: string; company: string | null };
+
 /**
  * `GET /products/barcode/{barcode}`. 미등록도 200(`NOT_FOUND`)이다. 체크섬이 틀리면 400
- * `BARCODE_CHECKSUM_INVALID`. `barcode`는 서버가 13자리로 정규화한 값이다
+ * `BARCODE_CHECKSUM_INVALID`. `barcode`는 서버가 13자리로 정규화한 값이다.
+ * `CANDIDATE` · `NAME_ONLY` · `knownName`은 백엔드 `e013826`에서 확인했다(배포 Swagger 2026-12-01)
  */
 export type ScanResultDto =
   | {
@@ -265,6 +269,7 @@ export type ScanResultDto =
       barcode: string;
       result: ProductResultDto;
       candidates: null;
+      knownName: null;
     }
   | {
       /** 바코드에 제품이 둘 이상. 고른 뒤 상세를 조회한다 */
@@ -272,8 +277,31 @@ export type ScanResultDto =
       barcode: string;
       result: null;
       candidates: ProductCandidateDto[];
+      knownName: null;
     }
-  | { outcome: "NOT_FOUND"; barcode: string; result: null; candidates: null };
+  | {
+      /** 우리 제품에 없는 바코드인데 바코드 이름과 비슷한 같은 회사 제품이 있다(「이 제품인가요?」). 후보는 1개 */
+      outcome: "CANDIDATE";
+      barcode: string;
+      result: null;
+      candidates: ProductCandidateDto[];
+      knownName: KnownNameDto;
+    }
+  | {
+      /** 우리 제품에 없고 비슷한 후보도 없지만 바코드 이름을 안다. 서버가 새 제품 요청을 자동 등록한다 */
+      outcome: "NAME_ONLY";
+      barcode: string;
+      result: null;
+      candidates: null;
+      knownName: KnownNameDto;
+    }
+  | {
+      outcome: "NOT_FOUND";
+      barcode: string;
+      result: null;
+      candidates: null;
+      knownName: null;
+    };
 
 // ── 화면 모델 ────────────────────────────────────────────────────────────────
 
@@ -323,6 +351,7 @@ export type ProductCandidate = Omit<ProductCandidateDto, "productId"> & {
   id: string;
 };
 
+export type KnownName = KnownNameDto;
 export type GoalGrade = GoalGradeDto;
 export type SortValue = SortValueDto;
 export type BetterChoice = BetterChoiceDto;
@@ -362,4 +391,11 @@ export type AlternativesPage = {
 export type BarcodeScan =
   | { outcome: "RESULT" | "NO_SCORE"; barcode: string; product: ProductResult }
   | { outcome: "MULTIPLE"; barcode: string; candidates: ProductCandidate[] }
+  | {
+      outcome: "CANDIDATE";
+      barcode: string;
+      candidate: ProductCandidate;
+      knownName: KnownName;
+    }
+  | { outcome: "NAME_ONLY"; barcode: string; knownName: KnownName }
   | { outcome: "NOT_FOUND"; barcode: string };
