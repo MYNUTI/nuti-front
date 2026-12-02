@@ -37,7 +37,11 @@ export function toGoalView(result: GoalResult): GoalView {
   return {
     score: toScore(result.score),
     band: GRADE_BAND[result.grade],
-    rank: null,
+    rank: result.rank && {
+      categoryName: result.rank.categoryName,
+      position: result.rank.rank,
+      total: result.rank.total,
+    },
     reasons: {
       good: result.goods.map((p) => p.text),
       bad: result.bads.map((p) => p.text),

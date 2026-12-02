@@ -68,14 +68,12 @@ describe("reportFailMessage", () => {
   const network = /^보내지 못했어요\. 인터넷 연결을 확인하고/;
 
   it("서버가 거절했으면(4xx) 서버 문구를 보인다", () => {
-    const limit = new ApiError({
-      status: 429,
-      code: "DAILY_LIMIT_EXCEEDED",
-      message: "오류 제보는 하루 10건까지 접수할 수 있어요.",
+    const notFound = new ApiError({
+      status: 404,
+      code: "PRODUCT_NOT_FOUND",
+      message: "제품을 찾을 수 없습니다.",
     });
-    expect(reportFailMessage(limit)).toBe(
-      "오류 제보는 하루 10건까지 접수할 수 있어요.",
-    );
+    expect(reportFailMessage(notFound)).toBe("제품을 찾을 수 없습니다.");
   });
 
   it("응답이 없거나 서버 오류(5xx)면 다시 보내 보라는 디자인 문장이다", () => {

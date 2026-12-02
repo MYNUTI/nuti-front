@@ -90,7 +90,7 @@ export function toProductCard(dto: ProductCardDto): ProductCardData {
     state: dto.state,
     stateLabel: dto.stateLabel,
     goals: toGoals<GoalGrade>(dto.goals),
-    tags: dto.tags,
+    tags: dto.tagDetails,
     sortValue: dto.sortValue ?? null,
     better: dto.better ?? null,
     saved: dto.saved,

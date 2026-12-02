@@ -224,7 +224,7 @@ describe("toBarcodeScan", () => {
 });
 
 describe("toProductCard", () => {
-  it("ID를 문자열로 바꾸고 두 목표를 목표별로 묶는다. 빠진 sortValue·better는 null이다", () => {
+  it("ID를 문자열로 바꾸고 두 목표를 목표별로 묶는다. 태그는 좋고 나쁨과 함께 옮기고 빠진 sortValue·better는 null이다", () => {
     expect(toProductCard(productCardDto())).toEqual({
       id: "7",
       name: "두유",
@@ -246,7 +246,10 @@ describe("toProductCard", () => {
           label: "안 맞는 편",
         },
       },
-      tags: ["단백질 많음", "당류 많음"],
+      tags: [
+        { text: "고단백", type: "GOOD" },
+        { text: "고당", type: "BAD" },
+      ],
       sortValue: null,
       better: null,
       saved: false,

@@ -50,12 +50,12 @@ describe("requestFailMessage", () => {
     expect(
       requestFailMessage(
         new ApiError({
-          status: 429,
-          code: "DAILY_LIMIT_EXCEEDED",
-          message: "분석 요청은 하루 5건까지 보낼 수 있어요.",
+          status: 409,
+          code: "ALREADY_ANALYZED",
+          message: "이미 분석이 완료된 제품입니다.",
         }),
       ),
-    ).toBe("분석 요청은 하루 5건까지 보낼 수 있어요.");
+    ).toBe("이미 분석이 완료된 제품입니다.");
     expect(
       requestFailMessage(
         new ApiError({

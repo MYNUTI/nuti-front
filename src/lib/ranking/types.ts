@@ -174,7 +174,7 @@ export type RankingLeadersDto = {
 
 // ── 화면 모델 ────────────────────────────────────────────────────────────────
 
-/** 점수 구간 1(잘 맞음) ~ 5(안 맞음). 공통 부품 `ScoreRing`의 `ScoreBand`와 같은 값이다 */
+/** 점수 구간 1(매우 높음) ~ 5(매우 낮음). 공통 부품 `ScoreRing`의 `ScoreBand`와 같은 값이다 */
 export type RankingScoreBand = 1 | 2 | 3 | 4 | 5;
 
 export type RankingChip = { code: string; name: string };

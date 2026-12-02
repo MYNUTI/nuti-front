@@ -5,7 +5,7 @@ import { productCardDto } from "@/test/product";
 import { toCardInput } from "./to-card";
 
 describe("toCardInput", () => {
-  it("요청 목표의 점수를 정수로, 등급을 점수 구간으로 바꾸고 태그를 옮긴다", () => {
+  it("요청 목표의 점수를 정수로, 등급을 점수 구간으로 바꾸고 태그를 옮긴다(아쉬운 점은 분홍)", () => {
     const card = toProductCard(
       productCardDto({
         imageUrl: "https://img.example/7.jpg",
@@ -23,7 +23,10 @@ describe("toCardInput", () => {
       imageSize: 400,
       score: 40,
       band: 4,
-      tags: [{ label: "단백질 많음" }, { label: "당류 많음" }],
+      tags: [
+        { label: "고단백", warn: false },
+        { label: "고당", warn: true },
+      ],
     });
   });
 

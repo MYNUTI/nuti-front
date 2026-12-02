@@ -104,13 +104,26 @@ export type PointDto = {
 
 export type BetterChoiceDto = { status: BetterChoiceStatus; count: number };
 
+/**
+ * 종류 안 순위 줄(「프로틴바·간식 48개 중 12위」, RSLT_003). 점수가 같으면 같은 순위(1, 1, 3).
+ * `categoryName`은 제품의 중분류 이름(`category.name`과 같다). `total`은 그 칩에 보이는 제품 수라 같이 보이는 곳의
+ * 다른 중분류 제품도 센다.
+ * 백엔드 `e013826`에서 확인했다(배포 Swagger 2026-12-01)
+ */
+export type RankDto = {
+  categoryName: string;
+  total: number;
+  rank: number;
+  text: string;
+};
+
 export type GoalResultDto = {
   goal: Goal;
   goalLabel: string;
   /** 0~100 */
   score: number;
   grade: GradeLetter;
-  /** 잘 맞음 · 맞는 편 · 보통 · 안 맞는 편 · 안 맞음 */
+  /** 매우 높음 · 높음 · 중간 · 낮음 · 매우 낮음(CORE_003, 백엔드 `e013826`) */
   label: string;
   /** 한 줄 해석 */
   summary: string;
@@ -119,6 +132,8 @@ export type GoalResultDto = {
   /** 아쉬운 점이 없을 때만 「이 목표에서 아쉬운 점이 없어요」 */
   badsEmptyText: string | null;
   better: BetterChoiceDto;
+  /** 순위가 닫힌 종류(분석 완료 300개 미만)이거나 순위 대상이 아니면 null */
+  rank: RankDto | null;
 };
 
 export type PurchaseLinkDto = {
@@ -196,6 +211,9 @@ export type GoalGradeDto = {
   label: string;
 };
 
+/** 카드 태그 한 개. GOOD 좋은 점 · BAD 아쉬운 점(분홍) */
+export type CardTagDto = { text: string; type: "GOOD" | "BAD" };
+
 /** 영양소 정렬일 때만 온다. 카드 태그 한 줄을 「단백질 21g · 100g당」으로 바꾼다 */
 export type SortValueDto = {
   nutrient: string;
@@ -218,12 +236,10 @@ export type ProductCardDto = {
   stateLabel: string;
   /** 두 목표의 점수·등급. 점수가 없으면 빈 배열 */
   goals: GoalGradeDto[];
-  /**
-   * 요청 목표 기준 「이 점수인 이유」 짧은 말 최대 두 개. 좋은 점 1 + 아쉬운 점 1을 먼저 넣고, 한쪽이
-   * 없으면 다른 쪽으로 채운다(좋은 점만 2개·아쉬운 점만 2개도 온다). 좋은지 나쁜지 표시는 없다
-   * (백엔드 `NutrientEvaluator.tags`)
-   */
+  /** 요청 목표 기준 카드 태그 글(최대 3개, 좋은 점 먼저 · 아쉬운 점 1개는 맨 뒤). 좋고 나쁨은 `tagDetails`에 있다 */
   tags: string[];
+  /** `tags`와 같은 순서로 태그마다 좋고 나쁨. 백엔드 `e013826`에서 확인했다 */
+  tagDetails: CardTagDto[];
   sortValue?: SortValueDto;
   /** 최근 본 제품·즐겨찾기·결과에서만 온다 */
   better?: BetterChoiceDto;
@@ -352,6 +368,7 @@ export type ProductCandidate = Omit<ProductCandidateDto, "productId"> & {
 };
 
 export type KnownName = KnownNameDto;
+export type CardTag = CardTagDto;
 export type GoalGrade = GoalGradeDto;
 export type SortValue = SortValueDto;
 export type BetterChoice = BetterChoiceDto;
@@ -367,7 +384,8 @@ export type ProductCardData = {
   stateLabel: string;
   /** 목표별 점수·등급. 점수가 없는 제품은 null */
   goals: Record<Goal, GoalGrade> | null;
-  tags: string[];
+  /** 카드 태그(서버 순서). BAD는 아쉬운 점이라 분홍으로 그린다 */
+  tags: CardTag[];
   sortValue: SortValue | null;
   better: BetterChoice | null;
   saved: boolean;

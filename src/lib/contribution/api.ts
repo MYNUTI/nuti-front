@@ -15,8 +15,8 @@ import type {
 } from "@/lib/contribution/types";
 
 /**
- * 분석이 끝난 상품은 409 `ALREADY_ANALYZED`, 검색어·제품명 요청이 합쳐 하루 5건을 넘으면 429
- * `DAILY_LIMIT_EXCEEDED`, 없는 상품은 404 `PRODUCT_NOT_FOUND`. 식별값이 없거나 길이·형식이 틀리면 400
+ * 분석이 끝난 상품은 409 `ALREADY_ANALYZED`, 없는 상품은 404 `PRODUCT_NOT_FOUND`. 하루 건수 상한은 없다
+ * (백엔드 `e013826`). 식별값이 없거나 길이·형식이 틀리면 400
  * `BAD_REQUEST`, 바코드 체크섬이 틀리면 400 `BARCODE_CHECKSUM_INVALID`
  */
 export function postAnalysisRequest(
@@ -34,7 +34,7 @@ export function postAnalysisRequest(
 
 /**
  * 3-2 「정보가 틀렸어요」. 비로그인도 된다. OTHER를 골랐는데 내용이 없거나 1000자를 넘으면 400
- * `BAD_REQUEST`, 하루 10건을 넘으면 429 `DAILY_LIMIT_EXCEEDED`, 없거나 비활성 상품은 404 `PRODUCT_NOT_FOUND`
+ * `BAD_REQUEST`, 없거나 비활성 상품은 404 `PRODUCT_NOT_FOUND`. 하루 건수 상한은 없다(백엔드 `e013826`)
  */
 export function postProductReport(
   http: AxiosInstance,

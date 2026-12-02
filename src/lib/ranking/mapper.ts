@@ -1,4 +1,5 @@
 import type {
+  CardTagDto,
   GradeLetter,
   ProductCardDto,
   SortValueDto,
@@ -129,7 +130,7 @@ function toRankedProduct(dto: RankedItemDto, goal: RankingGoal): RankedProduct {
     brand: product.brandLine?.trim() || null,
     imageUrl: product.imageUrl || null,
     score: toScore(product, goal),
-    tags: toTags(product.tags),
+    tags: toTags(product.tagDetails),
     sortText: product.sortValue ? toSortText(product.sortValue) : null,
   };
 }
@@ -151,13 +152,9 @@ function toScore(product: ProductCardDto, goal: RankingGoal) {
   return { value: grade.score, band };
 }
 
-/**
- * 카드 태그. 서버는 짧은 말만 주고 좋은 점인지 아쉬운 점인지 주지 않아(`ProductCard.tags: string[]`), 검색 · 더 맞는
- * 제품과 같게 모두 같은 색으로 둔다(API 플랜 결정 기록 12-6). 말을 거꾸로 읽어 칠하면 서버 문구가 바뀔 때 조용히 틀린다.
- * 서버가 구분을 함께 주면 그때 `warn`을 채운다
- */
-function toTags(labels: string[]): RankingTag[] {
-  return labels.map((label) => ({ label, warn: false }));
+/** 카드 태그(서버 순서). 아쉬운 점(서버 `BAD`)은 분홍이다 */
+function toTags(tags: CardTagDto[]): RankingTag[] {
+  return tags.map((tag) => ({ label: tag.text, warn: tag.type === "BAD" }));
 }
 
 const NUTRIENT_LABEL: Partial<Record<string, string>> = {
