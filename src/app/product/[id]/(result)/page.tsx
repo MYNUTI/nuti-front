@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 
+import { NoScoreScreen } from "@/app/contribute/product/[id]/no-score-screen";
 import { getQueryClient } from "@/lib/api/query-client";
 import { readServerDeviceGoal } from "@/lib/goal/device.server";
 import { productKeys } from "@/lib/product/keys";
@@ -45,8 +46,15 @@ export default async function ProductPage({
   // 점수를 매기지 않는 종류(술 · 영유아식 · 환자용 등)는 결과 화면으로 열어야 하는데 그린 모양이 없다. 3-6으로 보내면
   // 분석 요청으로 이어지고 서버가 409로 거절해, 디자인이 나올 때까지 없는 제품으로 본다(API 플랜 「남은 질문」)
   if (!detail || detail.state === "SCORE_EXCLUDED") notFound();
-  // 점수가 없는 제품은 3-6 아직 점수가 없는 제품(검색이나 기록에서)이 맡는다(기능명세)
-  if (!detail.goals) redirect(`/contribute/product/${encodeURIComponent(id)}`);
+  // 점수가 없는 제품은 3-6 아직 점수가 없는 제품(검색이나 기록에서)이 맡는다(기능명세). 3-6 주소로 옮기면 그 화면이
+  // 상세를 다시 불러 조회수 · 최근 본 기록 · 분석 요청 자동 등록이 두 번 남아, 받은 상세로 이 자리에서 그린다
+  if (!detail.goals)
+    return (
+      <NoScoreScreen
+        product={detail}
+        goal={(await readServerDeviceGoal()) ?? "WEIGHT_LOSS"}
+      />
+    );
 
   // 3-2 공유 링크·목표 없음: 목표를 고른 적 없는 사람은 다이어트 기준으로 보인다(디자인 메모 · ONB_008). 내 목표는 기기 쿠키다
   const deviceGoal = await readServerDeviceGoal();

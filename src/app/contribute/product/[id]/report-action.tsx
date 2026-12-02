@@ -7,7 +7,7 @@ import { IconFlag } from "@/components/icons";
 import { ReportSheet } from "@/components/product/report-sheet";
 
 /** 3-6 「정보 수정 요청」 글자 버튼 → 3-2와 같은 정보가 틀렸어요 시트, 보낸 뒤 알림은 아래 고정 버튼 위 */
-export function ReportAction() {
+export function ReportAction({ productId }: { productId: string }) {
   const [open, setOpen] = useState(false);
   const [sent, setSent] = useState<{ id: number; message: string } | null>(
     null,
@@ -24,6 +24,7 @@ export function ReportAction() {
         정보 수정 요청
       </button>
       <ReportSheet
+        productId={productId}
         open={open}
         onOpenChange={setOpen}
         onSent={(message) =>
