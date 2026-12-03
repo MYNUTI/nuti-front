@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import type { Goal } from "@/lib/goal/types";
+import { setHistoryItemSaved } from "@/lib/history/queries";
 import { meKeys } from "@/lib/me/keys";
 import { productKeys } from "@/lib/product/keys";
 import type { ProductResult } from "@/lib/product/types";
@@ -65,6 +66,7 @@ export const savedMutations = {
       onSuccess: (_result, productId) => {
         setDetailSaved(queryClient, productId, true);
         setSearchItemSaved(queryClient, productId, true);
+        setHistoryItemSaved(queryClient, productId, true);
         return Promise.all([
           queryClient.invalidateQueries({ queryKey: savedKeys.all }),
           queryClient.invalidateQueries({ queryKey: meKeys.summary() }),
@@ -77,6 +79,7 @@ export const savedMutations = {
       onSuccess: (_result, productId) => {
         setDetailSaved(queryClient, productId, false);
         setSearchItemSaved(queryClient, productId, false);
+        setHistoryItemSaved(queryClient, productId, false);
         return Promise.all([
           queryClient.invalidateQueries({ queryKey: savedKeys.all }),
           queryClient.invalidateQueries({ queryKey: meKeys.summary() }),

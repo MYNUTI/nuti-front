@@ -5,6 +5,8 @@ import {
 } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/lib/api/client";
+import { historyKeys } from "@/lib/history/keys";
+import type { HistoryPage } from "@/lib/history/types";
 import { meKeys } from "@/lib/me/keys";
 import { productKeys } from "@/lib/product/keys";
 import { savedKeys } from "@/lib/saved/keys";
@@ -54,7 +56,7 @@ describe("savedMutations", () => {
     ["save", true, { saved: true, savedCount: 1 }],
     ["remove", false, { saved: false }],
   ] as const)(
-    "%s는 상세·검색 캐시의 saved만 바꾸고 다시 부르지 않는다",
+    "%s는 상세·검색·기록 캐시의 saved만 바꾸고 다시 부르지 않는다",
     async (name, saved, response) => {
       api.defaults.adapter = mockAdapter(() => success(response)).adapter;
       queryClient.setQueryData(productKeys.detail("7"), {
@@ -85,6 +87,21 @@ describe("savedMutations", () => {
         pageParams: [0],
       });
 
+      const historyPage: HistoryPage = {
+        total: 1,
+        hasNext: false,
+        items: [
+          {
+            product: toProductCard(productCardDto({ saved: !saved })),
+            viewedAt: "2026-12-03T00:30:00+09:00",
+          },
+        ],
+      };
+      queryClient.setQueryData(historyKeys.list("WEIGHT_LOSS", []), {
+        pages: [historyPage],
+        pageParams: [0],
+      });
+
       await run(savedMutations[name](queryClient), queryClient, "7");
 
       expect(queryClient.getQueryData(productKeys.detail("7"))).toEqual({
@@ -106,6 +123,14 @@ describe("savedMutations", () => {
       expect(search.pages[0].items[0].saved).toBe(saved);
       expect(
         queryClient.getQueryState(searchKeys.result("두유", "WEIGHT_LOSS"))
+          ?.isInvalidated,
+      ).toBe(false);
+      const history = queryClient.getQueryData<{ pages: HistoryPage[] }>(
+        historyKeys.list("WEIGHT_LOSS", []),
+      )!;
+      expect(history.pages[0].items[0].product.saved).toBe(saved);
+      expect(
+        queryClient.getQueryState(historyKeys.list("WEIGHT_LOSS", []))
           ?.isInvalidated,
       ).toBe(false);
     },
