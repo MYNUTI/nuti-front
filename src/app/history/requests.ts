@@ -18,12 +18,13 @@ export type RequestItem = {
   name: string;
   image: string | null;
   sentAt: string;
-  /** 분석 요청을 어떻게 보냈나(이름만 · 영양성분표 사진 · 사진에서 읽은 값) */
-  via: "name" | "photo" | "values";
-  /** 결과를 볼 제품(3-2). 확인 중 분석 요청은 3-9로 */
+  /**
+   * 분석 요청을 어떻게 보냈나. 이름 · 검색어로 보냈으면 「이름으로 요청」, 그 밖(바코드 · 성분 보강)은 날짜만.
+   * 그림의 「영양성분표 사진」은 사진 기여 API가 없어 아직 없다(3-7 연결 때)
+   */
+  via: "name" | "other";
+  /** 결과를 볼 제품(3-2). 서버가 제품을 알려 준 요청(성분 보강 · 정보 수정)만 있다 */
   productId: string | null;
-  /** 3-9 · 3-7로 넘길 주소 값(`product=` 등) */
-  query: string;
 };
 
 export const KIND_LABEL: Record<RequestKind, string> = {
@@ -77,16 +78,22 @@ export function describeRequest(request: RequestItem, now: Date) {
       return "확인해 보니 지금 정보가 맞았어요.";
     return `${date}에 보냈어요`;
   }
-  if (request.status === "CHECKING") return "내가 찍은 값으로 낸 점수예요";
   if (request.status === "DONE") return "점수가 나왔어요";
-  return `${request.via === "name" ? "이름으로 요청" : "영양성분표 사진"}, ${date}`;
+  // 확인 중(`REVIEWING`)은 운영자가 확인하는 단계라 분석 중과 같게 보낸 방법 · 날짜를 보인다
+  return request.via === "name"
+    ? `이름으로 요청, ${date}`
+    : `${date}에 보냈어요`;
 }
 
-/** 줄을 누르면 갈 곳. null이면 누르는 곳이 아니다(분석 중 · 분석 못 함) */
+/**
+ * 줄을 누르면 갈 곳. null이면 누르는 곳이 아니다(분석 중 · 분석 못 함 · 아직 점수가 없는 분석 요청 · 갈 제품을 모름).
+ * 확인 중 분석 요청을 3-9(내가 찍은 값으로 낸 점수)로 보내던 것은 사진 기여 API가 생기면 다시 잇는다
+ */
 export function requestHref(request: RequestItem) {
   if (request.status === "ANALYZING" || request.status === "FAILED")
     return null;
-  if (request.kind === "analysis" && request.status === "CHECKING")
-    return `/contribute/score${request.query ? `?${request.query}` : ""}`;
-  return request.productId ? `/product/${request.productId}` : null;
+  if (request.kind === "analysis" && request.status !== "DONE") return null;
+  return request.productId
+    ? `/product/${encodeURIComponent(request.productId)}`
+    : null;
 }

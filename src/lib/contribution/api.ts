@@ -4,11 +4,13 @@ import type { ApiSuccess } from "@/lib/api/types";
 import {
   toAnalysisRequest,
   toAnalysisRequestBody,
+  toMyContributions,
   toReportCreateResult,
 } from "@/lib/contribution/mapper";
 import type {
   AnalysisRequestDto,
   AnalysisRequestInput,
+  MyContributionsDto,
   ReportCreateDto,
   ReportCreateResultDto,
   ReportInput,
@@ -47,4 +49,15 @@ export function postProductReport(
     )
     .then(unwrap)
     .then(toReportCreateResult);
+}
+
+/** 4-3 내가 보낸 분석 요청 · 오류 제보. 페이지 없이 한 번에 온다 */
+export function fetchMyContributions(
+  http: AxiosInstance,
+  signal?: AbortSignal,
+) {
+  return http
+    .get<ApiSuccess<MyContributionsDto>>("/me/contributions", { signal })
+    .then(unwrap)
+    .then(toMyContributions);
 }

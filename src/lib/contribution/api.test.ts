@@ -1,6 +1,10 @@
 import axios from "axios";
 import { describe, expect, it } from "vitest";
-import { postAnalysisRequest, postProductReport } from "@/lib/contribution/api";
+import {
+  fetchMyContributions,
+  postAnalysisRequest,
+  postProductReport,
+} from "@/lib/contribution/api";
 import { mockAdapter, success } from "@/test/http";
 
 function client(data: unknown) {
@@ -97,5 +101,49 @@ describe("분석 요청·오류 제보 API", () => {
       reportTypes: ["NUTRITION", "OTHER"],
       content: "당류가 포장과 달라요",
     });
+  });
+});
+
+describe("내 기여 API", () => {
+  it("GET /me/contributions를 불러 화면 모양으로 바꾼다", async () => {
+    const { http, requests } = client({
+      summary: {
+        requestCount: 1,
+        requestInProgress: 1,
+        requestDone: 0,
+        requestFailed: 0,
+        reportCount: 0,
+        reportReviewing: 0,
+        reportDone: 0,
+        reportRejected: 0,
+      },
+      requests: [
+        {
+          requestId: 3,
+          kind: "BARCODE",
+          displayName: "08801062633029",
+          status: "ANALYZING",
+          statusLabel: "분석 중",
+          requestedAt: "2026-12-03T09:00:00",
+        },
+      ],
+      reports: [],
+    });
+    await expect(fetchMyContributions(http)).resolves.toEqual({
+      requests: [
+        {
+          id: "3",
+          kind: "BARCODE",
+          displayName: "08801062633029",
+          productId: null,
+          status: "ANALYZING",
+          requestedAt: "2026-12-03T09:00:00+09:00",
+        },
+      ],
+      reports: [],
+    });
+    expect(requests.map(({ method, url }) => [method, url])).toEqual([
+      ["get", "/me/contributions"],
+    ]);
   });
 });

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { useMyContributions } from "@/lib/contribution/queries";
+
 import { Button } from "@/components/common/button";
 import { EmptyState, ErrorState } from "@/components/common/empty-state";
 import { SectionHeader } from "@/components/common/section-header";
@@ -21,6 +23,7 @@ import {
   requestHref,
   STATUS_TAG,
 } from "./requests";
+import { toRequestItems } from "./to-requests";
 
 // ⑩ 상태표: 3-6 제품 요청하기 · 3-7x 그대로 보낸 뒤(3-8 「이 사진 그대로 보내기」도 같은 일)
 const SENT_MESSAGE = {
@@ -35,23 +38,27 @@ const TOAST_ABOVE_BUTTONS = "bottom-[calc(145px+var(--safe-bottom))]";
 /*
  * 4-3 내 기록 — 분석 요청(【최종】 ⑧ 9306:22632 · 아직 없을 때 22668 · 방금 보냈을 때 22705).
  * 묶음 셋(분석 못 한 요청 · 처리 중 · 완료, 이름 옆 개수, 없는 묶음은 숨김), 줄마다 「브랜드 · 요청 종류」 · 이름 ·
- * 설명 한 줄 · 상태 알약. 분석 못 함 줄 아래 「사진으로 숫자를 읽지 못했어요 · 다시 찍기 ›」(→ 3-7).
+ * 설명 한 줄 · 상태 알약. 분석 못 함 줄 아래 「사진으로 숫자를 읽지 못했어요 · 다시 찍기 ›」(→ 3-7, 사진 기여 API가 없어 숨김).
  * 하단 탭 위에 붙은 「제품 요청하기」(→ 3-6 제품 요청하기) · 「바코드 찍기」(두 그림 모두 같은 자리).
- * - 확인 중 분석 요청 → 3-9, 정보 수정 요청 · 완료 → 3-2, 분석 중 · 분석 못 함은 누르는 곳이 아니다
+ * - 정보 수정 요청 · 완료한 분석 요청 중 제품을 아는 것 → 3-2, 그 밖은 누르는 곳이 아니다(확인 중 분석 요청 → 3-9는 3-7 연결 때)
+ * 목록은 `GET /me/contributions`(내가 직접 보낸 분석 요청 · 정보 수정 요청, 페이지 없음)다. 응답에 브랜드 · 사진이 없다(`to-requests.ts`).
  * - 3-6 제품 요청하기 · 이 사진 그대로 보내기에서 오면(`?sent=`) 상태표 문장을 한 번(제품 요청 「보냈어요…」 · 사진 「사진을 받았어요…」)
  *   (목록이면 버튼 줄 위 8, 빈 상태 · 오류면 공통 자리)
  * - 0건이면 「아직 보낸 요청이 없어요」 + 버튼 + 「영양성분표가 필요한 제품」(0개면 숨김)
  */
 export function RequestsTab({
   sent,
-  ...props
-}: React.ComponentProps<typeof RequestsBody> & {
+  preview,
+}: {
   /** 3-6 제품 요청하기(`request`) · 3-7x · 3-8 이 사진 그대로 보내기(`photo`)에서 왔다 */
   sent: "request" | "photo" | null;
+  /** 미리 보기 주소 값 `?state=empty · error` */
+  preview: "empty" | "error" | null;
 }) {
   const router = useRouter();
   // 한 번만 띄우고 주소에서 `sent`만 뺀다(새로 고치거나 뒤로 와도 다시 뜨지 않게, 미리 보기 `state`는 남김)
   const [showSent] = useState(sent);
+  const contributions = useMyContributions();
 
   useEffect(() => {
     if (!sent) return;
@@ -60,10 +67,29 @@ export function RequestsTab({
     router.replace(`/history?${params}`, { scroll: false });
   }, [sent, router]);
 
-  const list = props.state === "ok" && props.requests.length > 0;
+  const requests =
+    preview === "empty" || !contributions.data
+      ? []
+      : toRequestItems(contributions.data);
+  const state =
+    preview === "error"
+      ? "error"
+      : preview === "empty" || contributions.data
+        ? "ok"
+        : contributions.isError
+          ? "error"
+          : "loading";
+  const list = state === "ok" && requests.length > 0;
   return (
     <>
-      <RequestsBody {...props} />
+      <RequestsBody
+        state={state}
+        requests={requests}
+        // 「영양성분표가 필요한 제품」(`GET /analysis-requests/popular`)은 「찍기」(3-7)에 넘길 제품 ID가 응답에 없고
+        // 3-7도 아직 API가 없어 3-7을 연결할 때 잇는다(그동안 0개처럼 숨긴다, API 플랜 「남은 질문」)
+        needsLabel={[]}
+        onRetry={() => void contributions.refetch()}
+      />
       {showSent && (
         <Toast
           message={SENT_MESSAGE[showSent]}
@@ -78,8 +104,9 @@ function RequestsBody({
   state,
   requests,
   needsLabel,
+  onRetry,
 }: {
-  state: "ok" | "error";
+  state: "ok" | "error" | "loading";
   requests: RequestItem[];
   needsLabel: {
     id: string;
@@ -87,8 +114,8 @@ function RequestsBody({
     name: string;
     image: string | null;
   }[];
+  onRetry: () => void;
 }) {
-  const router = useRouter();
   const [now] = useState(() => new Date());
 
   const buttons = (
@@ -107,8 +134,18 @@ function RequestsBody({
       <ErrorState
         title="분석 요청을 불러오지 못했어요"
         retryKind="secondary"
-        onRetry={() => router.refresh()}
+        onRetry={onRetry}
       />
+    );
+
+  if (state === "loading")
+    // 그린 화면이 없어 4-1 · 2-4와 같은 한 줄로 둔다
+    return (
+      <div className="flex h-12 items-center justify-center pt-5">
+        <p role="status" className="text-body2 text-text-sub">
+          불러오는 중
+        </p>
+      </div>
     );
 
   if (requests.length === 0)
@@ -199,22 +236,8 @@ function RequestsBody({
                   <div aria-hidden className="mx-5 h-px bg-line-default" />
                 )}
                 <RequestRow request={request} now={now} />
-                {request.status === "FAILED" && (
-                  <div className="flex items-center gap-2 px-5 pb-3">
-                    <span className="flex-1 text-caption text-text-sub">
-                      사진으로 숫자를 읽지 못했어요
-                    </span>
-                    <Link
-                      href={`/contribute/label${request.query ? `?${request.query}` : ""}`}
-                      className="text-caption-bold text-brand-link"
-                    >
-                      다시 찍기 <span aria-hidden>›</span>
-                      <span className="sr-only">
-                        ({nameWithoutBrand(request.name, request.brand)})
-                      </span>
-                    </Link>
-                  </div>
-                )}
+                {/* 분석 못 함 줄 아래 「사진으로 숫자를 읽지 못했어요 · 다시 찍기 ›」(→ 3-7)는 사진 기여 API가 없어
+                    분석 못 한 까닭이 사진이 아니라 숨긴다(3-7 연결 때, API 플랜 「남은 질문」) */}
               </li>
             ))}
           </ul>

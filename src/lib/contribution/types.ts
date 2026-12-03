@@ -75,6 +75,49 @@ export type ReportCreateResultDto = {
   message: string;
 };
 
+/** 내가 보낸 분석 요청의 대상. 바코드 · 검색어 · 제품명 · 성분 보강(제품) */
+export type MyRequestKind = "BARCODE" | "KEYWORD" | "NAME" | "PRODUCT";
+
+/**
+ * `GET /me/contributions`. 내가 직접 보낸 분석 요청(서버 자동 등록 제외) · 오류 제보, 최근 것부터. 토큰 · 익명 ID가
+ * 없으면 빈 목록이다. 날짜는 타임존 없는 한국 시각. 기준: 백엔드 `origin/main` `e013826`의 `ContributionsResponse` ·
+ * `ContributionService`. 항목은 `@JsonInclude(NON_NULL)`이라 null 필드는 키가 빠진다
+ */
+export type MyContributionsDto = {
+  summary: {
+    requestCount: number;
+    requestInProgress: number;
+    requestDone: number;
+    requestFailed: number;
+    reportCount: number;
+    reportReviewing: number;
+    reportDone: number;
+    reportRejected: number;
+  };
+  requests: {
+    requestId: number;
+    kind: MyRequestKind;
+    /** 제품이 있으면 제품 이름, 없으면 보낸 값(바코드 숫자 · 검색어 · 「브랜드 이름」) */
+    displayName?: string;
+    /** 성분 보강(PRODUCT)만 있다. 새 제품 요청은 분석이 끝나도 오지 않는다 */
+    productId?: number;
+    status: AnalysisRequestStatus;
+    statusLabel: string;
+    requestedAt: string;
+  }[];
+  reports: {
+    reportId: number;
+    productId: number;
+    /** 제품을 찾지 못하면 빠진다 */
+    productName?: string;
+    reportType: ReportType;
+    reportTypeLabel: string;
+    status: ReportStatus;
+    statusLabel: string;
+    createdAt: string;
+  }[];
+};
+
 // ── 화면 모델 ────────────────────────────────────────────────────────────────
 
 /** 유형과 식별값의 짝을 타입으로 묶어, 유형에 맞지 않는 식별값으로 400을 받는 요청을 만들 수 없게 한다 */
@@ -106,4 +149,29 @@ export type ReportInput = {
 
 export type ReportCreateResult = Omit<ReportCreateResultDto, "reportIds"> & {
   reportIds: string[];
+};
+
+export type MyRequest = {
+  id: string;
+  kind: MyRequestKind;
+  displayName: string | null;
+  productId: string | null;
+  status: AnalysisRequestStatus;
+  /** 한국 시각(`+09:00`)을 붙인 ISO 문자열 */
+  requestedAt: string;
+};
+
+export type MyReport = {
+  id: string;
+  productId: string;
+  productName: string | null;
+  reportTypeLabel: string;
+  status: ReportStatus;
+  /** 한국 시각(`+09:00`)을 붙인 ISO 문자열 */
+  createdAt: string;
+};
+
+export type MyContributions = {
+  requests: MyRequest[];
+  reports: MyReport[];
 };

@@ -5,7 +5,6 @@ import { TabBar } from "@/components/common/tab-bar";
 import { readServerDeviceGoal } from "@/lib/goal/device.server";
 import { getHome } from "@/lib/home/server";
 
-import { fixtureNeedsLabel, fixtureRequests } from "./_fixtures";
 import { HistoryHeader, type HistoryTab } from "./history-tabs";
 import { HomeScreenPrompt } from "./home-screen-prompt";
 import { RecentTab } from "./recent-tab";
@@ -53,9 +52,7 @@ export default async function HistoryPage({
         <SavedTab serverGoal={serverGoal} preview={preview} />
       ) : (
         <RequestsTab
-          state={state === "error" ? "error" : "ok"}
-          requests={state === "empty" ? [] : fixtureRequests()}
-          needsLabel={fixtureNeedsLabel()}
+          preview={preview}
           // 3-6 제품 요청하기(`request`) · 3-7x · 3-8 이 사진 그대로 보내기(`photo`)
           sent={
             query.sent === "request" || query.sent === "photo"

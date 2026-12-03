@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toKstIso } from "@/lib/history/mapper";
+import { toKstIso } from "@/lib/api/kst";
 
 describe("toKstIso", () => {
   it("타임존 없는 서버 시각에 한국 시각을 붙인다", () => {
