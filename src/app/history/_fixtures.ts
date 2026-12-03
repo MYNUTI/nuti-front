@@ -1,52 +1,10 @@
 /*
- * 09단계 내 기록 임시 데이터. 4-1 최근 본 제품은 `GET /me/history`로 연결했다(12-12). 4-4 즐겨찾기 · 4-3 분석 요청은
- * 아직 이 값으로 그리고, 줄은 3-2 · 3-6 fixture 제품을 그대로 쓴다.
+ * 09단계 내 기록 임시 데이터. 4-1 최근 본 제품(12-12) · 4-4 즐겨찾기(12-13)는 API로 연결했다. 4-3 분석 요청은 아직 이
+ * 값으로 그리고, 줄은 3-2 · 3-6 fixture 제품을 그대로 쓴다.
  */
-import type { ProductCardInput } from "@/components/common/product-card";
-
 import { FIXTURE_NO_SCORE } from "../contribute/_fixtures";
 import { FIXTURE_PRODUCTS } from "../product/[id]/_fixtures";
 import type { RequestItem } from "./requests";
-
-/*
- * 4-4 즐겨찾기(【최종】 4-4 그림의 세 장, 즐겨찾기한 순서). 점수는 3-2 fixture와 맞추고 칩은 그림대로.
- * API 연결 때 `GET /me/saved-products`(`lib/saved`)로 바꾼다
- */
-const SAVED: { id: string; tags: ProductCardInput["tags"] }[] = [
-  {
-    id: "5",
-    tags: [
-      { label: "고단백" },
-      { label: "저당" },
-      { label: "고포화지방", warn: true },
-    ],
-  },
-  {
-    id: "11",
-    tags: [
-      { label: "고단백" },
-      { label: "저당" },
-      { label: "고포화지방", warn: true },
-    ],
-  },
-  { id: "4", tags: [{ label: "고단백" }, { label: "고칼로리", warn: true }] },
-];
-
-export function fixtureSaved(): ProductCardInput[] {
-  return SAVED.map(({ id, tags }) => {
-    const p = FIXTURE_PRODUCTS[id];
-    return {
-      id,
-      brand: p.brand ?? "",
-      name: p.name,
-      image: p.image?.src ?? null,
-      imageSize: p.image?.size ?? 400,
-      score: p.score,
-      band: p.band,
-      tags,
-    };
-  });
-}
 
 /*
  * 4-3 분석 요청(【최종】 4-3 그림의 네 줄). 날짜는 그림 그대로. API 연결 때 `GET /me/contributions`로 바꾼다.

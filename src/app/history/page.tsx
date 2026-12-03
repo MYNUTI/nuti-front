@@ -5,7 +5,7 @@ import { TabBar } from "@/components/common/tab-bar";
 import { readServerDeviceGoal } from "@/lib/goal/device.server";
 import { getHome } from "@/lib/home/server";
 
-import { fixtureNeedsLabel, fixtureRequests, fixtureSaved } from "./_fixtures";
+import { fixtureNeedsLabel, fixtureRequests } from "./_fixtures";
 import { HistoryHeader, type HistoryTab } from "./history-tabs";
 import { HomeScreenPrompt } from "./home-screen-prompt";
 import { RecentTab } from "./recent-tab";
@@ -32,6 +32,7 @@ export default async function HistoryPage({
   const state = typeof query.state === "string" ? query.state : undefined;
 
   const preview = state === "empty" || state === "error" ? state : null;
+  const serverGoal = (await readServerDeviceGoal()) ?? "WEIGHT_LOSS";
   const promptPreview =
     query.prompt === "android" ||
     query.prompt === "ios" ||
@@ -44,16 +45,12 @@ export default async function HistoryPage({
       <HistoryHeader tab={tab} />
       {tab === "recent" ? (
         <RecentTab
-          serverGoal={(await readServerDeviceGoal()) ?? "WEIGHT_LOSS"}
+          serverGoal={serverGoal}
           band={band ? (Number(band) as 1 | 2 | 3 | 4 | 5) : null}
           preview={preview}
         />
       ) : tab === "saved" ? (
-        <SavedTab
-          initialItems={state === "empty" ? [] : fixtureSaved()}
-          goalLabel="다이어트"
-          error={state === "error"}
-        />
+        <SavedTab serverGoal={serverGoal} preview={preview} />
       ) : (
         <RequestsTab
           state={state === "error" ? "error" : "ok"}
