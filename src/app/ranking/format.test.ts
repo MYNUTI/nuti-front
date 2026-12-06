@@ -49,9 +49,10 @@ describe("랭킹 화면 글자", () => {
     );
   });
 
-  it("주소의 정렬 값: 시트에 없는 값(숨긴 인기순 포함)은 기본 정렬", () => {
+  it("주소의 정렬 값: 시트에 없는 값은 기본 정렬", () => {
     expect(parseRankingSort("PROTEIN_HIGH")).toBe("PROTEIN_HIGH");
-    expect(parseRankingSort("POPULAR")).toBe("SCORE");
+    expect(parseRankingSort("POPULAR")).toBe("POPULAR");
+    expect(parseRankingSort("RECOMMENDED")).toBe("SCORE");
     expect(parseRankingSort(undefined)).toBe("SCORE");
     expect(parseRankingSort(["SUGAR_LOW"])).toBe("SCORE");
   });

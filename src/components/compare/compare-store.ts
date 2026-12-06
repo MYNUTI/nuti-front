@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from "react";
 
+import { logEvent } from "@/lib/logging/track";
+
 /*
  * 비교함(담은 제품 목록). 3-2·3-4에서 담고 3-5에서 비교한다. 서버에 비교함 API가 없어 브라우저(localStorage)에
  * 계속 저장한다(2026-11-21 결정 — 앱을 다시 열어도 남아 홈 「담아 둔 비교함이 있을 때」로 이어진다).
@@ -8,6 +10,15 @@ import { useSyncExternalStore } from "react";
  */
 export const COMPARE_MAX = 4;
 
+/**
+ * 비교함 담기 · 빼기 기록(`compare_add` · 빼기는 같은 이벤트의 해제 값 · LOG_002). 담는 길(3-2 · 3-4 고르기 ·
+ * 꽉 찼을 때 빼고 담기 · 3-5 빼기와 되돌리기)이 여럿이라 저장소에서 한 번에 남긴다. 인기순 · 추천순이 쓴다(SRCH_010)
+ */
+function logCompare(id: string, removed: boolean, count: number) {
+  logEvent("compare_add", {
+    props: { product_id: Number(id), n_products: count, removed },
+  });
+}
 export type CompareItem = { id: string; name: string; image: string | null };
 /** 저장되는 모양. addedAt은 담은 시각(ms) */
 export type StoredCompareItem = CompareItem & { addedAt: number };
@@ -86,6 +97,7 @@ export function addToCompare(item: CompareItem): "added" | "exists" | "full" {
   if (items.some((other) => other.id === item.id)) return "exists";
   if (items.length >= COMPARE_MAX) return "full";
   write([...items, { ...item, addedAt: Date.now() }]);
+  logCompare(item.id, false, items.length + 1);
   return "added";
 }
 
@@ -104,6 +116,8 @@ export function replaceInCompare(removeId: string, item: CompareItem): boolean {
     ...items.filter((other) => other.id !== removeId),
     { ...item, addedAt: Date.now() },
   ]);
+  logCompare(removeId, true, items.length - 1);
+  logCompare(item.id, false, items.length);
   return true;
 }
 
@@ -111,6 +125,7 @@ export function removeFromCompare(id: string) {
   const items = readCompare();
   if (!items.some((item) => item.id === id)) return;
   write(items.filter((item) => item.id !== id));
+  logCompare(id, true, items.length - 1);
 }
 
 /**
@@ -130,13 +145,16 @@ export function restoreToCompare(
   const next = [...items];
   next.splice(Math.min(Math.max(index, 0), next.length), 0, item);
   write(next);
+  logCompare(item.id, false, next.length);
   return true;
 }
 
 /** 비교함을 비운다(3-5 「비교함 비우기」) */
 export function clearCompare() {
-  if (readCompare().length === 0) return;
+  const items = readCompare();
+  if (items.length === 0) return;
   write([]);
+  for (const item of items) logCompare(item.id, true, 0);
 }
 
 /** useSyncExternalStore용. 이 탭에서 바꾼 것과 다른 탭에서 바꾼 것을 모두 듣는다 */

@@ -22,9 +22,13 @@ export const RANKING_GOAL_LABEL: Record<RankingGoal, string> = {
   MUSCLE_GAIN: "근육 증가",
 };
 
-/** 정렬 시트의 줄(【최종】 2-2 정렬 고르기). 「인기순」은 인기 자료가 생길 때까지 숨긴다 */
+/**
+ * 정렬 시트의 줄(【최종】 2-2 정렬 고르기). 「인기순」은 12-06 다시 보인다(기능명세서 SRCH_010).
+ * 「추천순」은 서버에 정렬 값이 생기면 맨 위에 더한다
+ */
 export const RANKING_SORT_OPTIONS: { value: RankingSort; label: string }[] = [
   { value: "SCORE", label: "점수 높은 순" },
+  { value: "POPULAR", label: "인기순" },
   { value: "CALORIES_LOW", label: "칼로리 낮은 순" },
   { value: "PROTEIN_HIGH", label: "단백질 많은 순" },
   { value: "SUGAR_LOW", label: "당류 적은 순" },

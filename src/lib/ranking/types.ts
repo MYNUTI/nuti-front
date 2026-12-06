@@ -15,7 +15,10 @@ import type { ProductCardDto } from "@/lib/product/types";
 /** 요청에서 빼면 서버가 감량(`WEIGHT_LOSS`)으로 계산한다. 화면은 늘 기기 목표를 보낸다 */
 export type RankingGoal = Goal;
 
-/** `POPULAR`는 서버에 있지만 화면(정렬 시트)에서는 인기 자료가 생길 때까지 숨긴다 */
+/**
+ * `POPULAR`(인기순)는 행동 기록이 4주 쌓이기 전까지 서버의 임시 규칙(쿠팡에서 살 수 있는 제품 먼저 → 점수)으로
+ * 정렬된다(기능명세서 SRCH_010)
+ */
 export type RankingSort =
   "SCORE" | "POPULAR" | "CALORIES_LOW" | "PROTEIN_HIGH" | "SUGAR_LOW";
 

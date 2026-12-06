@@ -11,6 +11,7 @@ import { ReasonChip } from "@/components/common/reason-chip";
 import { ScoreRing } from "@/components/common/score-ring";
 import { SectionHeader } from "@/components/common/section-header";
 import { IconChevronRight } from "@/components/icons";
+import { ResultViewLog } from "@/lib/logging/use-result-view-log";
 import { useProductDetail } from "@/lib/product/queries";
 import type { Alternative } from "@/lib/product/types";
 import { cn } from "@/lib/utils";
@@ -186,7 +187,13 @@ export function ProductResultView({
       }}
       saved={product.saved}
       previewing={Boolean(previewView)}
+      logProps={{ grade: mine.band, category: product.categoryCode }}
     >
+      <ResultViewLog
+        productId={product.id}
+        grade={mine.band}
+        category={product.categoryCode}
+      />
       <div className="flex min-h-dvh flex-col bg-bg-page pt-safe">
         <ProductTopBar />
         {previewView && (
@@ -395,6 +402,16 @@ export function ProductResultView({
         <ProductBottomBar
           coupangUrl={coupangUrl}
           soldOut={product.coupangSoldOut === true}
+          priceShown={
+            product.coupangSoldOut !== true &&
+            (product.coupangPrice?.kind === "single" ||
+              product.coupangPrice?.kind === "bundle")
+          }
+          sameSize={
+            product.coupangPrice
+              ? product.coupangPrice.kind !== "otherSize"
+              : null
+          }
         />
       </div>
     </ProductActions>

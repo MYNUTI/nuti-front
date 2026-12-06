@@ -19,6 +19,7 @@ import {
   useCompare,
   type CompareItem,
 } from "@/components/compare/compare-store";
+import { logEvent } from "@/lib/logging/track";
 import { useRemoveSavedProduct, useSaveProduct } from "@/lib/saved/queries";
 import { cn } from "@/lib/utils";
 
@@ -38,6 +39,8 @@ type ToastState = {
 };
 
 type Actions = {
+  /** 행동 기록(LOG_002)에 싣는 제품 번호 · 등급 · 종류 */
+  logProps: Record<string, unknown>;
   previewing: boolean;
   /** 되돌리기 뒤 포커스를 돌려놓을 ♡ 버튼 */
   saveRef: React.RefObject<HTMLButtonElement | null>;
@@ -70,10 +73,13 @@ export function ProductActions({
   product,
   saved,
   previewing,
+  logProps = {},
   children,
 }: {
   /** 비교함에 담을 이 제품 */
   product: CompareItem;
+  /** 행동 기록에 같이 싣는 값(등급 · 종류). 제품 번호는 여기서 붙인다 */
+  logProps?: Record<string, unknown>;
   /** 즐겨찾기 여부(상세 캐시) */
   saved: boolean;
   /** 다른 목표로 미리 보는 중이면 담기 알림이 「내 목표 기준으로 담았어요」(디자인 메모 11-03) */
@@ -93,11 +99,20 @@ export function ProductActions({
   const showToast = (t: Omit<ToastState, "key">) =>
     setToast((prev) => ({ ...t, key: (prev?.key ?? 0) + 1 }));
 
+  const actionLog = { ...logProps, product_id: Number(product.id) };
+  // ♡ 저장 · 풀기(풀기는 같은 이벤트의 해제 값 · LOG_002). 인기순 · 추천순이 이 기록을 쓴다(SRCH_010)
+  const logSave = (removed: boolean) =>
+    logEvent("product_save", {
+      screen: "3-2",
+      props: { ...actionLog, from_screen: "result", removed },
+    });
+
   const toggleSave = () => {
     if (saving) return;
     if (saved) {
       remove.mutate(product.id, {
         onSuccess: () => {
+          logSave(true);
           // 【최종】: ♥를 풀면 「즐겨찾기에서 뺐어요」 + [되돌리기]
           showToast({
             message: "즐겨찾기에서 뺐어요",
@@ -107,7 +122,7 @@ export function ProductActions({
                 // 알림 띠가 누른 버튼째 사라지니 포커스를 ♡로 돌려놓는다
                 saveRef.current?.focus();
                 setToast(null);
-                save.mutate(product.id);
+                save.mutate(product.id, { onSuccess: () => logSave(false) });
               },
             },
           });
@@ -116,6 +131,7 @@ export function ProductActions({
     } else {
       save.mutate(product.id, {
         onSuccess: () => {
+          logSave(false);
           showToast({
             message: "즐겨찾기에 넣었어요. 기록 탭에서 볼 수 있어요.",
           });
@@ -144,6 +160,7 @@ export function ProductActions({
   return (
     <ActionsContext
       value={{
+        logProps: actionLog,
         previewing,
         saveRef,
         saved,
@@ -243,12 +260,19 @@ export function SaveButton() {
 export function ProductBottomBar({
   coupangUrl,
   soldOut,
+  priceShown = false,
+  sameSize = null,
 }: {
   coupangUrl: string | null;
   /** 쿠팡 품절이면 「쿠팡에서 찾아보기」(주소는 쿠팡 검색 결과) */
   soldOut: boolean;
+  /** 결과 화면에 쿠팡 가격 줄이 보였나(purchase_link_tap 의 price_shown) */
+  priceShown?: boolean;
+  /** 쿠팡 상품이 같은 용량인가. 모르면 null(purchase_link_tap 의 same_size) */
+  sameSize?: boolean | null;
 }) {
-  const { compare, added, toggleAdd, toast, showToast } = useActions();
+  const { compare, added, toggleAdd, toast, showToast, logProps } =
+    useActions();
   // 다른 화면에서 담은 제품도 센다(비교함은 화면 사이에 유지된다)
   const count = compare.length;
 
@@ -290,7 +314,23 @@ export function ProductBottomBar({
         </Button>
         {coupangUrl && (
           <Button className="flex-1" asChild>
-            <a href={coupangUrl} target="_blank" rel="noopener noreferrer">
+            <a
+              href={coupangUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              // 누르자마자 새 창으로 떠나도 끝까지 보내도록 logEvent 는 fetch keepalive 로 보낸다
+              onClick={() =>
+                logEvent("purchase_link_tap", {
+                  screen: "3-2",
+                  props: {
+                    ...logProps,
+                    same_size: sameSize,
+                    price_shown: priceShown,
+                    sold_out: soldOut,
+                  },
+                })
+              }
+            >
               {soldOut ? "쿠팡에서 찾아보기" : "쿠팡에서 보기"}
             </a>
           </Button>

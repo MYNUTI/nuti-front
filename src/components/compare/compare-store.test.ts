@@ -232,3 +232,28 @@ describe("비교함 저장소", () => {
     expect(store.readCompare().map((i) => i.id)).toEqual(["1"]);
   });
 });
+
+describe("비교함 행동 기록(compare_add · LOG_002)", () => {
+  it("담기 · 빼기 · 빼고 담기를 제품 번호와 함께 남긴다(빼기는 removed: true)", async () => {
+    stubStorage();
+    const logEvent = vi.fn();
+    vi.doMock("@/lib/logging/track", () => ({ logEvent }));
+    const store = await load();
+
+    store.addToCompare(item("1"));
+    store.addToCompare(item("1")); // 이미 있으면 남기지 않는다
+    store.removeFromCompare("1");
+
+    expect(logEvent.mock.calls).toEqual([
+      [
+        "compare_add",
+        { props: { product_id: 1, n_products: 1, removed: false } },
+      ],
+      [
+        "compare_add",
+        { props: { product_id: 1, n_products: 0, removed: true } },
+      ],
+    ]);
+    vi.doUnmock("@/lib/logging/track");
+  });
+});
