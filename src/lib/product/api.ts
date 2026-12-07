@@ -5,10 +5,12 @@ import type { Goal } from "@/lib/goal/types";
 import {
   toAlternativesPage,
   toBarcodeScan,
+  toCompareItems,
   toProductResult,
 } from "@/lib/product/mapper";
 import type {
   AlternativesDto,
+  CompareDto,
   ProductResultDto,
   ProductViewSource,
   ScanResultDto,
@@ -69,4 +71,22 @@ export function fetchAlternatives(
     )
     .then(unwrap)
     .then(toAlternativesPage);
+}
+
+/**
+ * 3-5 제품 비교. `ids`는 서로 다른 2~4개(쉼표로 이어 보낸다). `goal`은 카드 태그 · 더 맞는 제품 기준이라 늘 보낸다
+ * (점수는 두 목표가 다 온다). 조회수를 올리지 않는다
+ */
+export function fetchCompare(
+  http: AxiosInstance,
+  params: { ids: readonly string[]; goal: Goal },
+  signal?: AbortSignal,
+) {
+  return http
+    .get<ApiSuccess<CompareDto>>("/products/compare", {
+      params: { ids: params.ids.join(","), goal: params.goal },
+      signal,
+    })
+    .then(unwrap)
+    .then(toCompareItems);
 }

@@ -7,13 +7,25 @@ import {
 } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import type { Goal } from "@/lib/goal/types";
-import { fetchAlternatives, fetchProductDetail } from "@/lib/product/api";
+import {
+  fetchAlternatives,
+  fetchCompare,
+  fetchProductDetail,
+} from "@/lib/product/api";
 import { productKeys } from "@/lib/product/keys";
 import { lookupBarcode } from "@/lib/scan/lookup";
 import type { Gtin } from "@/lib/scan/types";
 
 // 서버 기본값과 같다
 const ALTERNATIVES_PAGE_SIZE = 20;
+
+/** 서버가 받는 비교 개수 */
+export const COMPARE_MIN = 2;
+
+/** 비교할 제품 ID를 겹치지 않게 순서대로 맞춘다(같은 조합이면 같은 캐시 · 같은 요청) */
+export function compareIds(ids: readonly string[]): string[] {
+  return [...new Set(ids)].sort();
+}
 
 export const productQueries = {
   barcode: (gtin: Gtin | null) =>
@@ -49,6 +61,17 @@ export const productQueries = {
       getNextPageParam: (lastPage, _pages, lastPageParam) =>
         lastPage.hasNext ? lastPageParam + 1 : undefined,
     }),
+  /** 3-5 제품 비교. 서버가 2개 이상만 받아, 그보다 적으면 부르지 않는다 */
+  compare: (ids: readonly string[], goal: Goal) => {
+    const sorted = compareIds(ids);
+    return queryOptions({
+      queryKey: productKeys.compare(sorted, goal),
+      queryFn:
+        sorted.length >= COMPARE_MIN
+          ? ({ signal }) => fetchCompare(api, { ids: sorted, goal }, signal)
+          : skipToken,
+    });
+  },
 };
 
 export function useProductByBarcode(gtin: Gtin | null) {

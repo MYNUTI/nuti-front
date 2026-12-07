@@ -12,8 +12,9 @@ export type CompareItem = { id: string; name: string; image: string | null };
 /** 저장되는 모양. addedAt은 담은 시각(ms) */
 export type StoredCompareItem = CompareItem & { addedAt: number };
 
-// 저장 모양이 바뀌거나 fixture → API로 id 체계가 바뀌면 버전을 올려 옛 값을 버린다
-const STORAGE_KEY = "nuti_compare_v1";
+// 저장 모양이 바뀌거나 fixture → API로 id 체계가 바뀌면 버전을 올려 옛 값을 버린다.
+// v2(12-16): 3-2가 임시 데이터이던 때 담은 임시 번호(4 · 5 · 11 등)가 실제 제품 ID와 모양이 같아 다른 제품을 비교하게 돼 버린다
+const STORAGE_KEY = "nuti_compare_v2";
 // 같은 탭에서 바꾼 것을 알리는 이벤트. 다른 탭은 storage 이벤트로 듣는다
 const CHANGE_EVENT = "nuti:compare-change";
 const EMPTY: readonly StoredCompareItem[] = [];
@@ -140,7 +141,20 @@ export function clearCompare() {
 }
 
 /** useSyncExternalStore용. 이 탭에서 바꾼 것과 다른 탭에서 바꾼 것을 모두 듣는다 */
+// v1 값은 읽지 않지만 브라우저에 남아 있어 한 번 지운다(구독은 브라우저에서만 붙는다)
+let oldKeyCleared = false;
+function clearOldKey() {
+  if (oldKeyCleared) return;
+  oldKeyCleared = true;
+  try {
+    localStorage.removeItem("nuti_compare_v1");
+  } catch {
+    // 저장소를 못 쓰면 지울 것도 없다
+  }
+}
+
 export function subscribeCompare(onChange: () => void) {
+  clearOldKey();
   const onStorage = (event: StorageEvent) => {
     if (event.key === STORAGE_KEY || event.key === null) onChange();
   };

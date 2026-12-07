@@ -11,9 +11,14 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+
+import { SCREEN_GOAL } from "@/app/my/goals";
 import { Button } from "@/components/common/button";
+import { EmptyState } from "@/components/common/empty-state";
 import { SCORE_BAND_LABEL, ScoreRing } from "@/components/common/score-ring";
 import { ConfirmSheet } from "@/components/common/sheet";
+import { StatusTag } from "@/components/common/status-tag";
 import { Thumb } from "@/components/common/thumb";
 import { Toast } from "@/components/common/toast";
 import { Toggle } from "@/components/common/toggle";
@@ -24,20 +29,23 @@ import {
   restoreToCompare,
   useCompare,
 } from "@/components/compare/compare-store";
+import { isRejectedByServer } from "@/lib/api/errors";
+import { useDeviceGoal } from "@/lib/goal/device";
+import type { Goal } from "@/lib/goal/types";
+import { productQueries } from "@/lib/product/queries";
 import { cn } from "@/lib/utils";
 
 import {
-  findCompareProduct,
-  type CompareProduct,
-  type CompareRowKey,
-} from "./_fixtures";
-import {
   bestIds,
   betterDirection,
-  byScore,
   formatValue,
   roundValue,
 } from "./compare-rules";
+import {
+  toCompareColumns,
+  type CompareProduct,
+  type CompareRowKey,
+} from "./to-compare";
 
 /** 표 줄. scored = 점수에 쓰는 성분(굵게 고르는 줄). 탄수화물·지방은 점수에 쓰지 않아 굵게 하지 않는다(【최종】 메모) */
 const ROWS: {
@@ -54,9 +62,6 @@ const ROWS: {
   { key: "sodium", label: "나트륨", unit: "mg", scored: true },
 ];
 
-// 비교 기준 목표. 사용자 목표(설정)를 읽는 곳이 아직 없어 디자인 그림의 다이어트로 둔다(API 연결 때 사용자 목표로)
-const GOAL = "diet";
-
 const noSubscribe = () => () => undefined;
 
 /*
@@ -64,22 +69,39 @@ const noSubscribe = () => () => undefined;
  * 행 이름 열은 고정이고 제품 열은 폭 148(3개 이상이면 132), 넘치면 옆으로 민다. 끝 열은 늘 「+ 제품 추가」(열 전체를 누름).
  * 점수 줄은 화면 폭 회색 바탕 + 링 아래 구간 이름. 점수에 쓰는 줄에서 목표에 더 맞는 값만 굵게. 열 강조 색은 없다.
  */
-export function CompareTable() {
+export function CompareTable({
+  serverGoal,
+}: {
+  /** 서버가 기기 쿠키로 읽은 내 목표. 브라우저에서는 기기 목표(`useDeviceGoal`)를 따른다 */
+  serverGoal: Goal;
+}) {
   const router = useRouter();
   const compare = useCompare();
+  const goal = useDeviceGoal() ?? serverGoal;
   // 서버 렌더에서는 비교함을 못 읽는다. 브라우저 값을 읽은 뒤에만 빈 비교함을 판단한다
   const client = useSyncExternalStore(
     noSubscribe,
     () => true,
     () => false,
   );
-  const products = byScore(
-    compare
-      .map((item) => findCompareProduct(item.id))
-      .filter((p): p is CompareProduct => p !== null),
+  /*
+   * `GET /products/compare`(2~4개, 조회수를 남기지 않는다). 열을 빼고 되돌려 조합이 바뀌면 다시 받는 동안 앞 결과에서
+   * 남은 제품만 골라 바로 보인다. 1개만 남으면 서버가 받지 않아 부르지 않고 앞 결과의 그 하나를 보인다
+   */
+  const query = useQuery({
+    ...productQueries.compare(
+      compare.map((item) => item.id),
+      goal,
+    ),
+    placeholderData: keepPreviousData,
+  });
+  const products = toCompareColumns(
+    query.data ?? [],
+    compare.map((item) => item.id),
+    goal,
   );
   const [confirmOpen, setConfirmOpen] = useState(false);
-  // 「1회 제공량으로 보기」. 끄면 100g당, 켜면 값 = 100g당 값 × 그 제품의 1회 양(점수는 그대로)
+  // 「1회 제공량으로 보기」. 끄면 100g당, 켜면 서버가 준 1회 제공량 값(점수는 그대로)
   const [perServing, setPerServing] = useState(false);
   const servingNoteId = useId();
   // 1회 제공량으로 볼 때는 열 머리에 「1회 제공량 60g」 줄이 늘어 머리를 그만큼 키운다(왼쪽 기준 칸 · 끝 열도 같이)
@@ -111,7 +133,7 @@ export function CompareTable() {
     return () => observer.disconnect();
   }, [products.length]);
 
-  const empty = client && products.length === 0;
+  const empty = client && compare.length === 0;
   // 비우기로 비었을 때는 들어온 화면으로 가는 중이라 홈으로 보내지 않는다
   const leaving = useRef(false);
   useEffect(() => {
@@ -173,13 +195,9 @@ export function CompareTable() {
     : mixed
       ? "100g·100mL당"
       : `100${products[0]?.unit ?? "g"}당`;
-  // 보이는 값. 1회 양을 모르는 제품은 1회 제공량으로 볼 때 값이 없다(「안 정함」 — 「남은 질문」 24)
-  const shown = (p: CompareProduct, key: CompareRowKey): number | null => {
-    const value = p.per100[key];
-    if (value === null) return null;
-    if (!perServing) return value;
-    return p.serving === null ? null : (value * p.serving) / 100;
-  };
+  // 보이는 값. 1회 제공량은 서버가 계산한 값이고, 1회 양을 모르는 제품은 값이 없다(「안 정함」 — 「남은 질문」 24)
+  const shown = (p: CompareProduct, key: CompareRowKey): number | null =>
+    perServing ? p.perServing[key] : p.per100[key];
   const best = Object.fromEntries(
     ROWS.map((row) => [
       row.key,
@@ -192,7 +210,7 @@ export function CompareTable() {
                 value: value === null ? null : roundValue(value, row.unit),
               };
             }),
-            betterDirection(row.key, GOAL),
+            betterDirection(row.key, SCREEN_GOAL[goal]),
           )
         : new Set<string>(),
     ]),
@@ -200,6 +218,68 @@ export function CompareTable() {
   // 【최종】 메모: 제품이 3개 이상이면 열 폭을 132로 줄인다
   const column = products.length >= 3 ? "w-[132px]" : "w-[148px]";
   const full = compare.length >= COMPARE_MAX;
+
+  const clearSheet = (
+    <ConfirmSheet
+      open={confirmOpen}
+      onOpenChange={setConfirmOpen}
+      dismissible
+      title={`담아 둔 ${compare.length}개를 비울까요?`}
+      cancelLabel="그대로 두기"
+      confirmLabel="비우기"
+      onConfirm={() => {
+        leaving.current = true;
+        clearCompare();
+        leave();
+      }}
+    />
+  );
+
+  // 처음 받는 동안 · 받지 못했을 때(앞 결과가 없을 때만). 둘 다 그린 화면이 없다(API 플랜 「남은 질문」)
+  if (compare.length >= 2 && !query.data) {
+    if (query.isError)
+      return (
+        <main className="flex min-h-0 flex-1 flex-col">
+          <EmptyState
+            title="비교할 제품을 불러오지 못했어요"
+            // 서버가 거절했으면(담아 둔 제품 중 없어진 것이 있어 404) 다시 해도 같아 연결 문장을 빼고, 비교함 비우기로 빠져나가게 한다
+            description={
+              isRejectedByServer(query.error)
+                ? undefined
+                : "인터넷 연결을 확인하고 다시 시도해 주세요."
+            }
+            actions={
+              <>
+                <Button
+                  kind="secondary"
+                  size="M"
+                  onClick={() => void query.refetch()}
+                >
+                  다시 시도
+                </Button>
+                <Button
+                  kind="tertiary"
+                  size="M"
+                  onClick={() => setConfirmOpen(true)}
+                >
+                  비교함 비우기
+                </Button>
+              </>
+            }
+          />
+          {clearSheet}
+        </main>
+      );
+    return (
+      <main className="flex min-h-0 flex-1 flex-col">
+        <div className="flex h-12 items-center justify-center pt-5">
+          <p role="status" className="text-body2 text-text-sub">
+            불러오는 중
+          </p>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="flex min-h-0 flex-1 flex-col">
@@ -302,10 +382,17 @@ export function CompareTable() {
               )}
             </Link>
             <div className="flex h-20 flex-col items-center justify-center gap-1 border-b border-line-default bg-bg-band">
-              <ScoreRing score={p.score} band={p.band} size="M" />
-              <span className="text-caption-bold text-text-strong">
-                {SCORE_BAND_LABEL[p.band]}
-              </span>
+              {p.score !== null && p.band !== null ? (
+                <>
+                  <ScoreRing score={p.score} band={p.band} size="M" />
+                  <span className="text-caption-bold text-text-strong">
+                    {SCORE_BAND_LABEL[p.band]}
+                  </span>
+                </>
+              ) : (
+                // 담은 뒤 점수가 빠진 제품. 그린 모양이 없어 목록 카드와 같은 「점수 없음」(API 플랜 「남은 질문」)
+                <StatusTag status="noScore" />
+              )}
             </div>
             {ROWS.map((row) => {
               const value = shown(p, row.key);
@@ -366,7 +453,8 @@ export function CompareTable() {
         <AddColumn
           className={column}
           full={full}
-          needMore={products.length === 1}
+          // 1개만 담았으면 서버가 비교하지 않아 열이 없거나(처음부터 1개) 앞 결과의 1개다
+          needMore={compare.length === 1}
           headerHeight={headerHeight}
           onFull={() =>
             showToast({
@@ -410,20 +498,7 @@ export function CompareTable() {
         )}
       </div>
 
-      <ConfirmSheet
-        open={confirmOpen}
-        onOpenChange={setConfirmOpen}
-        dismissible
-        // 표에 보이는 열 수로 센다(찾지 못한 제품은 열이 없다)
-        title={`담아 둔 ${products.length}개를 비울까요?`}
-        cancelLabel="그대로 두기"
-        confirmLabel="비우기"
-        onConfirm={() => {
-          leaving.current = true;
-          clearCompare();
-          leave();
-        }}
-      />
+      {clearSheet}
       {toast && (
         <Toast key={toast.key} message={toast.message} action={toast.action} />
       )}

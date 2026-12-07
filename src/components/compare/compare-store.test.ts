@@ -30,13 +30,13 @@ describe("비교함 저장소", () => {
     const store = await load();
     expect(store.addToCompare(item("1"))).toBe("added");
     expect(store.readCompare().map((i) => i.id)).toEqual(["1"]);
-    expect(JSON.parse(map.get("nuti_compare_v1")!)).toEqual([
+    expect(JSON.parse(map.get("nuti_compare_v2")!)).toEqual([
       { ...item("1"), addedAt: Date.parse("2026-11-21T09:00:00Z") },
     ]);
   });
 
   it("담은 시각이 없는 옛 모양은 버린다", async () => {
-    stubStorage({ nuti_compare_v1: JSON.stringify([item("1"), stored("2")]) });
+    stubStorage({ nuti_compare_v2: JSON.stringify([item("1"), stored("2")]) });
     const store = await load();
     expect(store.readCompare().map((i) => i.id)).toEqual(["2"]);
   });
@@ -65,7 +65,7 @@ describe("비교함 저장소", () => {
     expect(store.readCompare().map((i) => i.id)).toEqual(["1", "3"]);
     store.removeFromCompare("1");
     store.removeFromCompare("3");
-    expect(map.has("nuti_compare_v1")).toBe(false);
+    expect(map.has("nuti_compare_v2")).toBe(false);
   });
 
   it("하나를 빼고 담으면 한 번만 알리고 뺀 자리 대신 끝에 담는다", async () => {
@@ -136,7 +136,7 @@ describe("비교함 저장소", () => {
     const onChange = vi.fn();
     store.subscribeCompare(onChange);
     store.clearCompare();
-    expect(map.has("nuti_compare_v1")).toBe(false);
+    expect(map.has("nuti_compare_v2")).toBe(false);
     expect(store.readCompare()).toEqual([]);
     store.clearCompare();
     expect(onChange).toHaveBeenCalledTimes(1);
@@ -153,14 +153,14 @@ describe("비교함 저장소", () => {
     ["JSON이 아닌 값", "{"],
     ["배열이 아닌 값", '{"id":"1"}'],
   ])("저장된 값이 %s이면 빈 비교함으로 본다", async (_, raw) => {
-    stubStorage({ nuti_compare_v1: raw });
+    stubStorage({ nuti_compare_v2: raw });
     const store = await load();
     expect(store.readCompare()).toEqual([]);
   });
 
   it("모양이 틀린 줄·겹친 제품·넘친 개수는 걸러 읽는다", async () => {
     stubStorage({
-      nuti_compare_v1: JSON.stringify([
+      nuti_compare_v2: JSON.stringify([
         stored("1"),
         { id: 2 },
         stored("1"),
@@ -195,7 +195,7 @@ describe("비교함 저장소", () => {
       Object.assign(new Event("storage"), { key });
     window.dispatchEvent(storageEvent("other"));
     expect(onChange).not.toHaveBeenCalled();
-    window.dispatchEvent(storageEvent("nuti_compare_v1"));
+    window.dispatchEvent(storageEvent("nuti_compare_v2"));
     window.dispatchEvent(storageEvent(null));
     expect(onChange).toHaveBeenCalledTimes(2);
   });
