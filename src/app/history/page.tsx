@@ -1,14 +1,10 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { TabBar } from "@/components/common/tab-bar";
+import { readServerDeviceGoal } from "@/lib/goal/device.server";
+import { getHome } from "@/lib/home/server";
 
-import {
-  fixtureHistory,
-  fixtureNeedsLabel,
-  fixtureRequests,
-  fixtureSaved,
-} from "./_fixtures";
-import { groupByDay } from "./history-days";
 import { HistoryHeader, type HistoryTab } from "./history-tabs";
 import { HomeScreenPrompt } from "./home-screen-prompt";
 import { RecentTab } from "./recent-tab";
@@ -34,37 +30,29 @@ export default async function HistoryPage({
   const band = BANDS.find((b) => b === query.band);
   const state = typeof query.state === "string" ? query.state : undefined;
 
-  const now = new Date();
-  const all = state === "empty" ? [] : fixtureHistory(now);
-  // 메모: 구간으로 거르면 「점수 없음」 제품은 빠진다
-  const shown = band
-    ? all.filter((item) => item.score?.band === Number(band))
-    : all;
+  const preview = state === "empty" || state === "error" ? state : null;
+  const serverGoal = (await readServerDeviceGoal()) ?? "WEIGHT_LOSS";
+  const promptPreview =
+    query.prompt === "android" ||
+    query.prompt === "ios" ||
+    query.prompt === "samsung"
+      ? query.prompt
+      : null;
 
   return (
     <main className="flex flex-1 flex-col bg-bg-page pt-safe pb-[calc(57px+var(--safe-bottom))]">
       <HistoryHeader tab={tab} />
       {tab === "recent" ? (
         <RecentTab
-          state={state === "error" ? "error" : all.length ? "ok" : "empty"}
+          serverGoal={serverGoal}
           band={band ? (Number(band) as 1 | 2 | 3 | 4 | 5) : null}
-          count={shown.length}
-          // 거르기 전 목록 기준(구간을 바꿔도 화면을 다시 그리지 않아 ♡ 상태가 이어진다)
-          initialSaved={all.filter((i) => i.saved).map((i) => i.id)}
-          groups={groupByDay(shown, now)}
-          goalLabel="다이어트"
+          preview={preview}
         />
       ) : tab === "saved" ? (
-        <SavedTab
-          initialItems={state === "empty" ? [] : fixtureSaved()}
-          goalLabel="다이어트"
-          error={state === "error"}
-        />
+        <SavedTab serverGoal={serverGoal} preview={preview} />
       ) : (
         <RequestsTab
-          state={state === "error" ? "error" : "ok"}
-          requests={state === "empty" ? [] : fixtureRequests()}
-          needsLabel={fixtureNeedsLabel()}
+          preview={preview}
           // 3-6 제품 요청하기(`request`) · 3-7x · 3-8 이 사진 그대로 보내기(`photo`)
           sent={
             query.sent === "request" || query.sent === "photo"
@@ -73,18 +61,29 @@ export default async function HistoryPage({
           }
         />
       )}
-      <HomeScreenPrompt
-        // 메모: 즐겨찾기나 본 제품이 1개 이상일 때만(빈 기록에는 띄우지 않음)
-        hasItems={state !== "empty" && state !== "error"}
-        preview={
-          query.prompt === "android" ||
-          query.prompt === "ios" ||
-          query.prompt === "samsung"
-            ? query.prompt
-            : null
-        }
-      />
+      {promptPreview ? (
+        <HomeScreenPrompt hasItems preview={promptPreview} />
+      ) : (
+        // 시트 하나 때문에 기록 화면이 `GET /home`을 기다리지 않게 이 부분만 나중에 보낸다(2-1 홈의 띠와 같다)
+        <Suspense fallback={null}>
+          <HomeScreenPromptFromServer emptyPreview={preview !== null} />
+        </Suspense>
+      )}
       <TabBar />
     </main>
   );
+}
+
+/**
+ * 메모: 즐겨찾기나 본 제품이 1개 이상일 때만 홈 화면에 추가 시트를 띄운다. 본 제품 수(`GET /home`의 `viewedCount`)로
+ * 정한다(즐겨찾기한 제품은 대개 본 제품이라 즐겨찾기 수를 따로 부르지 않는다). 못 받으면 띄우지 않는다.
+ * 미리 보기 `?state=empty · error`는 빈 기록이라 부르지 않는다
+ */
+async function HomeScreenPromptFromServer({
+  emptyPreview,
+}: {
+  emptyPreview: boolean;
+}) {
+  const hasItems = !emptyPreview && ((await getHome())?.viewedCount ?? 0) > 0;
+  return <HomeScreenPrompt hasItems={hasItems} preview={null} />;
 }

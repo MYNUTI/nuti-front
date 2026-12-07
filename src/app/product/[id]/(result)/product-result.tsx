@@ -230,7 +230,7 @@ export function ProductResultView({
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   {rank && (
                     <p className="text-[16px] leading-[26px] font-medium text-text-strong">
-                      {product.category} {rank.total}개 중 {rank.position}위
+                      {rank.categoryName} {rank.total}개 중 {rank.position}위
                     </p>
                   )}
                   {/* 디자인 메모: 점수 기준 보기 › → 5-4 */}

@@ -21,6 +21,7 @@ export function goalResultDto(
     bads: [],
     badsEmptyText: null,
     better: { status: "TOP", count: 0 },
+    rank: null,
     ...overrides,
   };
 }
@@ -66,7 +67,11 @@ export function productCardDto(
       { goal: "WEIGHT_LOSS", score: 88, grade: "B", label: "맞는 편" },
       { goal: "MUSCLE_GAIN", score: 40, grade: "D", label: "안 맞는 편" },
     ],
-    tags: ["단백질 많음", "당류 많음"],
+    tags: ["고단백", "고당"],
+    tagDetails: [
+      { text: "고단백", type: "GOOD" },
+      { text: "고당", type: "BAD" },
+    ],
     saved: false,
     ...overrides,
   };

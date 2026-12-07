@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   toAnalysisRequest,
   toAnalysisRequestBody,
+  toMyContributions,
   toReportCreateResult,
 } from "@/lib/contribution/mapper";
 
@@ -66,5 +67,83 @@ describe("toReportCreateResult", () => {
         message: "보내 주셔서 고마워요",
       }),
     ).toMatchObject({ reportIds: ["11"], duplicateTypes: ["NUTRITION"] });
+  });
+});
+
+describe("toMyContributions", () => {
+  it("ID를 문자열로, 빠진 값을 null로, 서버 시각을 한국 시각으로 바꾼다", () => {
+    expect(
+      toMyContributions({
+        summary: {
+          requestCount: 2,
+          requestInProgress: 1,
+          requestDone: 1,
+          requestFailed: 0,
+          reportCount: 1,
+          reportReviewing: 1,
+          reportDone: 0,
+          reportRejected: 0,
+        },
+        requests: [
+          {
+            requestId: 3,
+            kind: "BARCODE",
+            displayName: "08801062633029",
+            status: "ANALYZING",
+            statusLabel: "분석 중",
+            requestedAt: "2026-12-03T09:00:00",
+          },
+          {
+            requestId: 4,
+            kind: "PRODUCT",
+            displayName: "두유",
+            productId: 7,
+            status: "DONE",
+            statusLabel: "완료",
+            requestedAt: "2026-12-02T09:00:00",
+          },
+        ],
+        reports: [
+          {
+            reportId: 5,
+            productId: 7,
+            reportType: "NUTRITION",
+            reportTypeLabel: "영양정보가 달라요",
+            status: "RECEIVED",
+            statusLabel: "확인 중",
+            createdAt: "2026-12-01T09:00:00",
+          },
+        ],
+      }),
+    ).toEqual({
+      requests: [
+        {
+          id: "3",
+          kind: "BARCODE",
+          displayName: "08801062633029",
+          productId: null,
+          status: "ANALYZING",
+          requestedAt: "2026-12-03T09:00:00+09:00",
+        },
+        {
+          id: "4",
+          kind: "PRODUCT",
+          displayName: "두유",
+          productId: "7",
+          status: "DONE",
+          requestedAt: "2026-12-02T09:00:00+09:00",
+        },
+      ],
+      reports: [
+        {
+          id: "5",
+          productId: "7",
+          productName: null,
+          reportTypeLabel: "영양정보가 달라요",
+          status: "RECEIVED",
+          createdAt: "2026-12-01T09:00:00+09:00",
+        },
+      ],
+    });
   });
 });

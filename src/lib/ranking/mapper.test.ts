@@ -33,7 +33,11 @@ function card(overrides: Partial<ProductCardDto> = {}): ProductCardDto {
       { goal: "WEIGHT_LOSS", score: 74.3, grade: "B", label: "맞는 편" },
       { goal: "MUSCLE_GAIN", score: 91.5, grade: "A", label: "잘 맞음" },
     ],
-    tags: ["단백질 많음", "나트륨 많음"],
+    tags: ["고단백", "고나트륨"],
+    tagDetails: [
+      { text: "고단백", type: "GOOD" },
+      { text: "고나트륨", type: "BAD" },
+    ],
     saved: false,
     ...overrides,
   };
@@ -66,8 +70,8 @@ describe("순위 응답 → 화면 모양", () => {
       imageUrl: "https://example.com/31.jpg",
       score: { value: 74.3, band: 2 },
       tags: [
-        { label: "단백질 많음", warn: false },
-        { label: "나트륨 많음", warn: false },
+        { label: "고단백", warn: false },
+        { label: "고나트륨", warn: true },
       ],
       sortText: null,
     });
@@ -94,20 +98,28 @@ describe("순위 응답 → 화면 모양", () => {
     });
   });
 
-  it("태그는 서버 순서 그대로, 좋고 나쁨 구분이 없어 모두 같은 색이다", () => {
+  it("태그는 서버 순서 그대로, 아쉬운 점(BAD)만 분홍이다", () => {
     const page = toRankingPage(
       rankingDto({
         items: [
           {
             rank: 1,
-            product: card({ tags: ["포화지방 많음", "단백질 많음"] }),
+            product: card({
+              tags: ["고단백", "저당", "고포화지방"],
+              tagDetails: [
+                { text: "고단백", type: "GOOD" },
+                { text: "저당", type: "GOOD" },
+                { text: "고포화지방", type: "BAD" },
+              ],
+            }),
           },
         ],
       }),
     );
     expect(page.items[0].tags).toEqual([
-      { label: "포화지방 많음", warn: false },
-      { label: "단백질 많음", warn: false },
+      { label: "고단백", warn: false },
+      { label: "저당", warn: false },
+      { label: "고포화지방", warn: true },
     ]);
   });
 

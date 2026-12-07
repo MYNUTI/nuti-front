@@ -216,18 +216,29 @@ export function ScanStage({
 
   // 3-6 아직 점수가 없는 제품
   // 점수만 없는 제품(NO_SCORE)은 서버에 제품이 있어 이름 · 회사를 보이고 제보할 수 있다(이름을 아는 바코드).
+  // 이름만 아는 바코드(NAME_ONLY)는 바코드 이름 · 회사를 보이고, 제품이 없어 제보 대신 제품 요청하기다.
+  // 「이 제품인가요?」(CANDIDATE)는 그림이 보류(UI 플랜 「남은 질문」 4)라 그때까지 이름만 아는 바코드와 같게 보인다.
   // 미등록(NOT_FOUND)은 응답에 이름이 없어 기본 시트다
+  const outcome = lookup.data?.outcome;
   const noScore =
     gtin !== null &&
-    (lookup.data?.outcome === "NOT_FOUND" ||
-      lookup.data?.outcome === "NO_SCORE")
+    (outcome === "NOT_FOUND" ||
+      outcome === "NO_SCORE" ||
+      outcome === "NAME_ONLY" ||
+      outcome === "CANDIDATE")
       ? gtin
       : null;
   const unscored =
     lookup.data?.outcome === "NO_SCORE" ? lookup.data.product : null;
+  const knownName =
+    lookup.data?.outcome === "NAME_ONLY" || lookup.data?.outcome === "CANDIDATE"
+      ? lookup.data.knownName
+      : null;
   const named = unscored
     ? { brand: unscored.brandLine, name: unscored.name }
-    : null;
+    : knownName
+      ? { brand: knownName.company, name: knownName.name }
+      : null;
   // 알림 자리: 아래 버튼 줄(186) 위 12. 3-6 시트가 버튼 줄을 덮고 있으면 시트를 가리지 않게 화면 위(닫기 줄 아래)
   const toastPlace = noScore
     ? "top-[calc(var(--safe-top)+64px)] bottom-auto"
@@ -363,7 +374,7 @@ export function ScanStage({
             backFromReport ? "report" : source !== "camera" ? "title" : null
           }
           onLater={later}
-          onReport={() => setReportOpen(true)}
+          onReport={unscored ? () => setReportOpen(true) : undefined}
         />
       )}
       {/* 「정보 수정 요청」은 서버에 제품이 있는 이름을 아는 바코드 시트에만 있다 */}

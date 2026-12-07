@@ -14,7 +14,8 @@ import { displayGtin } from "./display-gtin";
  * 바코드가 어느 목록에도 없거나(기본), 식약처 바코드 목록에 이름 · 회사만 있고 영양 정보가 없을 때(이름을 아는 바코드).
  * 손잡이 · 제목 · (제품 줄) · 설명 · 바코드 번호, 「나중에 할게요」(→ 3-1) · 「영양성분표 찍고 점수 보기」(→ 3-7),
  * 글자 버튼 「제품 요청하기」(→ 3-6 제품 요청하기, 기본) 또는 「정보 수정 요청」(→ 정보가 틀렸어요 시트, 이름을 아는 바코드) ·
- * 「이름으로 찾기」(→ 2-3).
+ * 「이름으로 찾기」(→ 2-3). 제보는 서버에 있는 제품에만 보낼 수 있어, 이름만 알고 제품이 없으면(`onReport` 없음)
+ * 이름을 보이면서 「제품 요청하기」를 둔다.
  * 찾는 중 시트처럼 사용자가 닫는 모달이 아니라 결과 자리다. 뒤에서 카메라는 계속 읽고, 다른 바코드를 읽으면 결과가 바뀐다.
  */
 export function ScanNoScoreSheet({
@@ -26,14 +27,15 @@ export function ScanNoScoreSheet({
   onReport,
 }: {
   gtin: Gtin;
-  /** 점수만 없는 제품의 이름 · 회사(회사는 없을 수 있다). 없으면 기본 모양 */
+  /** 점수만 없는 제품 또는 바코드 이름 목록의 이름 · 회사(회사는 없을 수 있다). 없으면 기본 모양 */
   named: { brand: string | null; name: string } | null;
   /** 3-6 메모 「이럴 땐」: 다른 사람이 먼저 요청 · 이 기기에서 이미 요청 */
   requested: "others" | "mine" | null;
   /** 붙을 때 포커스를 줄 곳. 제목(번호 · 사진으로 찾았을 때) · 「정보 수정 요청」(그 시트에서 돌아왔을 때) */
   focusOnMount: "title" | "report" | null;
   onLater: () => void;
-  onReport: () => void;
+  /** 「정보 수정 요청」. 서버에 제품이 없으면 넘기지 않는다 */
+  onReport?: () => void;
 }) {
   const status =
     requested === "others"
@@ -117,7 +119,7 @@ export function ScanNoScoreSheet({
         </Button>
       </div>
       <div className="flex flex-wrap justify-center gap-1">
-        {named ? (
+        {named && onReport ? (
           <button
             ref={report}
             type="button"

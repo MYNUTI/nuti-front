@@ -16,6 +16,7 @@ import { consentItemKeys, consentKeys } from "@/lib/consent/keys";
 import type { ConsentChangeInput } from "@/lib/consent/types";
 import { readDeviceGoal } from "@/lib/goal/device";
 import { invalidateGoalDependents } from "@/lib/goal/invalidate";
+import { historyKeys } from "@/lib/history/keys";
 import { onboardingKeys } from "@/lib/onboarding/keys";
 import { productKeys } from "@/lib/product/keys";
 import { savedKeys } from "@/lib/saved/keys";
@@ -76,6 +77,7 @@ export const consentMutations = {
                 productKeys.all,
                 searchKeys.results(),
                 savedKeys.all,
+                historyKeys.all,
                 rankingKeys.lists(),
                 rankingKeys.overviews(),
                 rankingKeys.leadersAll(),

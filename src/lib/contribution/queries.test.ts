@@ -18,7 +18,7 @@ describe("contributionMutations.requestAnalysis", () => {
     vi.unstubAllGlobals();
   });
 
-  it("접수 뒤 마이를 다시 부른다", async () => {
+  it("접수 뒤 마이 · 내 기여를 다시 부른다", async () => {
     api.defaults.adapter = mockAdapter(() =>
       success({
         requestId: 3,
@@ -32,6 +32,7 @@ describe("contributionMutations.requestAnalysis", () => {
     ).adapter;
     const queryClient = new QueryClient();
     queryClient.setQueryData(meKeys.summary(), {});
+    queryClient.setQueryData(meKeys.contributions(), {});
 
     await new MutationObserver(
       queryClient,
@@ -41,5 +42,43 @@ describe("contributionMutations.requestAnalysis", () => {
     expect(queryClient.getQueryState(meKeys.summary())?.isInvalidated).toBe(
       true,
     );
+    expect(
+      queryClient.getQueryState(meKeys.contributions())?.isInvalidated,
+    ).toBe(true);
+  });
+});
+
+describe("contributionMutations.reportProduct", () => {
+  beforeEach(() => {
+    stubDocumentCookie();
+    stubWebLocks();
+  });
+  afterEach(() => {
+    api.defaults.adapter = originalAdapter;
+    vi.unstubAllGlobals();
+  });
+
+  it("제보 뒤 내 기여를 다시 부른다", async () => {
+    api.defaults.adapter = mockAdapter(() =>
+      success({
+        reportIds: [5],
+        duplicateTypes: [],
+        duplicate: false,
+        status: "RECEIVED",
+        statusLabel: "확인 중",
+        message: "보내 주셔서 고마워요.",
+      }),
+    ).adapter;
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(meKeys.contributions(), {});
+
+    await new MutationObserver(
+      queryClient,
+      contributionMutations.reportProduct(queryClient),
+    ).mutate({ productId: "7", reportTypes: ["NUTRITION"] });
+
+    expect(
+      queryClient.getQueryState(meKeys.contributions())?.isInvalidated,
+    ).toBe(true);
   });
 });

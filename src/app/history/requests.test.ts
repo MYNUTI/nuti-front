@@ -17,7 +17,6 @@ const base: RequestItem = {
   sentAt: "2026-10-22T03:00:00Z",
   via: "name",
   productId: null,
-  query: "",
 };
 const now = new Date("2026-11-26T03:00:00Z");
 
@@ -40,13 +39,13 @@ describe("groupRequests", () => {
 });
 
 describe("describeRequest", () => {
-  it("분석 요청은 보낸 방법과 날짜, 확인 중은 내 점수", () => {
+  it("분석 요청은 보낸 방법과 날짜, 이름이 아닌 요청은 날짜만, 확인 중도 같다", () => {
     expect(describeRequest(base, now)).toBe("이름으로 요청, 10월 22일");
     expect(
-      describeRequest({ ...base, status: "FAILED", via: "photo" }, now),
-    ).toBe("영양성분표 사진, 10월 22일");
+      describeRequest({ ...base, status: "FAILED", via: "other" }, now),
+    ).toBe("10월 22일에 보냈어요");
     expect(describeRequest({ ...base, status: "CHECKING" }, now)).toBe(
-      "내가 찍은 값으로 낸 점수예요",
+      "이름으로 요청, 10월 22일",
     );
   });
 
@@ -91,17 +90,14 @@ describe("requestHref", () => {
     expect(requestHref({ ...base, status: "FAILED" })).toBeNull();
   });
 
-  it("갈 제품이 없으면 누르는 곳이 아니고, 주소 값이 없으면 3-9 주소만", () => {
+  it("갈 제품이 없거나 아직 점수가 없는 분석 요청(확인 중)은 누르는 곳이 아니다", () => {
     expect(requestHref({ ...base, status: "DONE" })).toBeNull();
-    expect(requestHref({ ...base, status: "CHECKING" })).toBe(
-      "/contribute/score",
-    );
+    expect(
+      requestHref({ ...base, status: "CHECKING", productId: "4" }),
+    ).toBeNull();
   });
 
-  it("확인 중 분석 요청은 3-9, 정보 수정 요청 · 완료는 3-2", () => {
-    expect(
-      requestHref({ ...base, status: "CHECKING", query: "product=p1" }),
-    ).toBe("/contribute/score?product=p1");
+  it("정보 수정 요청 · 완료한 분석 요청은 3-2", () => {
     expect(
       requestHref({
         ...base,

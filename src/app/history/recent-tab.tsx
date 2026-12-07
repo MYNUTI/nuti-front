@@ -3,8 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 
+import { GOAL_LABEL, SCREEN_GOAL } from "@/app/my/goals";
 import { Button } from "@/components/common/button";
 import { EmptyState, ErrorState } from "@/components/common/empty-state";
 import {
@@ -21,10 +23,15 @@ import {
   IconHeart,
   IconHeartFill,
 } from "@/components/icons";
-import { cn } from "@/lib/utils";
+import { useDeviceGoal } from "@/lib/goal/device";
+import type { Goal } from "@/lib/goal/types";
+import { historyQueries } from "@/lib/history/queries";
+import { useRemoveSavedProduct, useSaveProduct } from "@/lib/saved/queries";
+import { cn, isRemoteImage } from "@/lib/utils";
 
-import type { HistoryItem } from "./_fixtures";
+import { groupByDay } from "./history-days";
 import { CompareStrip, EmptyLoginLink } from "./history-parts";
+import { bandGrades, toHistoryRow, type HistoryRowItem } from "./history-row";
 
 const DOT: Record<ScoreBand, string> = {
   1: "bg-score-ring-1",
@@ -62,28 +69,81 @@ const BAND_OPTIONS = [
  *   「영양성분표 찍고 점수 보기 ›」(→ 3-7)
  * - 구간을 고르면 그 구간만(점수 없음은 빠짐), 버튼이 「점수: 중간 ✕」 — 글자는 시트, ✕는 전체로
  * - 거른 결과가 0개면 「점수가 중간인 제품 0개」와 「전체 보기」(메모, 그림 없음)
- * ♡는 API 연결 전이라 이 화면에서만 바뀐다(즐겨찾기 API는 `lib/saved`에 있음 — API 작업 브랜치에서 잇는다).
+ * 목록은 `GET /me/history`(제품별 마지막으로 본 순, 20개씩)다. 구간은 서버 등급 거르기(`grade`)로 보내 아직 받지 않은
+ * 페이지까지 거른다. ♡는 즐겨찾기 API로 넣고 뺀다.
+ * 처음 불러오는 동안 · 다음 페이지 실패는 그린 화면이 없어 2-4 검색과 같은 한 줄(API 플랜 「남은 질문」).
  */
 export function RecentTab({
-  state,
+  serverGoal,
   band,
-  count,
-  groups,
-  goalLabel,
-  initialSaved,
+  preview,
 }: {
-  state: "ok" | "empty" | "error";
+  /** 서버가 기기 쿠키로 읽은 내 목표. 브라우저에서는 기기 목표(`useDeviceGoal`)를 따른다 */
+  serverGoal: Goal;
   band: ScoreBand | null;
-  /** 거른 뒤 개수(메모: 서로 다른 제품 수) */
-  count: number;
-  groups: { day: string; label: string; items: HistoryItem[] }[];
-  goalLabel: string;
-  initialSaved: string[];
+  /** 미리 보기 주소 값 `?state=empty · error` */
+  preview: "empty" | "error" | null;
 }) {
   const router = useRouter();
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [saved, setSaved] = useState(() => new Set(initialSaved));
   const trigger = useRef<HTMLButtonElement>(null);
+  const sentinel = useRef<HTMLDivElement>(null);
+
+  const goal = useDeviceGoal() ?? serverGoal;
+  const history = useInfiniteQuery({
+    ...historyQueries.list(goal, bandGrades(band)),
+    // 구간을 바꾸면 새 목록이 올 때까지 앞 목록을 둔다(「점수:」 버튼이 사라져 포커스를 잃지 않게)
+    placeholderData: keepPreviousData,
+  });
+  const {
+    data,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    isPlaceholderData,
+    fetchNextPage,
+  } = history;
+  // 실패한 다음 페이지는 「다시 시도」로만 다시 부른다. 그러지 않으면 실패할 때마다 바로 다시 불러 끝없이 반복된다
+  const canFetchMore =
+    hasNextPage && !isFetchingNextPage && !isFetchNextPageError;
+
+  // 끝 표시가 보이면 더 불러온다
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || !canFetchMore) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      void fetchNextPage();
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [canFetchMore, fetchNextPage]);
+
+  // 서버는 「마지막으로 본 순」을 건너뛸 개수(offset)로 나눠, 받는 사이 다른 곳에서 본 제품이 앞으로 오면 뒤 페이지에
+  // 이미 받은 제품이 다시 온다. 처음 받은 줄만 둔다
+  const seen = new Set<string>();
+  const rows = (data?.pages ?? [])
+    .flatMap((page) => page.items)
+    .filter((item) => {
+      if (seen.has(item.product.id)) return false;
+      seen.add(item.product.id);
+      return true;
+    })
+    .map((item) => toHistoryRow(item, goal));
+  const groups = groupByDay(rows, new Date());
+  // 거른 뒤 서로 다른 제품 수(메모). 앞 목록을 두는 동안은 새 구간의 수를 모른다
+  const count = isPlaceholderData ? undefined : data?.pages[0]?.total;
+  const goalLabel = GOAL_LABEL[SCREEN_GOAL[goal]];
+  const state =
+    preview ??
+    (data
+      ? count === 0 && !band
+        ? "empty"
+        : "ok"
+      : history.isError
+        ? "error"
+        : "loading");
   // 구간을 바꾼 뒤에만 개수 문장을 알린다(처음 열 때는 읽지 않음)
   const [announce, setAnnounce] = useState(false);
 
@@ -101,8 +161,18 @@ export function RecentTab({
       <ErrorState
         title="기록을 불러오지 못했어요"
         retryKind="secondary"
-        onRetry={() => router.refresh()}
+        onRetry={() => void history.refetch()}
       />
+    );
+
+  if (state === "loading")
+    // 그린 화면이 없어 2-4 「더 불러오는 중」과 같은 모양의 한 줄로 둔다
+    return (
+      <div className="flex h-12 items-center justify-center pt-5">
+        <p role="status" className="text-body2 text-text-sub">
+          불러오는 중
+        </p>
+      </div>
     );
 
   if (state === "empty")
@@ -127,10 +197,11 @@ export function RecentTab({
       </div>
     );
 
+  const countText = count === undefined ? "" : ` ${count}개`;
   const summary = `${
     band
-      ? `점수가 ${BAND_PHRASE[band]} 제품 ${count}개`
-      : `최근 본 제품 ${count}개`
+      ? `점수가 ${BAND_PHRASE[band]} 제품${countText}`
+      : `최근 본 제품${countText}`
   }, ${goalLabel} 목표`;
 
   return (
@@ -140,7 +211,7 @@ export function RecentTab({
       <div className="flex h-11 items-center justify-between pt-3 pr-2 pb-1 pl-5">
         <p className="text-body2 text-text-sub">{summary}</p>
         <p role="status" className="sr-only">
-          {announce ? summary : ""}
+          {announce && count !== undefined ? summary : ""}
         </p>
         <div className="flex items-center">
           <button
@@ -191,23 +262,33 @@ export function RecentTab({
                 {i > 0 && (
                   <div aria-hidden className="mx-5 h-px bg-line-default" />
                 )}
-                <HistoryRow
-                  item={item}
-                  saved={saved.has(item.id)}
-                  onToggleSave={() =>
-                    setSaved((prev) => {
-                      const next = new Set(prev);
-                      if (next.has(item.id)) next.delete(item.id);
-                      else next.add(item.id);
-                      return next;
-                    })
-                  }
-                />
+                <HistoryRow item={item} />
               </li>
             ))}
           </ul>
         </section>
       ))}
+
+      {hasNextPage && (
+        <div
+          ref={sentinel}
+          className="flex h-12 items-center justify-center gap-1"
+        >
+          {/* 영역이 먼저 있어야 읽으므로 늘 두고 글자만 바꾼다(2-4와 같다) */}
+          <p role="status" className="text-body2 text-text-sub">
+            {isFetchingNextPage
+              ? "더 불러오는 중"
+              : isFetchNextPageError
+                ? "더 불러오지 못했어요"
+                : ""}
+          </p>
+          {isFetchNextPageError && !isFetchingNextPage && (
+            <Button kind="text" size="S" onClick={() => void fetchNextPage()}>
+              다시 시도
+            </Button>
+          )}
+        </div>
+      )}
 
       <SortSheet
         title="점수별로 보기"
@@ -223,17 +304,18 @@ export function RecentTab({
 
 /*
  * 기록 한 줄. 줄 전체가 3-2 링크이고, 아래 글자 링크 · ♡는 그 위에 얹는다(링크 안에 링크를 둘 수 없어 줄 링크를
- * 줄 전체로 늘린다)
+ * 줄 전체로 늘린다). ♡는 서버가 받은 뒤 기록 캐시(`setHistoryItemSaved`)를 따라 바뀐다(3-2 ♡와 같다)
  */
-function HistoryRow({
-  item,
-  saved,
-  onToggleSave,
-}: {
-  item: HistoryItem;
-  saved: boolean;
-  onToggleSave: () => void;
-}) {
+function HistoryRow({ item }: { item: HistoryRowItem }) {
+  const save = useSaveProduct();
+  const remove = useRemoveSavedProduct();
+  const pending = save.isPending || remove.isPending;
+  const saved = item.saved;
+  // 보내는 동안은 여기서 막는다. disabled로 막으면 키보드 포커스가 빠진다
+  const onToggleSave = () => {
+    if (pending) return;
+    (saved ? remove : save).mutate(item.id);
+  };
   return (
     <div className="relative flex items-center pr-3">
       <div className="flex min-w-0 flex-1 items-center gap-3 py-2 pr-1 pl-5">
@@ -245,6 +327,7 @@ function HistoryRow({
               height={128}
               sizes="64px"
               alt=""
+              unoptimized={isRemoteImage(item.image)}
             />
           )}
         </Thumb>
@@ -279,6 +362,7 @@ function HistoryRow({
       <button
         type="button"
         aria-pressed={saved}
+        aria-disabled={pending}
         aria-label={`${item.name} 즐겨찾기`}
         onClick={onToggleSave}
         className="relative z-10 flex size-11 shrink-0 items-center justify-center [&_svg]:size-6"

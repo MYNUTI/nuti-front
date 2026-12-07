@@ -27,7 +27,7 @@ export function toScore(score: number) {
 /**
  * 목록 카드 한 장. 점수가 없는 제품은 점수 · 구간이 null이라 회색 「점수 없음」이다.
  * 영양소 정렬이면 서버가 태그 자리에 그 값 글(「단백질 21g · 100g당」)을 준다.
- * 카드 태그에 걸리는 성분 표시(분홍)는 API에 없어 모두 같은 색이다
+ * 아쉬운 점 태그(서버 `BAD`)는 분홍이다
  */
 export function toCardInput(
   card: ProductCardData,
@@ -44,6 +44,6 @@ export function toCardInput(
     band: result && GRADE_BAND[result.grade],
     tags: card.sortValue
       ? [{ label: card.sortValue.text }]
-      : card.tags.map((label) => ({ label })),
+      : card.tags.map((tag) => ({ label: tag.text, warn: tag.type === "BAD" })),
   };
 }

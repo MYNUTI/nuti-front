@@ -79,6 +79,28 @@ describe("toScreenProduct", () => {
     });
   });
 
+  it("순위는 분류 이름 · 전체 수와 함께 목표마다 옮긴다", () => {
+    const product = toProductResult(
+      productResultDto({
+        goals: [
+          goalResultDto("WEIGHT_LOSS", {
+            rank: {
+              categoryName: "프로틴바·간식",
+              total: 48,
+              rank: 12,
+              text: "프로틴바·간식 48개 중 12위",
+            },
+          }),
+          goalResultDto("MUSCLE_GAIN"),
+        ],
+      }),
+    );
+    expect(toScreenProduct(product, "diet", [])).toMatchObject({
+      rank: { categoryName: "프로틴바·간식", position: 12, total: 48 },
+      preview: { muscle: { rank: null } },
+    });
+  });
+
   it("점수가 없는 제품은 null", () => {
     const product = toProductResult(
       productResultDto({ state: "NO_SCORE", goals: [] }),
@@ -311,7 +333,10 @@ describe("toBetterItems", () => {
         imageSize: 400,
         score: 40,
         band: 4,
-        tags: [{ label: "단백질 많음" }, { label: "당류 많음" }],
+        tags: [
+          { label: "고단백", warn: false },
+          { label: "고당", warn: true },
+        ],
         diff: "칼로리 −90kcal, 당류 −8.3g",
       },
     ]);

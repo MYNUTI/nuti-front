@@ -37,6 +37,7 @@ function item(rank: number): RankedItemDto {
         },
       ],
       tags: [],
+      tagDetails: [],
       saved: false,
     },
   };

@@ -26,12 +26,15 @@ export type NutrientValue = {
   perServing: NutrientAmount | null;
 };
 
+/** 「프로틴바·간식 48개 중 12위」. 분류 이름은 제품의 중분류 이름, 전체 수는 그 칩에 보이는 제품 수(같이 보이는 곳 포함) */
+export type Rank = { categoryName: string; position: number; total: number };
+
 /** 목표마다 달라지는 값 */
 export type GoalView = {
   score: number;
   band: ScoreBand;
-  /** 같은 종류 중 순위. API에 없어 늘 null(API 플랜 「API가 없는 값」) */
-  rank: { position: number; total: number } | null;
+  /** 같은 종류 중 순위. 순위가 닫힌 종류 · 순위 대상이 아니면 null */
+  rank: Rank | null;
   reasons: { good: string[]; bad: string[] };
 };
 
@@ -46,7 +49,7 @@ export type ProductResult = {
   image: { src: string; size: number } | null;
   score: number;
   band: ScoreBand;
-  rank: { position: number; total: number } | null;
+  rank: Rank | null;
   /** 내 목표. 점수·순위·이유는 이 목표 기준이다 */
   goal: Goal;
   /** 내 몸에 맞추기(5-7)를 켰으면 그 하루 칼로리. 다이어트 등급만 이 칼로리로 계산한다(3-2 내 몸에 맞춤) */

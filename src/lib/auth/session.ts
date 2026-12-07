@@ -8,6 +8,7 @@ import {
 import { onSessionExpired } from "@/lib/api/refresh";
 import { consentKeys } from "@/lib/consent/keys";
 import { goalKeys } from "@/lib/goal/keys";
+import { historyKeys } from "@/lib/history/keys";
 import { meKeys } from "@/lib/me/keys";
 import { onboardingKeys } from "@/lib/onboarding/keys";
 import { productKeys } from "@/lib/product/keys";
@@ -23,6 +24,7 @@ const USER_QUERY_KEYS: QueryKey[] = [
   goalKeys.all,
   meKeys.all,
   savedKeys.all,
+  historyKeys.all,
   productKeys.all,
   searchKeys.results(),
   // 랭킹 카드는 몸 정보 칼로리 구간 · 즐겨찾기 여부가 계정마다 다르다. 분류 · 필터 시트 · 브랜드는 사용자와 무관하다

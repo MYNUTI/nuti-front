@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useInfiniteQuery } from "@tanstack/react-query";
 
+import { GOAL_LABEL, SCREEN_GOAL } from "@/app/my/goals";
 import { Button } from "@/components/common/button";
 import { EmptyState, ErrorState } from "@/components/common/empty-state";
 import { Notice } from "@/components/common/notice";
@@ -13,8 +14,16 @@ import {
 } from "@/components/common/product-card";
 import { Toast } from "@/components/common/toast";
 import { IconHeart, IconHeartFill } from "@/components/icons";
+import { useDeviceGoal } from "@/lib/goal/device";
+import type { Goal } from "@/lib/goal/types";
+import {
+  savedQueries,
+  useRemoveSavedProduct,
+  useSaveProduct,
+} from "@/lib/saved/queries";
 
 import { CompareStrip, EmptyLoginLink } from "./history-parts";
+import { toSavedCards } from "./saved-cards";
 
 /*
  * 4-4 내 기록 — 즐겨찾기(【최종】 ⑧ 9306:22412 · 아직 없을 때 22493).
@@ -22,55 +31,108 @@ import { CompareStrip, EmptyLoginLink } from "./history-parts";
  * ♡는 사진 오른쪽 위). 「더 맞는 제품」 줄은 없다(4-1에만).
  * - 카드 → 3-2. ♡ → 즐겨찾기 해제 — 카드가 빠지고 「즐겨찾기에서 뺐어요」 · 되돌리기(메모, 그림 없음)
  * - 0개면 「아직 즐겨찾기한 제품이 없어요」, 못 불러오면 「즐겨찾기를 불러오지 못했어요」(그림 없음). 미리 보기 `?state=empty · error`
- * 해제는 API 연결 전이라 이 화면 안에서만 바뀐다(`lib/saved` 연결 때 서버 저장).
+ * 목록은 `GET /me/saved-products`(즐겨찾기한 순, 20개씩)다. ♡를 누르면 카드를 바로 빼고 즐겨찾기 API로 해제한다(실패하면 되돌려
+ * 놓는다). 되돌리기는 다시 저장이라 서버가 새로 즐겨찾기한 것으로 보아 맨 앞에 온다.
+ * 처음 불러오는 동안 · 다음 페이지 실패는 4-1과 같은 한 줄.
  */
 export function SavedTab({
-  initialItems,
-  goalLabel,
-  error = false,
+  serverGoal,
+  preview,
 }: {
-  initialItems: ProductCardInput[];
-  goalLabel: string;
-  /** 불러오지 못했을 때(그림 없음 — 4-1과 같은 공통 상태) */
-  error?: boolean;
+  /** 서버가 기기 쿠키로 읽은 내 목표. 브라우저에서는 기기 목표(`useDeviceGoal`)를 따른다 */
+  serverGoal: Goal;
+  /** 미리 보기 주소 값 `?state=empty · error` */
+  preview: "empty" | "error" | null;
 }) {
-  const router = useRouter();
-  const [items, setItems] = useState(initialItems);
+  const goal = useDeviceGoal() ?? serverGoal;
+  const list = useInfiniteQuery(savedQueries.list(goal));
+  // 훅 하나를 모든 카드가 같이 쓰고 `mutateAsync`로 받는다. 카드마다 훅을 두면 ♡를 누르자마자 카드를 빼서(부품이 떨어져)
+  // `mutate`에 넘긴 콜백이 불리지 않고, `mutate`를 훅 하나로 여러 번 부르면 콜백은 마지막 호출에만 불린다.
+  // `isPending`은 목록을 다시 받을 때까지 이어져 그것으로 막으면 연달아 뺄 수 없어, 같은 카드만 막는다(`hidden`)
+  const save = useSaveProduct();
+  const remove = useRemoveSavedProduct();
+  // 해제를 보냈거나 끝나 목록에서 뺀 카드. 서버 목록을 다시 받아 빠질 때까지 화면에서 먼저 뺀다
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [removed, setRemoved] = useState<{
-    item: ProductCardInput;
-    index: number;
+    id: string;
     key: number;
   } | null>(null);
   const toastKey = useRef(0);
   const heading = useRef<HTMLParagraphElement>(null);
   const empty = useRef<HTMLDivElement>(null);
   const hearts = useRef(new Map<string, HTMLButtonElement>());
+  const sentinel = useRef<HTMLDivElement>(null);
+
+  const {
+    data,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    fetchNextPage,
+  } = list;
+  // 실패한 다음 페이지는 「다시 시도」로만 다시 부른다(4-1과 같다)
+  const canFetchMore =
+    hasNextPage && !isFetchingNextPage && !isFetchNextPageError;
+
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || !canFetchMore) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      void fetchNextPage();
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [canFetchMore, fetchNextPage]);
+
+  const { items, count } = toSavedCards(data?.pages ?? [], hidden, goal);
+  const goalLabel = GOAL_LABEL[SCREEN_GOAL[goal]];
 
   // 마지막 카드를 빼면 개수 문장도 사라지므로 빈 상태 안내로 옮긴다
   useEffect(() => {
-    if (items.length === 0 && removed) empty.current?.focus();
-  }, [items.length, removed]);
+    if (count === 0 && removed) empty.current?.focus();
+  }, [count, removed]);
 
-  const remove = (item: ProductCardInput) => {
-    const index = items.findIndex((i) => i.id === item.id);
-    setItems((prev) => prev.filter((i) => i.id !== item.id));
-    toastKey.current += 1;
-    setRemoved({ item, index, key: toastKey.current });
+  const hide = (id: string, on: boolean) =>
+    setHidden((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+
+  // 해제 · 되돌리기는 목록을 다시 받은 뒤에 끝난다(lib `savedMutations`가 목록 무효화를 기다린다). 알림도 그때 뜬다
+  const onRemove = (item: ProductCardInput) => {
+    if (hidden.has(item.id)) return;
+    hide(item.id, true);
     // 누른 ♡가 카드와 함께 사라지므로 늘 남는 개수 문장으로 옮긴다
     heading.current?.focus();
+    remove
+      .mutateAsync(item.id)
+      .then(() => {
+        toastKey.current += 1;
+        setRemoved({ id: item.id, key: toastKey.current });
+      })
+      // 빼지 못했으면 카드를 다시 보인다(실패 알림은 공통 알림 연결 때, API 플랜 12단계 「나중」)
+      .catch(() => hide(item.id, false));
   };
 
   const undo = () => {
     if (!removed) return;
-    setItems((prev) => {
-      const next = [...prev];
-      next.splice(Math.min(removed.index, next.length), 0, removed.item);
-      return next;
-    });
-    // 알림 띠가 누른 버튼째 사라지니 되돌린 카드의 ♡로 포커스를 돌려놓는다(3-2 · 3-5와 같음)
-    const { id } = removed.item;
-    requestAnimationFrame(() => hearts.current.get(id)?.focus());
+    const { id } = removed;
+    // 알림 띠가 누른 버튼째 사라지므로 저장이 끝날 때까지 늘 남는 곳(개수 문장, 0개면 빈 상태)에 둔다
+    (heading.current ?? empty.current)?.focus();
     setRemoved(null);
+    save
+      .mutateAsync(id)
+      .then(() => {
+        hide(id, false);
+        // 되돌린 카드의 ♡로 포커스를 돌려놓는다(3-2 · 3-5와 같음)
+        requestAnimationFrame(() => hearts.current.get(id)?.focus());
+      })
+      // 다시 저장하지 못했으면 해제된 그대로라 카드를 숨긴 채 둔다(실패 알림은 공통 알림 연결 때)
+      .catch(() => {});
   };
 
   const toast = removed && (
@@ -81,16 +143,36 @@ export function SavedTab({
     />
   );
 
-  if (error)
+  const state =
+    preview ??
+    (data
+      ? count === 0
+        ? "empty"
+        : "ok"
+      : list.isError
+        ? "error"
+        : "loading");
+
+  if (state === "error")
     return (
       <ErrorState
         title="즐겨찾기를 불러오지 못했어요"
         retryKind="secondary"
-        onRetry={() => router.refresh()}
+        onRetry={() => void list.refetch()}
       />
     );
 
-  if (items.length === 0)
+  if (state === "loading")
+    // 그린 화면이 없어 4-1 · 2-4와 같은 한 줄로 둔다
+    return (
+      <div className="flex h-12 items-center justify-center pt-5">
+        <p role="status" className="text-body2 text-text-sub">
+          불러오는 중
+        </p>
+      </div>
+    );
+
+  if (state === "empty")
     return (
       <div ref={empty} tabIndex={-1} className="flex flex-col outline-none">
         <EmptyState
@@ -129,7 +211,7 @@ export function SavedTab({
         tabIndex={-1}
         className="px-5 pt-3 pb-1 text-body2 text-text-sub outline-none"
       >
-        즐겨찾기 {items.length}개, {goalLabel} 목표
+        즐겨찾기 {count}개, {goalLabel} 목표
       </p>
       {/* 로그인했으면 숨기는 건 로그인 상태를 잇는 API 작업 때(남은 질문 49) */}
       <div className="flex items-center gap-2 px-5 py-3">
@@ -155,7 +237,7 @@ export function SavedTab({
                 else hearts.current.delete(item.id);
               }}
               aria-label={`${item.name} 즐겨찾기 해제`}
-              onClick={() => remove(item)}
+              onClick={() => onRemove(item)}
               className="absolute top-px right-px flex size-9 items-center justify-center text-accent-pink [&_svg]:size-[22px]"
             >
               <IconHeartFill aria-hidden />
@@ -163,6 +245,25 @@ export function SavedTab({
           </li>
         ))}
       </ul>
+      {hasNextPage && (
+        <div
+          ref={sentinel}
+          className="flex h-12 items-center justify-center gap-1"
+        >
+          <p role="status" className="text-body2 text-text-sub">
+            {isFetchingNextPage
+              ? "더 불러오는 중"
+              : isFetchNextPageError
+                ? "더 불러오지 못했어요"
+                : ""}
+          </p>
+          {isFetchNextPageError && !isFetchingNextPage && (
+            <Button kind="text" size="S" onClick={() => void fetchNextPage()}>
+              다시 시도
+            </Button>
+          )}
+        </div>
+      )}
       {toast}
     </>
   );
