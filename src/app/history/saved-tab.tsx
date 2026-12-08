@@ -114,7 +114,7 @@ export function SavedTab({
         toastKey.current += 1;
         setRemoved({ id: item.id, key: toastKey.current });
       })
-      // 빼지 못했으면 카드를 다시 보인다(실패 알림은 공통 알림 연결 때, API 플랜 12단계 「나중」)
+      // 빼지 못했으면 카드를 다시 보인다(실패 문장은 공통 알림 띠가 띄운다)
       .catch(() => hide(item.id, false));
   };
 
@@ -131,7 +131,7 @@ export function SavedTab({
         // 되돌린 카드의 ♡로 포커스를 돌려놓는다(3-2 · 3-5와 같음)
         requestAnimationFrame(() => hearts.current.get(id)?.focus());
       })
-      // 다시 저장하지 못했으면 해제된 그대로라 카드를 숨긴 채 둔다(실패 알림은 공통 알림 연결 때)
+      // 다시 저장하지 못했으면 해제된 그대로라 카드를 숨긴 채 둔다(실패 문장은 공통 알림 띠가 띄운다)
       .catch(() => {});
   };
 

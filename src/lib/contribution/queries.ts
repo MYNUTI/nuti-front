@@ -38,6 +38,8 @@ export const contributionMutations = {
     mutationOptions({
       mutationFn: (input: AnalysisRequestInput) =>
         postAnalysisRequest(api, input),
+      // 3-6 제품 요청하기가 실패 문장을 폼 안에 보인다
+      meta: { notifyError: false },
       // 마이는 내가 접수한 분석 요청 수를, 4-3은 내가 보낸 요청을 보여 준다
       onSuccess: () =>
         Promise.all([
@@ -49,6 +51,8 @@ export const contributionMutations = {
   reportProduct: (queryClient: QueryClient) =>
     mutationOptions({
       mutationFn: (input: ReportInput) => postProductReport(api, input),
+      // 정보가 틀렸어요 시트가 실패 문장을 시트 안에 보인다
+      meta: { notifyError: false },
       onSuccess: () =>
         queryClient.invalidateQueries({ queryKey: meKeys.contributions() }),
     }),

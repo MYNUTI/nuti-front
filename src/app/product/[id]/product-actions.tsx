@@ -28,7 +28,7 @@ import { cn } from "@/lib/utils";
  * 비교함은 화면 사이에 유지되는 공통 저장소(components/compare)를 쓴다. ♡는 즐겨찾기 API로 저장하고, 서버가 받은 뒤
  * 상세 캐시의 `saved`가 바뀐다(`savedMutations`의 setQueryData). 화면은 그 값을 `saved`로 받는다.
  * 저장과 해제의 응답 순서가 뒤바뀌면 서버와 어긋나 보내는 동안에는 ♡를 막는다(API 플랜 「화면 연결 때 챙길 것」).
- * 실패 알림은 공통 알림(`setMutationErrorListener`)이 맡는다(API 12단계 「나중」).
+ * 실패 알림은 공통 알림 띠(`components/common/common-notice.tsx`)가 맡는다.
  */
 
 type ToastState = {
