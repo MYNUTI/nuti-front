@@ -10,6 +10,7 @@ import { IconClose } from "@/components/icons";
 import { useImageBarcode } from "@/components/scan/scan-image-input";
 import { PhotoMissSheet } from "@/components/scan/scan-miss-sheet";
 import type { Gtin } from "@/lib/scan/types";
+import { logScanEvent } from "@/lib/logging/track";
 
 /*
  * 0-3x 카메라가 꺼져 있을 때. 카메라 권한을 거부했거나 거부한 채로 스캔에 들어오면 보인다.
@@ -32,7 +33,10 @@ export function CameraOff({
   const [missOpen, setMissOpen] = useState(false);
   const photo = useImageBarcode({
     onGtin: onPhotoGtin,
-    onMiss: () => setMissOpen(true),
+    onMiss: () => {
+      setMissOpen(true);
+      logScanEvent({ result: "SCAN_FAIL", surface: "0-3x" });
+    },
   });
 
   return (

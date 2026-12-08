@@ -10,6 +10,7 @@ import { useImageBarcode } from "@/components/scan/scan-image-input";
 import { PhotoMissSheet } from "@/components/scan/scan-miss-sheet";
 import { useCameraPlace } from "@/components/scan/use-camera-place";
 import { cn } from "@/lib/utils";
+import { logScanEvent } from "@/lib/logging/track";
 
 /**
  * 3-1 스캔(카메라를 못 여는 곳). 카카오톡 같은 앱 안 브라우저나 PC에서 스캔을 누르면 2-1 홈 위에 뜬다.
@@ -26,7 +27,11 @@ export function NoCameraSheet({ closeHref }: { closeHref: string }) {
   const [miss, setMiss] = useState(false);
   const photo = useImageBarcode({
     onGtin: (gtin) => router.push(`/scan?gtin=${gtin}`),
-    onMiss: () => setMiss(true),
+    onMiss: () => {
+      setMiss(true);
+      // 2-1 홈에서만 띄운다(PC · 앱 안 브라우저)
+      logScanEvent({ result: "SCAN_FAIL", surface: "2-1" });
+    },
   });
 
   // 카메라를 열 수 있는 곳에서 이 주소로 바로 들어온 경우에는 띄울 안내가 없다

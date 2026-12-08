@@ -19,6 +19,7 @@ import {
   useCompare,
   type CompareItem,
 } from "@/components/compare/compare-store";
+import { logProductCta } from "@/lib/logging/track";
 import { useRemoveSavedProduct, useSaveProduct } from "@/lib/saved/queries";
 import { cn } from "@/lib/utils";
 
@@ -38,6 +39,8 @@ type ToastState = {
 };
 
 type Actions = {
+  /** 이 제품 ID(쿠팡 클릭 로그) */
+  productId: string;
   previewing: boolean;
   /** 되돌리기 뒤 포커스를 돌려놓을 ♡ 버튼 */
   saveRef: React.RefObject<HTMLButtonElement | null>;
@@ -144,6 +147,7 @@ export function ProductActions({
   return (
     <ActionsContext
       value={{
+        productId: product.id,
         previewing,
         saveRef,
         saved,
@@ -248,7 +252,8 @@ export function ProductBottomBar({
   /** 쿠팡 품절이면 「쿠팡에서 찾아보기」(주소는 쿠팡 검색 결과) */
   soldOut: boolean;
 }) {
-  const { compare, added, toggleAdd, toast, showToast } = useActions();
+  const { productId, compare, added, toggleAdd, toast, showToast } =
+    useActions();
   // 다른 화면에서 담은 제품도 센다(비교함은 화면 사이에 유지된다)
   const count = compare.length;
 
@@ -290,7 +295,13 @@ export function ProductBottomBar({
         </Button>
         {coupangUrl && (
           <Button className="flex-1" asChild>
-            <a href={coupangUrl} target="_blank" rel="noopener noreferrer">
+            <a
+              href={coupangUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              // 쿠팡으로 나가는 클릭(`POST /logging/cta`). 품절 · 이름 검색 링크(「쿠팡에서 찾아보기」)도 쿠팡으로 나간다
+              onClick={() => logProductCta(productId)}
+            >
               {soldOut ? "쿠팡에서 찾아보기" : "쿠팡에서 보기"}
             </a>
           </Button>

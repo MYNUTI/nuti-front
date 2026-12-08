@@ -4,6 +4,8 @@ import { notFound, redirect } from "next/navigation";
 import { readServerDeviceGoal } from "@/lib/goal/device.server";
 import { getProductDetail } from "@/lib/product/server";
 
+import { ProductViewLog } from "@/app/product/[id]/product-view-log";
+
 import { NoScoreScreen, type NoScorePreview } from "./no-score-screen";
 
 export async function generateMetadata({
@@ -35,10 +37,16 @@ export default async function NoScorePage({
   if (detail.goals) redirect(`/product/${encodeURIComponent(id)}`);
 
   return (
-    <NoScoreScreen
-      product={detail}
-      goal={(await readServerDeviceGoal()) ?? "WEIGHT_LOSS"}
-      preview={PREVIEWS.includes(state) ? (state as NoScorePreview) : null}
-    />
+    <>
+      <NoScoreScreen
+        product={detail}
+        goal={(await readServerDeviceGoal()) ?? "WEIGHT_LOSS"}
+        preview={PREVIEWS.includes(state) ? (state as NoScorePreview) : null}
+      />
+      {/* 미리 보기 주소(`?state=`)는 확인용이라 실제 조회로 세지 않는다 */}
+      {!PREVIEWS.includes(state) && (
+        <ProductViewLog productId={detail.id} viewId={crypto.randomUUID()} />
+      )}
+    </>
   );
 }

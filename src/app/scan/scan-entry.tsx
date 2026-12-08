@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { detectCameraPlace } from "@/components/scan/camera-place";
 import { ScanStage } from "@/components/scan/scan-stage";
+import { logScanEvent } from "@/lib/logging/track";
 import type { Gtin } from "@/lib/scan/types";
 
 import { CameraOff } from "./camera-off";
@@ -68,6 +69,9 @@ export function ScanEntry({
     let cancelled = false;
     void queryCamera().then((state) => {
       if (cancelled) return;
+      // 카메라 권한이 이미 거부돼 있었다(스캐너를 열기 전). 스캐너가 연 뒤 거부된 것은 아래 `onPermissionDenied`가 센다
+      if (state === "denied")
+        logScanEvent({ result: "PERMISSION_DENIED", surface: "3-1" });
       setStep(
         state === "granted"
           ? { name: "scan" }
@@ -119,7 +123,13 @@ export function ScanEntry({
             cameraOff={step.name === "no-camera" && step.cameraOff}
             onPermissionDenied={
               step.name === "scan"
-                ? () => setStep({ name: "denied" })
+                ? () => {
+                    logScanEvent({
+                      result: "PERMISSION_DENIED",
+                      surface: "3-1",
+                    });
+                    setStep({ name: "denied" });
+                  }
                 : undefined
             }
           />
