@@ -14,6 +14,7 @@ import { nameWithoutBrand } from "@/components/common/product-card";
 import { StatusTag } from "@/components/common/status-tag";
 import { Thumb } from "@/components/common/thumb";
 import { Toast } from "@/components/common/toast";
+import { ProductLink } from "@/components/common/product-link";
 
 import type { RequestItem } from "./requests";
 import {
@@ -282,9 +283,9 @@ function RequestRow({ request, now }: { request: RequestItem; now: Date }) {
   );
   const rowClass = "flex items-center gap-3 px-5 py-3";
   return href ? (
-    <Link href={href} className={rowClass}>
+    <ProductLink href={href} className={rowClass}>
       {body}
-    </Link>
+    </ProductLink>
   ) : (
     <div className={rowClass}>{body}</div>
   );

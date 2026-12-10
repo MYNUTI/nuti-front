@@ -1,7 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import type Link from "next/link";
 import { useEffect, useRef } from "react";
+
+import { ProductLink } from "@/components/common/product-link";
 
 /*
  * 「다른 목표로 보기」를 켜고 끌 때 누른 링크가 다른 요소로 바뀌며 사라져 키보드·화면 읽기 포커스가 끊긴다.
@@ -11,16 +13,19 @@ import { useEffect, useRef } from "react";
  * 두 목표 결과가 한 응답에 있어 주소(`?preview=`)만 바꾼다. 링크로 이동하면 Next 16은 동적 페이지를 캐시하지 않아
  * (`staleTimes.dynamic` 0) 서버 렌더와 상세 조회가 다시 돌고, 서버는 조회마다 조회수를 올린다.
  * `history.pushState`는 Next 라우터의 `useSearchParams`와 이어져 서버를 부르지 않고 다시 그린다.
- * 새 탭 열기(보조 키 · 가운데 버튼)는 그대로 둔다.
+ * 새 탭 열기(보조 키 · 가운데 버튼)는 그대로 둔다. 같은 3-2 주소라 미리 불러오기도 끈다(`ProductLink`, 미리 불러오면 상세가
+ * 다시 조회돼 조회수가 오른다).
  */
 let moved = false;
 
 export function PreviewLink({
   href,
   ...props
-}: Omit<React.ComponentProps<typeof Link>, "href"> & { href: string }) {
+}: Omit<React.ComponentProps<typeof Link>, "href" | "prefetch"> & {
+  href: string;
+}) {
   return (
-    <Link
+    <ProductLink
       scroll={false}
       href={href}
       {...props}

@@ -1,10 +1,9 @@
-import Link from "next/link";
-
 import { CheckboxMark } from "@/components/common/check-mark";
 import { GradeBadge, type Grade } from "@/components/common/grade";
 import { ScoreRing, type ScoreBand } from "@/components/common/score-ring";
 import { Thumb } from "@/components/common/thumb";
 import { cn } from "@/lib/utils";
+import { ProductLink } from "@/components/common/product-link";
 
 /*
  * v2/ProductRow — [순위] 사진 64 · 브랜드 / 이름(2줄까지) / 메타 · 등급 배지 M.
@@ -81,9 +80,12 @@ export function ProductRow({
   if (href) {
     return (
       <div className={cn(rowClass, className)}>
-        <Link href={href} className="flex min-w-0 flex-1 items-center gap-3">
+        <ProductLink
+          href={href}
+          className="flex min-w-0 flex-1 items-center gap-3"
+        >
           {body}
-        </Link>
+        </ProductLink>
         {action}
       </div>
     );

@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -14,6 +13,7 @@ import type { Goal } from "@/lib/goal/types";
 import { searchQueries, usePopularKeywords } from "@/lib/search/queries";
 import type { SearchSuggestion } from "@/lib/search/types";
 import { cn } from "@/lib/utils";
+import { ProductLink } from "@/components/common/product-link";
 
 import type { SearchSort } from "./sorts";
 import { particleRo } from "./hangul";
@@ -388,7 +388,7 @@ function SuggestionRow({
   item: Extract<SearchSuggestion, { type: "PRODUCT" }>;
 }) {
   return (
-    <Link
+    <ProductLink
       href={`/product/${encodeURIComponent(item.productId)}`}
       className="flex items-center gap-3 px-5 py-2.5"
     >
@@ -406,7 +406,7 @@ function SuggestionRow({
           </span>
         )}
       </span>
-    </Link>
+    </ProductLink>
   );
 }
 
