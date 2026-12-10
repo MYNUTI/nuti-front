@@ -34,6 +34,7 @@ import { useDeviceGoal } from "@/lib/goal/device";
 import type { Goal } from "@/lib/goal/types";
 import { productQueries } from "@/lib/product/queries";
 import { cn } from "@/lib/utils";
+import { ProductLink } from "@/components/common/product-link";
 
 import {
   bestIds,
@@ -351,7 +352,7 @@ export function CompareTable({
             aria-label={p.name}
             className={cn("shrink-0", column)}
           >
-            <Link
+            <ProductLink
               href={`/product/${p.id}`}
               className={cn(
                 "flex flex-col items-center gap-1.5 border-b border-line-default px-2.5 pt-2.5",
@@ -380,7 +381,7 @@ export function CompareTable({
                     : `1회 제공량 ${p.serving}${p.unit}`}
                 </span>
               )}
-            </Link>
+            </ProductLink>
             <div className="flex h-20 flex-col items-center justify-center gap-1 border-b border-line-default bg-bg-band">
               {p.score !== null && p.band !== null ? (
                 <>

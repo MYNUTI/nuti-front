@@ -28,6 +28,7 @@ import type { Goal } from "@/lib/goal/types";
 import { historyQueries } from "@/lib/history/queries";
 import { useRemoveSavedProduct, useSaveProduct } from "@/lib/saved/queries";
 import { cn, isRemoteImage } from "@/lib/utils";
+import { ProductLink } from "@/components/common/product-link";
 
 import { groupByDay } from "./history-days";
 import { CompareStrip, EmptyLoginLink } from "./history-parts";
@@ -335,14 +336,14 @@ function HistoryRow({ item }: { item: HistoryRowItem }) {
           {item.brand && (
             <span className="text-body2 text-text-sub">{item.brand}</span>
           )}
-          <Link
+          <ProductLink
             href={item.href}
             className="line-clamp-2 text-body1-medium break-keep text-text-strong after:absolute after:inset-0"
           >
             {item.name}
-          </Link>
+          </ProductLink>
           {item.more && (
-            <Link
+            <ProductLink
               href={item.more.href}
               className={cn(
                 "relative z-10 self-start text-body2",
@@ -350,7 +351,7 @@ function HistoryRow({ item }: { item: HistoryRowItem }) {
               )}
             >
               {item.more.label} <span aria-hidden>›</span>
-            </Link>
+            </ProductLink>
           )}
         </div>
         {item.score ? (

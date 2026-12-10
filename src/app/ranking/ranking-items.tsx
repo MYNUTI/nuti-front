@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 
 import { ScoreRing } from "@/components/common/score-ring";
 import { cn } from "@/lib/utils";
+import { ProductLink } from "@/components/common/product-link";
 
 import type { RankedProduct } from "./model";
 
@@ -68,7 +68,7 @@ export function RankCard({ product }: { product: RankedProduct }) {
   const photo = !!product.imageUrl;
 
   return (
-    <Link
+    <ProductLink
       href={`/product/${encodeURIComponent(product.id)}`}
       className="flex flex-col gap-1.5"
     >
@@ -122,7 +122,7 @@ export function RankCard({ product }: { product: RankedProduct }) {
           ))
         )}
       </span>
-    </Link>
+    </ProductLink>
   );
 }
 
@@ -160,7 +160,7 @@ function RowPhoto({ src }: { src: string | null }) {
  */
 export function RankRow({ product }: { product: RankedProduct }) {
   return (
-    <Link
+    <ProductLink
       href={`/product/${encodeURIComponent(product.id)}`}
       className="flex items-center gap-2.5 py-1.5"
     >
@@ -180,7 +180,7 @@ export function RankRow({ product }: { product: RankedProduct }) {
         </span>
       </span>
       <Score product={product} />
-    </Link>
+    </ProductLink>
   );
 }
 
@@ -196,7 +196,7 @@ export function TopRow({
   product: RankedProduct;
 }) {
   return (
-    <Link
+    <ProductLink
       href={`/product/${encodeURIComponent(product.id)}`}
       className="flex items-center gap-2.5 py-1.5"
     >
@@ -211,6 +211,6 @@ export function TopRow({
         </span>
       </span>
       <Score product={product} />
-    </Link>
+    </ProductLink>
   );
 }

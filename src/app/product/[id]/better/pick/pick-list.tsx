@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useState } from "react";
 
 import { CircleCheckMark } from "@/components/common/check-mark";
@@ -18,6 +17,7 @@ import {
   type CompareItem,
 } from "@/components/compare/compare-store";
 import { cn, isRemoteImage } from "@/lib/utils";
+import { ProductLink } from "@/components/common/product-link";
 
 import type { BetterItem } from "../../model";
 
@@ -70,7 +70,7 @@ export function PickList({
               checked={has(current.id)}
               onChange={() => toggle(current)}
             />
-            <Link
+            <ProductLink
               href={`/product/${current.id}`}
               className="flex min-w-0 flex-1 items-center gap-3.5"
             >
@@ -87,7 +87,7 @@ export function PickList({
                 )}
               </span>
               <ScoreRing score={current.score} band={current.band} size="L" />
-            </Link>
+            </ProductLink>
           </div>
         </div>
 
@@ -120,7 +120,7 @@ export function PickList({
                     toggle({ id: item.id, name: item.name, image: item.image })
                   }
                 />
-                <Link
+                <ProductLink
                   href={`/product/${item.id}`}
                   className="flex min-w-0 flex-1 items-center gap-3"
                 >
@@ -137,7 +137,7 @@ export function PickList({
                     </span>
                   </span>
                   <ScoreRing score={item.score} band={item.band} size="S" />
-                </Link>
+                </ProductLink>
               </li>
             );
           })}

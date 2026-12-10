@@ -1,8 +1,7 @@
-import Link from "next/link";
-
 import { ProductCardPhoto } from "@/components/common/product-card-photo";
 import { ScoreRing, type ScoreBand } from "@/components/common/score-ring";
 import { cn } from "@/lib/utils";
+import { ProductLink } from "@/components/common/product-link";
 
 export type ProductCardItem = {
   id: string;
@@ -50,7 +49,7 @@ export function ProductCard({
 }) {
   const name = nameWithoutBrand(product.name, product.brand);
   return (
-    <Link
+    <ProductLink
       href={href}
       className={cn(
         "flex shrink-0 flex-col gap-1.5",
@@ -94,6 +93,6 @@ export function ProductCard({
           </span>
         ))}
       </span>
-    </Link>
+    </ProductLink>
   );
 }
