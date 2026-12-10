@@ -60,6 +60,15 @@ describe("byScore", () => {
     expect(byScore(list).map((p) => p.id)).toEqual(["b", "a", "c"]);
     expect(list.map((p) => p.id)).toEqual(["a", "b", "c"]);
   });
+
+  it("점수가 빠진 제품은 맨 뒤", () => {
+    const list = [
+      { id: "a", score: null },
+      { id: "b", score: 0 },
+      { id: "c", score: 62 },
+    ];
+    expect(byScore(list).map((p) => p.id)).toEqual(["c", "b", "a"]);
+  });
 });
 
 describe("roundValue", () => {

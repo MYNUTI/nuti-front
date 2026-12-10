@@ -10,4 +10,7 @@ export const productKeys = {
     [...productKeys.all, "detail", productId] as const,
   alternatives: (productId: string, goal: Goal) =>
     [...productKeys.all, "alternatives", productId, goal] as const,
+  /** 담은 순서와 상관없이 같은 조합이면 같은 캐시다(`compareIds`로 맞춘 값을 넘긴다) */
+  compare: (ids: readonly string[], goal: Goal) =>
+    [...productKeys.all, "compare", ids, goal] as const,
 };

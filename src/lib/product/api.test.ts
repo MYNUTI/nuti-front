@@ -2,6 +2,7 @@ import axios from "axios";
 import { describe, expect, it } from "vitest";
 import {
   fetchAlternatives,
+  fetchCompare,
   fetchProductByBarcode,
   fetchProductDetail,
 } from "@/lib/product/api";
@@ -61,6 +62,39 @@ describe("상품 API", () => {
     ).resolves.toMatchObject({ current: { id: "7" }, items: [] });
     expect(client.getUri(requests[0])).toBe(
       "/products/7/alternatives?goal=MUSCLE_GAIN&page=0&size=20",
+    );
+  });
+});
+
+describe("제품 비교 API", () => {
+  it("ID를 쉼표로 이어 목표와 함께 보내고 카드를 화면 모양으로 바꾼다", async () => {
+    const { http: client, requests } = http({
+      goal: "MUSCLE_GAIN",
+      kcalBand: 2000,
+      items: [
+        {
+          product: productCardDto({ productId: 3 }),
+          serving: { text: "1개(40g)", amount: 40, unit: "g" },
+          basis: "100g",
+          nutrients: [],
+        },
+        {
+          product: productCardDto({ productId: 7 }),
+          serving: null,
+          basis: "100mL",
+          nutrients: [],
+        },
+      ],
+    });
+
+    await expect(
+      fetchCompare(client, { ids: ["3", "7"], goal: "MUSCLE_GAIN" }),
+    ).resolves.toMatchObject([
+      { product: { id: "3" }, serving: { amount: 40 }, basis: "100g" },
+      { product: { id: "7" }, serving: null, basis: "100mL" },
+    ]);
+    expect(client.getUri(requests[0])).toBe(
+      "/products/compare?ids=3,7&goal=MUSCLE_GAIN",
     );
   });
 });

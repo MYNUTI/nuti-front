@@ -2,6 +2,7 @@ import { MutationObserver } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, type ApiErrorCode } from "@/lib/api/errors";
 import {
+  CONNECTION_FAILED_MESSAGE,
   createQueryClient,
   getQueryClient,
   setMutationErrorListener,
@@ -21,11 +22,11 @@ async function countQueryCalls(error: unknown) {
   return queryFn.mock.calls.length;
 }
 
-async function runMutation(error: unknown) {
+async function runMutation(error: unknown, meta?: { notifyError?: boolean }) {
   const mutationFn = vi.fn(async () => {
     throw error;
   });
-  await new MutationObserver(createQueryClient(), { mutationFn })
+  await new MutationObserver(createQueryClient(), { mutationFn, meta })
     .mutate()
     .catch(() => undefined);
   return mutationFn.mock.calls.length;
@@ -59,13 +60,46 @@ describe("setMutationErrorListener", () => {
   let release = () => {};
   afterEach(() => release());
 
-  it("변경 실패를 화면 문구와 함께 알린다", async () => {
+  it("서버가 거절한 실패(4xx)는 서버 문구로 알린다", async () => {
     const listener = vi.fn();
     release = setMutationErrorListener(listener);
     const error = apiError(409, "SAVE_LIMIT_EXCEEDED");
 
     await runMutation(error);
     expect(listener).toHaveBeenCalledWith("SAVE_LIMIT_EXCEEDED 문구", error);
+  });
+
+  it.each([
+    ["응답 없음", apiError(null, "NETWORK_ERROR")],
+    ["서버 오류", apiError(503, "INTERNAL_SERVER_ERROR")],
+    ["코드 오류", new TypeError("bug")],
+  ])("%s는 연결 문장으로 알린다", async (_, error) => {
+    const listener = vi.fn();
+    release = setMutationErrorListener(listener);
+
+    await runMutation(error);
+    expect(listener).toHaveBeenCalledWith(CONNECTION_FAILED_MESSAGE, error);
+  });
+
+  it.each([
+    ["세션이 끝난 401(세션 만료 알림이 맡는다)", apiError(401, "UNAUTHORIZED")],
+    ["취소", apiError(null, "CANCELED")],
+  ])("%s는 알리지 않는다", async (_, error) => {
+    const listener = vi.fn();
+    release = setMutationErrorListener(listener);
+
+    await runMutation(error);
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it("공통 알림을 끈 변경(meta.notifyError false)은 알리지 않는다", async () => {
+    const listener = vi.fn();
+    release = setMutationErrorListener(listener);
+
+    await runMutation(apiError(503, "INTERNAL_SERVER_ERROR"), {
+      notifyError: false,
+    });
+    expect(listener).not.toHaveBeenCalled();
   });
 
   it("해제하면 더 알리지 않는다", async () => {

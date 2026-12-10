@@ -11,11 +11,14 @@ import { TopBar, TopBarButton } from "@/components/common/top-bar";
 import { IconChevronRight, IconSearch, IconSettings } from "@/components/icons";
 
 import type { Goal, MyAccount, MyInfo } from "./_fixtures";
+import { useIsLoggedIn } from "@/lib/auth/session";
 import { useDeviceGoal } from "@/lib/goal/device";
+import { useMeSettings, useMeSummary } from "@/lib/me/queries";
 
 import { usePickGoal } from "./goal/use-pick-goal";
 import { GOAL_LABEL, SCREEN_GOAL } from "./goals";
 import { PROVIDER_LABEL } from "./providers";
+import { toAccount } from "./to-account";
 
 /** 들어올 때 띄울 알림 띠. body = 5-7b에서 맞춘 뒤, goal = 5-2에서 목표를 바꾼 뒤(previous로 되돌린다) */
 export type MyNotice = { kind: "body" } | { kind: "goal"; previous: Goal };
@@ -38,14 +41,21 @@ function Divider() {
 export function MyScreen({
   info,
   notice,
-  inquiryUrl,
 }: {
+  /** `account` · `bodyKcal`은 미리 보기(`?state=`) 값이다. 실제 계정은 로그인했을 때 마이 요약에서 읽는다 */
   info: MyInfo;
   notice: MyNotice | null;
-  /** 문의하기 줄이 여는 주소(mailto:) */
-  inquiryUrl: string;
 }) {
   const router = useRouter();
+  const loggedIn = useIsLoggedIn();
+  // 마이 요약의 계정 정보는 로그인했을 때만 있어 그때만 부른다
+  const summary = useMeSummary({ enabled: loggedIn });
+  const account =
+    info.account ?? (summary.data ? toAccount(summary.data) : null);
+  // 로그인 후 배치(알림 스위치 · 알림 문장). 미리 보기 계정이 있어도 로그인 후다
+  const signedIn = loggedIn || info.account !== null;
+  // 문의하기 주소는 서버 설정값(`supportUrl`)이다. 비어 있으면(운영 서버는 2026-12-08 기준 비어 있다) 줄을 뺀다
+  const inquiryUrl = useMeSettings().data?.supportUrl ?? null;
   // 뒤로 가기로 캐시된 5-1이 다시 보여도 지금 기기 목표를 보인다(서버 값은 그린 때의 쿠키)
   const deviceGoal = useDeviceGoal();
   const goal = deviceGoal ? SCREEN_GOAL[deviceGoal] : info.goal;
@@ -84,7 +94,7 @@ export function MyScreen({
   function showNotifyToast() {
     setToast((prev) => {
       const id = (prev?.id ?? 0) + 1;
-      return info.account
+      return signedIn
         ? {
             id,
             message: (
@@ -134,7 +144,12 @@ export function MyScreen({
           }
         />
 
-        {info.account ? <AccountRow account={info.account} /> : <LoginPrompt />}
+        {/* 로그인했는데 계정 정보를 아직 받지 못했으면 로그인 권유를 띄우지 않고 비워 둔다 */}
+        {account ? (
+          <AccountRow account={account} />
+        ) : loggedIn ? null : (
+          <LoginPrompt />
+        )}
 
         <Band />
         <ValueLinkRow
@@ -165,7 +180,7 @@ export function MyScreen({
         <Band />
         <ListRow title="점수 기준 보기" href="/grade-guide" />
         <Divider />
-        {info.account ? (
+        {signedIn ? (
           // 【최종】 메모 「안 정함: 켜고 끄기 모양(출시 때 다시 정함)」. 지금은 꺼진 채로 두고 누르면 알림 띠만 띄운다
           <ListRow
             title="알림"
@@ -179,8 +194,12 @@ export function MyScreen({
             onClick={showNotifyToast}
           />
         )}
-        <Divider />
-        <ListRow title="문의하기" href={inquiryUrl} />
+        {inquiryUrl && (
+          <>
+            <Divider />
+            <ListRow title="문의하기" href={inquiryUrl} />
+          </>
+        )}
         <Divider />
         {/* 로그인하지 않아도 열린다 */}
         <ListRow title="이용 통계" href="/my/analytics" />

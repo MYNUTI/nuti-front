@@ -32,8 +32,8 @@ export const meQueries = {
     }),
 };
 
-export function useMeSummary() {
-  return useQuery(meQueries.summary());
+export function useMeSummary({ enabled = true } = {}) {
+  return useQuery({ ...meQueries.summary(), enabled });
 }
 
 export function useUser({ enabled = true } = {}) {

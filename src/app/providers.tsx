@@ -3,6 +3,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { ReactNode, useEffect } from "react";
+import { CommonNotice } from "@/components/common/common-notice";
 import { getQueryClient } from "@/lib/api/query-client";
 import { connectSession } from "@/lib/auth/session";
 
@@ -15,6 +16,7 @@ export default function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       {children}
+      <CommonNotice />
       <ReactQueryDevtools initialIsOpen={false} />
     </QueryClientProvider>
   );

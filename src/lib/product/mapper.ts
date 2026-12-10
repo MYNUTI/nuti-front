@@ -1,6 +1,8 @@
 import type { Goal } from "@/lib/goal/types";
 import type {
   AlternativesDto,
+  CompareDto,
+  CompareItem,
   AlternativesPage,
   BarcodeScan,
   GoalGrade,
@@ -144,4 +146,13 @@ function toCandidate({
   ...rest
 }: ProductCandidateDto): ProductCandidate {
   return { id: String(productId), ...rest };
+}
+
+export function toCompareItems(dto: CompareDto): CompareItem[] {
+  return dto.items.map((item) => ({
+    product: toProductCard(item.product),
+    serving: item.serving,
+    basis: item.basis,
+    nutrients: item.nutrients,
+  }));
 }

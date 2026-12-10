@@ -274,6 +274,23 @@ export type AlternativesDto = {
 export type KnownNameDto = { name: string; company: string | null };
 
 /**
+ * `GET /products/compare`. 서로 다른 2~4개를 요청 순서대로. 카드(두 목표 점수 · 등급) + 1회 제공량 + 성분표 10줄.
+ * 조회수 · 최근 본 기록을 남기지 않는다. 개수가 맞지 않으면 400 `INVALID_QUERY_PARAM`, 없거나 비활성인 제품이 하나라도
+ * 있으면 404 `PRODUCT_NOT_FOUND`(어느 제품인지는 알려 주지 않는다). 기준: 백엔드 `origin/main` `e013826`의 `CompareResponse`
+ */
+export type CompareDto = {
+  goal: Goal;
+  kcalBand: number;
+  items: {
+    product: ProductCardDto;
+    /** 1회 제공량이 없으면 null */
+    serving: ProductResultDto["serving"];
+    basis: "100g" | "100mL";
+    nutrients: NutrientRowDto[];
+  }[];
+};
+
+/**
  * `GET /products/barcode/{barcode}`. 미등록도 200(`NOT_FOUND`)이다. 체크섬이 틀리면 400
  * `BARCODE_CHECKSUM_INVALID`. `barcode`는 서버가 13자리로 정규화한 값이다.
  * `CANDIDATE` · `NAME_ONLY` · `knownName`은 백엔드 `e013826`에서 확인했다(배포 Swagger 2026-12-01)
@@ -417,3 +434,11 @@ export type BarcodeScan =
     }
   | { outcome: "NAME_ONLY"; barcode: string; knownName: KnownName }
   | { outcome: "NOT_FOUND"; barcode: string };
+
+/** 비교 한 제품 */
+export type CompareItem = {
+  product: ProductCardData;
+  serving: ProductResult["serving"];
+  basis: "100g" | "100mL";
+  nutrients: NutrientRow[];
+};

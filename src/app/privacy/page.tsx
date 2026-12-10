@@ -7,7 +7,6 @@ import { PolicyHeader, PolicySections } from "@/components/policy/policy-doc";
 
 import {
   DELETE_REQUEST_EMAIL,
-  FIXTURE_DEVICE_ID,
   PRIVACY_EFFECTIVE_DATE,
   PRIVACY_SECTIONS,
 } from "./_fixtures";
@@ -43,7 +42,6 @@ export default async function Page({ searchParams }: PageProps<"/privacy">) {
           title="이 기기의 기록 삭제 요청"
           className="py-3"
           initialOpen={sheet === "device-delete"}
-          deviceId={FIXTURE_DEVICE_ID}
           email={DELETE_REQUEST_EMAIL}
         />
       </main>

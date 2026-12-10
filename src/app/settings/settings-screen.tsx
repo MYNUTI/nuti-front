@@ -10,6 +10,7 @@ import { ConfirmSheet } from "@/components/common/sheet";
 import { TopBar, TopBarButton } from "@/components/common/top-bar";
 import { DeviceDeleteRow } from "@/components/device-delete/device-delete-sheet";
 import { IconSearch } from "@/components/icons";
+import { useIsLoggedIn } from "@/lib/auth/session";
 
 function Band() {
   return <div aria-hidden className="h-2 bg-bg-band" />;
@@ -41,15 +42,17 @@ function SectionTitle({
 }
 
 export function SettingsScreen({
-  loggedIn,
+  previewLoggedIn,
   version,
   deviceDelete,
 }: {
-  loggedIn: boolean;
+  /** 미리 보기 `?state=login` */
+  previewLoggedIn: boolean;
   version: string;
-  deviceDelete: { initialOpen: boolean; deviceId: string; email: string };
+  deviceDelete: { initialOpen: boolean; email: string };
 }) {
   const router = useRouter();
+  const loggedIn = useIsLoggedIn() || previewLoggedIn;
   const [logoutOpen, setLogoutOpen] = useState(false);
 
   return (

@@ -32,6 +32,8 @@ import {
   writePendingGtin,
 } from "@/components/scan/pending-gtin";
 import { isValidGtinChecksum } from "@/lib/scan/gtin";
+import { notInDataBarcode } from "@/lib/logging/mapper";
+import { logScanEvent } from "@/lib/logging/track";
 import { useProductByBarcode } from "@/lib/product/queries";
 import type { Gtin, ScanSource } from "@/lib/scan/types";
 import { cn } from "@/lib/utils";
@@ -44,6 +46,10 @@ import { cn } from "@/lib/utils";
 const SLOW_AFTER_MS = 10_000;
 const CHECKSUM_NOTICE = "바코드 숫자가 완전하지 않아요. 한 번 더 비춰 주세요.";
 const MISS_AFTER_MS = 20_000;
+
+// 이 탭에서 이미 보낸 스캔 실패 로그. 「데이터에 없음」은 서버 응답(바코드:받은 시각)마다, 주소로 넘어온 체크섬 오류는 바코드마다
+const loggedResponses = new Set<string>();
+const loggedInitialInvalid = new Set<string>();
 
 /**
  * 3-1 스캔. 화면 전체가 카메라이고 아래에 버튼 3개(사진 올리기·바코드 번호 입력·이름으로 찾기).
@@ -79,6 +85,17 @@ export function ScanStage({
   // 사진으로 읽어 넘어온 바코드도 체크 디지트가 틀리면 조회하지 않는다
   const initialInvalid =
     initialGtin !== null && !isValidGtinChecksum(initialGtin);
+  // 화면에서 거른 체크섬 오류라 스캔 실패 로그를 남긴다(`handleGtin`을 거치지 않는다). 뒤로 가기로 다시 붙어도 한 번
+  useEffect(() => {
+    if (!initialInvalid || initialGtin === null) return;
+    if (loggedInitialInvalid.has(initialGtin)) return;
+    loggedInitialInvalid.add(initialGtin);
+    logScanEvent({
+      result: "CHECKSUM_FAIL",
+      barcode: initialGtin,
+      surface: "3-1",
+    });
+  }, [initialInvalid, initialGtin]);
   const [picked, setGtin] = useState<Gtin | null>(
     initialGtin !== null && !initialInvalid ? initialGtin : null,
   );
@@ -126,6 +143,7 @@ export function ScanStage({
     // 【최종】 3-1 메모: 체크 디지트가 틀리면 조회하지 않는다. 직접 입력은 입력 칸에서 이미 거른다
     if (source !== "manual" && !isValidGtinChecksum(value)) {
       showNotice(CHECKSUM_NOTICE);
+      logScanEvent({ result: "CHECKSUM_FAIL", barcode: value, surface: "3-1" });
       return;
     }
     setGtin(value);
@@ -162,6 +180,26 @@ export function ScanStage({
   useEffect(() => {
     if (lookup.data || lookup.isError) clearPendingGtin();
   }, [lookup.data, lookup.isError]);
+
+  // 스캔 실패 로그(`POST /logging/scan-event`): 읽었는데 우리 제품에 없는 바코드. 서버 응답 하나에 한 번만 보낸다 —
+  // 캐시된 결과가 다시 붙을 때(뒤로 가기로 3-1에 돌아옴)는 보내지 않는다. 그래서 캐시가 남은 동안 같은 바코드를 다시
+  // 찍어도 다시 세지 않는다(서버도 같은 기기의 거듭 요청은 한 번만 센다)
+  const missingBarcode =
+    lookup.data && lookup.data.outcome !== "CHECKSUM_INVALID"
+      ? notInDataBarcode(lookup.data)
+      : null;
+  const responseAt = lookup.dataUpdatedAt;
+  useEffect(() => {
+    if (!missingBarcode) return;
+    const key = `${missingBarcode}:${responseAt}`;
+    if (loggedResponses.has(key)) return;
+    loggedResponses.add(key);
+    logScanEvent({
+      result: "NOT_IN_DATA",
+      barcode: missingBarcode,
+      surface: "3-1",
+    });
+  }, [missingBarcode, responseAt]);
 
   // 【최종】 3-1 메모: 찾으면 시트가 아닌 3-2 제품 결과 전체 화면으로 바로 간다. 기기 뒤로 가기는 다시 3-1.
   // 주소(`?gtin=`)로 넘어온 바코드는 바꿔 가서 뒤로 가기가 들어오기 전 화면으로 간다
@@ -258,6 +296,7 @@ export function ScanStage({
       // 고르는 사이 20초 못 읽음 시트가 떴을 수 있다. 시트 위에 시트를 띄우지 않는다
       setMissOpen(false);
       setPhotoMissOpen(true);
+      logScanEvent({ result: "SCAN_FAIL", surface: "3-1" });
     },
   });
 
@@ -312,7 +351,10 @@ export function ScanStage({
                 <ReadTimer
                   key={readRound}
                   onSlow={() => setSlow(true)}
-                  onMiss={() => setMissOpen(true)}
+                  onMiss={() => {
+                    setMissOpen(true);
+                    logScanEvent({ result: "SCAN_FAIL", surface: "3-1" });
+                  }}
                 />
               )}
             {renderSheet()}

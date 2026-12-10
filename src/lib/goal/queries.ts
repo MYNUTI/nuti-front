@@ -67,6 +67,8 @@ export const goalMutations = {
       // 5-2에서 바꾼 직후 5-1 「되돌리기」처럼 연달아 저장하면 계정 저장(GET → PUT)이 나란히 돌아 늦게 온 PUT이
       // 계정에 남는다. 같은 scope는 차례로 돌아 마지막에 고른 값이 남는다
       scope: { id: "goal-change" },
+      // 기기 목표는 이미 바뀌었고 계정 저장만 실패한 것이라 알리지 않는다(ACCT_002 「다음 연결 때 다시 저장」, API 플랜 「남은 질문」)
+      meta: { notifyError: false },
       mutationFn: async (goal: Goal) => {
         saveDeviceGoal(goal);
         return saveAccountGoal(queryClient, goal);

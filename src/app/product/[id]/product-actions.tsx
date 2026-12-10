@@ -19,6 +19,7 @@ import {
   useCompare,
   type CompareItem,
 } from "@/components/compare/compare-store";
+import { logProductCta } from "@/lib/logging/track";
 import { useRemoveSavedProduct, useSaveProduct } from "@/lib/saved/queries";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +29,7 @@ import { cn } from "@/lib/utils";
  * 비교함은 화면 사이에 유지되는 공통 저장소(components/compare)를 쓴다. ♡는 즐겨찾기 API로 저장하고, 서버가 받은 뒤
  * 상세 캐시의 `saved`가 바뀐다(`savedMutations`의 setQueryData). 화면은 그 값을 `saved`로 받는다.
  * 저장과 해제의 응답 순서가 뒤바뀌면 서버와 어긋나 보내는 동안에는 ♡를 막는다(API 플랜 「화면 연결 때 챙길 것」).
- * 실패 알림은 공통 알림(`setMutationErrorListener`)이 맡는다(API 12단계 「나중」).
+ * 실패 알림은 공통 알림 띠(`components/common/common-notice.tsx`)가 맡는다.
  */
 
 type ToastState = {
@@ -38,6 +39,8 @@ type ToastState = {
 };
 
 type Actions = {
+  /** 이 제품 ID(쿠팡 클릭 로그) */
+  productId: string;
   previewing: boolean;
   /** 되돌리기 뒤 포커스를 돌려놓을 ♡ 버튼 */
   saveRef: React.RefObject<HTMLButtonElement | null>;
@@ -144,6 +147,7 @@ export function ProductActions({
   return (
     <ActionsContext
       value={{
+        productId: product.id,
         previewing,
         saveRef,
         saved,
@@ -248,7 +252,8 @@ export function ProductBottomBar({
   /** 쿠팡 품절이면 「쿠팡에서 찾아보기」(주소는 쿠팡 검색 결과) */
   soldOut: boolean;
 }) {
-  const { compare, added, toggleAdd, toast, showToast } = useActions();
+  const { productId, compare, added, toggleAdd, toast, showToast } =
+    useActions();
   // 다른 화면에서 담은 제품도 센다(비교함은 화면 사이에 유지된다)
   const count = compare.length;
 
@@ -290,7 +295,13 @@ export function ProductBottomBar({
         </Button>
         {coupangUrl && (
           <Button className="flex-1" asChild>
-            <a href={coupangUrl} target="_blank" rel="noopener noreferrer">
+            <a
+              href={coupangUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              // 쿠팡으로 나가는 클릭(`POST /logging/cta`). 품절 · 이름 검색 링크(「쿠팡에서 찾아보기」)도 쿠팡으로 나간다
+              onClick={() => logProductCta(productId)}
+            >
               {soldOut ? "쿠팡에서 찾아보기" : "쿠팡에서 보기"}
             </a>
           </Button>

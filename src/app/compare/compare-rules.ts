@@ -1,4 +1,4 @@
-import type { CompareRowKey } from "./_fixtures";
+import type { CompareRowKey } from "./to-compare";
 
 type Goal = "diet" | "muscle";
 
@@ -32,11 +32,14 @@ export function bestIds(
   return new Set(known.filter((v) => v.value === best).map((v) => v.id));
 }
 
-/** 열 순서: 점수가 가장 높은 제품이 첫 열(【최종】 메모). 점수가 같으면 담은 순서 그대로 */
-export function byScore<T extends { score: number }>(
+/**
+ * 열 순서: 점수가 가장 높은 제품이 첫 열(【최종】 메모). 점수가 같으면 담은 순서 그대로.
+ * 담은 뒤 점수가 빠진 제품(null)은 맨 뒤
+ */
+export function byScore<T extends { score: number | null }>(
   products: readonly T[],
 ): T[] {
-  return [...products].sort((a, b) => b.score - a.score);
+  return [...products].sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
 }
 
 /** 보이는 자리까지 반올림. kcal·mg는 정수, g는 소수 첫째 자리 */
