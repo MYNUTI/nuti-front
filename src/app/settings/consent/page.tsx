@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
-import { FIXTURE_GOAL } from "@/app/my/_fixtures";
+import { SCREEN_GOAL } from "@/app/my/goals";
+import { readServerDeviceGoal } from "@/lib/goal/device.server";
 
 import { ConsentScreen } from "./consent-screen";
 
@@ -13,16 +14,13 @@ export const metadata: Metadata = { title: "동의 관리" };
 export default async function Page({
   searchParams,
 }: PageProps<"/settings/consent">) {
-  /*
-   * 미리보기: ?state=login — 로그인 후. 처음 값은 【최종】 그림대로 목표 저장 켬 · 몸 정보 켬 · 광고성 정보 꺼짐.
-   * API를 붙이면 로그인 상태와 동의 값을 서버에서 받는다(`GET /me/settings` 등)
-   */
+  // 로그인 상태는 브라우저 토큰으로 정한다(`useIsLoggedIn`). 미리보기: ?state=login — 로그인 후(API를 부르지 않는다)
   const { state } = await searchParams;
+  const deviceGoal = await readServerDeviceGoal();
   return (
     <ConsentScreen
-      loggedIn={state === "login"}
-      initial={{ goalSave: true, body: true, ads: false }}
-      goal={FIXTURE_GOAL}
+      previewLoggedIn={state === "login"}
+      goal={deviceGoal ? SCREEN_GOAL[deviceGoal] : undefined}
     />
   );
 }

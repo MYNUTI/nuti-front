@@ -110,8 +110,11 @@ export function SettingsScreen({
                 : // 로그인 전에는 받은 동의가 없고 몸 정보는 이 기기에만 저장한다(【최종】 메모)
                   "로그인하면 동의를 바꿀 수 있어요"
             }
+            // 미리보기(토큰 없음)만 주소로 로그인 후를 넘긴다. 실제 로그인은 5-5b가 토큰으로 안다
             href={
-              loggedIn ? "/settings/consent?state=login" : "/settings/consent"
+              previewLoggedIn && !signedIn
+                ? "/settings/consent?state=login"
+                : "/settings/consent"
             }
           />
           {!loggedIn && (
