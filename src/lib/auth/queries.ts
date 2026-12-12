@@ -63,6 +63,8 @@ export const authMutations = {
    */
   login: (queryClient: QueryClient) =>
     mutationOptions({
+      // 실패하면 5-6a가 「로그인하지 못했어요」를 보인다
+      meta: { notifyError: false },
       mutationFn: async (body: OAuthLoginRequestDto) => {
         const dto = await postOAuthLogin(api, body);
         return dto.signupRequired ? toLoginResult(dto) : signIn(dto);
@@ -72,12 +74,14 @@ export const authMutations = {
       },
     }),
   /**
-   * 5-6 「동의하고 시작하기」. 「목표 계정 저장」에 동의했으면 5-6c에서 기기에 저장한 목표를 함께 보내 계정에도
-   * 저장되게 한다. 건강 목표는 민감정보라 동의하지 않았으면 보내지 않는다(v3 기능명세 ONB_004). 약관·처리방침
+   * 5-6 「동의하고 시작하기」. 「목표 계정 저장」에 동의했으면 지금 기기 목표를 함께 보내 계정에도 저장되게 한다
+   * (가입 뒤 5-6c에서 다시 고르면 `usePickGoal`이 계정 목표도 바꾼다). 건강 목표는 민감정보라 동의하지 않았으면 보내지 않는다(v3 기능명세 ONB_004). 약관·처리방침
    * 판이 바뀌어 거절되면 가입 동의 항목을 다시 불러 새 판을 보이게 한다
    */
   signup: (queryClient: QueryClient) =>
     mutationOptions({
+      // 실패하면 5-6 가입 동의가 「가입을 마치지 못했어요」를 보인다
+      meta: { notifyError: false },
       mutationFn: async (input: SignupInput) => {
         const dto = await postSignup(api, {
           ...input,

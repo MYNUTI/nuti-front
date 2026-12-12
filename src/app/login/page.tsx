@@ -12,7 +12,7 @@ export default async function Page({ searchParams }: PageProps<"/login">) {
   /*
    * 주소 값
    *   ?error=1 — 소셜 로그인을 취소했거나 실패해 돌아왔을 때(⑩ 상태표: 버튼 위 안내 문장)
-   * 소셜 로그인 시작 주소 · 콜백은 API 플랜 11단계 답을 받은 뒤 붙인다.
+   * 소셜 로그인은 인가 화면 → 백엔드 콜백 → 루트(`?code&provider`) → `/login/callback`으로 이어진다(API 플랜 12-20).
    */
   const { error } = await searchParams;
   return <LoginScreen failed={error === "1"} />;

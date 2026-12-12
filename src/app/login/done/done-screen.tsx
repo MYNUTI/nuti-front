@@ -32,8 +32,8 @@ export function DoneScreen({
   fromBody,
 }: {
   provider: LoginProvider;
-  nickname: string;
-  maskedEmail: string;
+  nickname: string | null;
+  maskedEmail: string | null;
   records: MovedRecords;
   state: DoneState;
   fromBody: boolean;
@@ -65,8 +65,11 @@ export function DoneScreen({
         <div className="px-5 pb-4">
           {/* 닉네임 · 이메일은 화면 기록(PostHog)에서 통째로 가린다(5-1 계정 줄과 같음) */}
           <dl className="ph-mask ph-sensitive flex flex-col gap-3.5 rounded-md bg-bg-tint p-5">
-            <SummaryRow label="닉네임">{nickname}</SummaryRow>
-            <SummaryRow label="이메일">{maskedEmail}</SummaryRow>
+            {nickname && <SummaryRow label="닉네임">{nickname}</SummaryRow>}
+            {/* 소셜 계정에 이메일이 없으면 줄을 뺀다 */}
+            {maskedEmail && (
+              <SummaryRow label="이메일">{maskedEmail}</SummaryRow>
+            )}
             {showRecords && (
               <SummaryRow
                 label={state === "returning" ? "합친 기록" : "옮긴 기록"}

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import type { Goal } from "@/app/my/_fixtures";
 import { BackButton } from "@/components/common/back-button";
 import { BottomCta } from "@/components/common/bottom-cta";
 import { Button } from "@/components/common/button";
@@ -101,15 +100,12 @@ function Guide({ withoutLabel }: { withoutLabel: string }) {
 export function BodyScreen({
   mode: initialMode,
   initial,
-  goal,
   step,
 }: {
   mode: BodyMode;
   initial: BodyInput;
   /** `?step=result` — 5-7b 계산 결과 */
   step?: "result";
-  /** 가입 중(signup)일 때 5-6c에서 고른 목표. 5-6b로 이어 넘긴다 */
-  goal?: Goal;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -160,7 +156,7 @@ export function BodyScreen({
     wasResult.current = showResult;
   }, [showResult]);
 
-  const doneHref = goal ? `/login/done?goal=${goal}` : "/login/done";
+  const doneHref = "/login/done";
 
   function change(patch: Partial<BodyInput>) {
     setInput((prev) => ({ ...prev, ...patch }));
@@ -204,9 +200,7 @@ export function BodyScreen({
               showResult
                 ? withStep(null)
                 : mode === "signup"
-                  ? goal
-                    ? `/login/goal?goal=${goal}`
-                    : "/login/goal"
+                  ? "/login/goal"
                   : BACK_FALLBACK[mode]
             }
           />

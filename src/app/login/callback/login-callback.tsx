@@ -1,0 +1,68 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useRef } from "react";
+
+import { toOAuthProvider } from "@/lib/auth/oauth";
+import {
+  savePendingSignup,
+  saveSignedIn,
+  takeLoginIntent,
+} from "@/lib/auth/progress";
+import { useLogin } from "@/lib/auth/queries";
+
+/*
+ * 인가 코드를 로그인 API(`POST /auth/oauth`)로 바꾼다. 코드는 한 번만 쓸 수 있고 방문 기록 · 다른 사이트로 넘어가는
+ * 주소에 남지 않게 읽자마자 주소에서 지운다(그래서 다시 그려져도 두 번 보내지 않는다).
+ * - 이미 가입한 계정 → 토큰을 저장하고(기기 기록은 서버가 계정으로 옮긴다) 5-6b 연결 완료
+ * - 처음 로그인한 계정 → 가입 토큰을 이 탭에 두고 5-6 가입 동의
+ * - 코드가 없거나, 이 브라우저에서 시작한 로그인이 아니거나(`takeLoginIntent`), 실패 → 5-6a 「로그인하지 못했어요」
+ * 그린 화면이 없어 처리하는 동안은 한 줄만 둔다(API 플랜 「남은 질문」)
+ */
+export function LoginCallback() {
+  const router = useRouter();
+  const login = useLogin();
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("code");
+    const provider = toOAuthProvider(params.get("provider"));
+    window.history.replaceState(window.history.state, "", "/login/callback");
+    // 이 브라우저에서 시작하지 않은 로그인(남이 보낸 콜백 링크)은 코드를 보내지 않는다
+    if (!code || !provider || !takeLoginIntent(provider)) {
+      router.replace("/login?error=1");
+      return;
+    }
+    login.mutate(
+      { provider, code },
+      {
+        onSuccess: (result) => {
+          if (result.status === "SIGNUP_REQUIRED") {
+            savePendingSignup({
+              provider,
+              signupToken: result.signupToken,
+              profile: result.profile,
+              receivedAt: Date.now(),
+            });
+            router.replace("/login/agree");
+          } else {
+            saveSignedIn({ ...result, provider });
+            router.replace("/login/done");
+          }
+        },
+        onError: () => router.replace("/login?error=1"),
+      },
+    );
+  }, [login, router]);
+
+  return (
+    <main className="flex min-h-dvh items-center justify-center bg-bg-page">
+      <p role="status" className="text-body2 text-text-sub">
+        로그인하는 중
+      </p>
+    </main>
+  );
+}
