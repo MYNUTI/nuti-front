@@ -118,11 +118,13 @@ export const authMutations = {
       },
     }),
   /**
-   * 화면 진입점이 정해지지 않아 훅은 두지 않는다. 기기는 처음 방문 상태로 돌아가야 해(ACCT_008) 익명 ID를
-   * 새로 만들고 기기 목표와 온보딩 완료 기록도 지운다
+   * 5-5 계정 삭제. 기기는 처음 방문 상태로 돌아가야 해(ACCT_008) 익명 ID를 새로 만들고 기기 목표와 온보딩 완료
+   * 기록도 지운다
    */
   withdraw: (queryClient: QueryClient) =>
     mutationOptions({
+      // 실패하면 계정 삭제 화면이 「계정을 삭제하지 못했어요」를 보인다
+      meta: { notifyError: false },
       mutationFn: () => deleteUser(api),
       onSuccess: () => {
         clearDeviceGoal();
@@ -150,4 +152,8 @@ export function useSignup() {
 
 export function useLogout() {
   return useMutation(authMutations.logout(useQueryClient()));
+}
+
+export function useWithdraw() {
+  return useMutation(authMutations.withdraw(useQueryClient()));
 }

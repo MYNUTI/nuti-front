@@ -1,24 +1,24 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { BackButton } from "@/components/common/back-button";
-import { BottomCta } from "@/components/common/bottom-cta";
-import { Button } from "@/components/common/button";
 import { TopBar } from "@/components/common/top-bar";
 import { IconAlert } from "@/components/icons";
+
+import { DeleteAccountCta } from "./delete-account-cta";
 
 export const metadata: Metadata = { title: "계정 삭제" };
 
 /*
  * 5-5 설정(계정 삭제, 【최종】). 5-5 설정(로그인 후)의 「계정 삭제」에서 온다. 뒤로(‹)는 5-5.
- * 「계정 삭제하기」 → 2-1 홈(계정을 삭제했을 때) + 알림 「계정을 삭제했어요」.
+ * 「계정 삭제하기」 → 탈퇴 API → 2-1 홈(계정을 삭제했을 때) + 알림 「계정을 삭제했어요」(`DeleteAccountCta`).
  * 메모 「안 정함: 「남는 것」 문장의 변호사 확인(ACCT_008)」.
  */
 export default async function Page({
   searchParams,
 }: PageProps<"/settings/delete-account">) {
   /*
-   * 미리보기: ?state=failed — 삭제가 실패했을 때(화면은 그대로, 문장만). 탈퇴 API를 붙이면 화면 안 상태로 바꾼다
+   * 로그인 상태는 브라우저 토큰으로 정한다. 미리보기(토큰 없이 연 화면, 5-5 설정 미리보기가 붙인다):
+   *   ?state=login — 로그인 후 · ?state=failed — 삭제가 실패했을 때(화면은 그대로, 문장만). 실제 실패는 화면 안 상태로 띄운다
    */
   const { state } = await searchParams;
   return (
@@ -61,26 +61,10 @@ export default async function Page({
           </div>
         </div>
       </main>
-      <BottomCta
-        className="sticky bottom-0"
-        note={
-          state === "failed" ? (
-            <span
-              role="alert"
-              className="text-body2 break-keep text-text-danger"
-            >
-              계정을 삭제하지 못했어요. 다시 시도해 주세요.
-            </span>
-          ) : undefined
-        }
-      >
-        <Button asChild kind="danger" className="flex-1">
-          {/* 탈퇴 API(`authMutations.withdraw`)는 API 연결 때 붙인다. 지금은 홈의 「계정을 삭제했을 때」로만 간다 */}
-          <Link href="/home?state=deleted" replace>
-            계정 삭제하기
-          </Link>
-        </Button>
-      </BottomCta>
+      <DeleteAccountCta
+        preview={state === "login" || state === "failed"}
+        previewFailed={state === "failed"}
+      />
     </div>
   );
 }

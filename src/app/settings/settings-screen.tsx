@@ -146,7 +146,14 @@ export function SettingsScreen({
               <SectionTitle>계정</SectionTitle>
               <ListRow title="로그아웃" onClick={() => setLogoutOpen(true)} />
               <Divider />
-              <ListRow title="계정 삭제" href="/settings/delete-account" />
+              <ListRow
+                title="계정 삭제"
+                href={
+                  previewLoggedIn && !signedIn
+                    ? "/settings/delete-account?state=login"
+                    : "/settings/delete-account"
+                }
+              />
             </section>
           </>
         )}
