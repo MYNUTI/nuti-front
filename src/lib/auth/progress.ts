@@ -119,6 +119,11 @@ export function readSignedIn(): SignedInResult | null {
   return read<SignedInResult>(SIGNED_IN_KEY);
 }
 
+/** 로그아웃 · 탈퇴 때. 이 탭에 남은 이전 계정의 이메일 · 닉네임을 지운다 */
+export function clearSignedIn() {
+  remove(SIGNED_IN_KEY);
+}
+
 /** 광고성 정보 동의 알림을 띄웠다. 5-6b에서 뒤로 와도 다시 띄우지 않는다(UI 남은 질문 63) */
 export function markAdsNoticeShown() {
   const result = readSignedIn();

@@ -36,26 +36,25 @@ export function LoginCallback() {
       router.replace("/login?error=1");
       return;
     }
-    login.mutate(
-      { provider, code },
-      {
-        onSuccess: (result) => {
-          if (result.status === "SIGNUP_REQUIRED") {
-            savePendingSignup({
-              provider,
-              signupToken: result.signupToken,
-              profile: result.profile,
-              receivedAt: Date.now(),
-            });
-            router.replace("/login/agree");
-          } else {
-            saveSignedIn({ ...result, provider });
-            router.replace("/login/done");
-          }
-        },
-        onError: () => router.replace("/login?error=1"),
-      },
-    );
+    // mutate의 화면 콜백은 붙인 화면이 떨어지면 불리지 않는다. 개발 모드(Strict Mode)는 처음에 화면을 한 번 뗐다
+    // 붙여 그사이 끝난 결과를 놓치고 「로그인하는 중」에 멈춰, 요청 Promise로 결과를 받는다
+    login
+      .mutateAsync({ provider, code })
+      .then((result) => {
+        if (result.status === "SIGNUP_REQUIRED") {
+          savePendingSignup({
+            provider,
+            signupToken: result.signupToken,
+            profile: result.profile,
+            receivedAt: Date.now(),
+          });
+          router.replace("/login/agree");
+        } else {
+          saveSignedIn({ ...result, provider });
+          router.replace("/login/done");
+        }
+      })
+      .catch(() => router.replace("/login?error=1"));
   }, [login, router]);
 
   return (

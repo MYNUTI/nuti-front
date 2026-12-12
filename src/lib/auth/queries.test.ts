@@ -8,6 +8,12 @@ import { api } from "@/lib/api/client";
 import { IDENTITY_COOKIES } from "@/lib/api/identity";
 import { consentItemKeys } from "@/lib/consent/keys";
 import { DEVICE_GOAL_COOKIE } from "@/lib/goal/device-cookie";
+import {
+  readPendingSignup,
+  readSignedIn,
+  savePendingSignup,
+  saveSignedIn,
+} from "@/lib/auth/progress";
 import { authMutations } from "@/lib/auth/queries";
 import { metaKeys } from "@/lib/me/keys";
 import { onboardingKeys } from "@/lib/onboarding/keys";
@@ -344,6 +350,39 @@ describe("authMutations", () => {
       ]);
     },
   );
+
+  it("로그아웃하면 이 탭에 둔 이전 계정의 로그인 결과와 가입 토큰을 지운다", async () => {
+    stubDocumentCookie({
+      [IDENTITY_COOKIES.accessToken]: jwtExpiringIn(600_000),
+      [IDENTITY_COOKIES.refreshToken]: "refresh-1",
+    });
+    const storage = new Map<string, string>();
+    vi.stubGlobal("sessionStorage", {
+      getItem: (k: string) => storage.get(k) ?? null,
+      setItem: (k: string, v: string) => void storage.set(k, v),
+      removeItem: (k: string) => void storage.delete(k),
+    });
+    saveSignedIn({
+      status: "SIGNED_IN",
+      provider: "KAKAO",
+      newUser: false,
+      mergedRecordCount: 0,
+      merged: null,
+      user: { id: "1", email: "a@b.c", nickname: "뉴티", provider: "KAKAO" },
+    });
+    savePendingSignup({
+      provider: "KAKAO",
+      signupToken: "t",
+      profile: { provider: "KAKAO", email: null, nickname: null },
+      receivedAt: Date.now(),
+    });
+    reply(() => success(null));
+
+    await run(authMutations.logout(queryClient), queryClient, undefined);
+
+    expect(readSignedIn()).toBeNull();
+    expect(readPendingSignup()).toBeNull();
+  });
 
   it("로그아웃이 5xx로 실패하면 쿠키와 캐시를 그대로 둔다", async () => {
     const cookies = stubDocumentCookie({

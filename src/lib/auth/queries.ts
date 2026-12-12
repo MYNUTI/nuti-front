@@ -14,6 +14,7 @@ import { applyAccountGoal } from "@/lib/goal/queries";
 import { clearTokensAfterRefresh } from "@/lib/api/refresh";
 import { postLogout, postOAuthLogin, postSignup } from "@/lib/auth/api";
 import { toLoginResult, toSignedIn } from "@/lib/auth/mapper";
+import { clearPendingSignup, clearSignedIn } from "@/lib/auth/progress";
 import {
   broadcastSession,
   invalidateUserQueries,
@@ -28,8 +29,13 @@ import { deleteUser } from "@/lib/me/api";
 
 // 조회 API가 없어 쿼리 키를 두지 않는다
 
-/** 로그아웃·탈퇴 뒤 이 기기의 세션을 끝낸다. 익명 ID도 새로 만들어 이전 기록과 끊는다 */
+/**
+ * 로그아웃·탈퇴 뒤 이 기기의 세션을 끝낸다. 익명 ID도 새로 만들어 이전 기록과 끊는다. 로그인 · 가입 중 이 탭에 둔
+ * 값(이전 계정의 이메일 · 닉네임, 가입 토큰)도 지운다
+ */
 async function endSession(queryClient: QueryClient) {
+  clearSignedIn();
+  clearPendingSignup();
   await clearTokensAfterRefresh(rotateAnonymousId);
   broadcastSession("logout");
   return resetUserQueries(queryClient);

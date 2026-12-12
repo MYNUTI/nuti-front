@@ -8,8 +8,11 @@ import { BackButton } from "@/components/common/back-button";
 import { ListRow } from "@/components/common/list-row";
 import { ConfirmSheet } from "@/components/common/sheet";
 import { TopBar, TopBarButton } from "@/components/common/top-bar";
+import { clearCompare } from "@/components/compare/compare-store";
 import { DeviceDeleteRow } from "@/components/device-delete/device-delete-sheet";
 import { IconSearch } from "@/components/icons";
+import { ApiError } from "@/lib/api/errors";
+import { useLogout } from "@/lib/auth/queries";
 import { useIsLoggedIn } from "@/lib/auth/session";
 
 function Band() {
@@ -52,8 +55,36 @@ export function SettingsScreen({
   deviceDelete: { initialOpen: boolean; email: string };
 }) {
   const router = useRouter();
-  const loggedIn = useIsLoggedIn() || previewLoggedIn;
+  const signedIn = useIsLoggedIn();
+  const loggedIn = signedIn || previewLoggedIn;
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const logout = useLogout();
+
+  /*
+   * 서버에서 로그아웃하고(토큰 · 익명 ID 정리는 `useLogout`) 확인 시트 문구대로 이 기기의 비교함을 지운다. 몸 정보는
+   * 아직 기기에 저장하지 않아(5-7 연결 전) 지울 것이 없다.
+   * 401은 서버가 이미 로그인으로 보지 않는 것이라 이 기기만 정리하고 로그아웃으로 친다. 그 밖의 실패는 로그인 상태로
+   * 남고 공통 알림 띠 「인터넷 연결을 확인하고…」가 뜬다(다시 누르면 된다).
+   * replace: 뒤로 가기로 로그인 후 설정에 돌아오지 않게 한다(계정 삭제와 같음)
+   */
+  function confirmLogout() {
+    if (logout.isPending) return;
+    const done = () => {
+      clearCompare();
+      router.replace("/my");
+    };
+    // 미리보기(`?state=login`)는 토큰이 없어 보내면 401 → 익명 ID까지 바뀐다. 화면 이동만 한다
+    if (!signedIn) {
+      router.replace("/my");
+      return;
+    }
+    logout.mutate(undefined, {
+      onSuccess: done,
+      onError: (error) => {
+        if (error instanceof ApiError && error.status === 401) done();
+      },
+    });
+  }
 
   return (
     <div className="flex min-h-dvh flex-col bg-bg-page pt-safe pb-safe">
@@ -129,9 +160,7 @@ export function SettingsScreen({
         }
         cancelLabel="그대로 두기"
         confirmLabel="로그아웃"
-        // 로그아웃 API(`useLogout`)와 이 기기 몸 정보 · 비교함 지우기는 API 연결 때 붙인다. 지금은 5-1로만 간다
-        // replace: 뒤로 가기로 로그인 후 설정에 돌아오지 않게 한다(계정 삭제와 같음)
-        onConfirm={() => router.replace("/my")}
+        onConfirm={confirmLogout}
       />
     </div>
   );
