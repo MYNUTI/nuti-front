@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import type { BodyProfile } from "./body-input";
-import { ageOf, estimateDailyKcal, toKcalBand } from "./body-kcal";
+import {
+  ageOf,
+  estimateDailyKcal,
+  toKcalBand,
+  toSavedDailyKcal,
+} from "./body-kcal";
 
 const NOW = new Date(2026, 10, 25);
 const MAN: BodyProfile = {
@@ -82,5 +87,18 @@ describe("toKcalBand", () => {
   it("범위 밖은 끝 값", () => {
     expect(toKcalBand(900)).toBe(1500);
     expect(toKcalBand(4200)).toBe(3000);
+  });
+});
+
+describe("toSavedDailyKcal", () => {
+  it("서버 범위(500–6,000) 밖은 끝 값으로 자르고 안은 그대로", () => {
+    expect(toSavedDailyKcal(270)).toBe(500);
+    expect(toSavedDailyKcal(8350)).toBe(6000);
+    expect(toSavedDailyKcal(2570)).toBe(2570);
+  });
+
+  it("잘라도 점수 기준 구간은 같다", () => {
+    expect(toKcalBand(toSavedDailyKcal(270))).toBe(toKcalBand(270));
+    expect(toKcalBand(toSavedDailyKcal(8350))).toBe(toKcalBand(8350));
   });
 });

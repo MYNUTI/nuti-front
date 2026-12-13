@@ -6,6 +6,7 @@ import {
   subscribeTokens,
 } from "@/lib/api/identity";
 import { onSessionExpired } from "@/lib/api/refresh";
+import { bodyKeys } from "@/lib/body/keys";
 import { clearPendingSignup, clearSignedIn } from "@/lib/auth/progress";
 import { consentKeys } from "@/lib/consent/keys";
 import { goalKeys } from "@/lib/goal/keys";
@@ -22,6 +23,7 @@ import { searchKeys } from "@/lib/search/keys";
 const USER_QUERY_KEYS: QueryKey[] = [
   onboardingKeys.bootstrap(),
   consentKeys.all,
+  bodyKeys.all,
   goalKeys.all,
   meKeys.all,
   savedKeys.all,

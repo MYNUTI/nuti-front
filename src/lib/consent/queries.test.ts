@@ -5,6 +5,7 @@ import {
 } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/lib/api/client";
+import { bodyKeys } from "@/lib/body/keys";
 import { consentKeys } from "@/lib/consent/keys";
 import { consentMutations } from "@/lib/consent/queries";
 import { clearDeviceGoal } from "@/lib/goal/device";
@@ -122,6 +123,7 @@ describe("consentMutations.change", () => {
       rankingKeys.leaders({ goal: "WEIGHT_LOSS" }),
     ];
     for (const key of scoreKeys) queryClient.setQueryData(key, {});
+    queryClient.setQueryData(bodyKeys.mine(), { values: { heightCm: 175 } });
 
     await run(consentMutations.change(queryClient), queryClient, {
       item: "BODY_PROFILE",
@@ -131,6 +133,26 @@ describe("consentMutations.change", () => {
     expect(isInvalidated(onboardingKeys.bootstrap())).toBe(true);
     for (const key of scoreKeys) expect(isInvalidated(key)).toBe(true);
     expect(isInvalidated(goalKeys.mine())).toBe(false);
+    // 철회하면 서버가 몸 정보를 지운다. 꺼진 조회는 다시 불리지 않아 값을 비운다
+    expect(queryClient.getQueryData(bodyKeys.mine())).toBeUndefined();
+  });
+
+  it("몸 정보 동의를 켜면 저장한 몸 정보를 지우지 않고 다시 부른다", async () => {
+    stubDocumentCookie();
+    api.defaults.adapter = mockAdapter(() =>
+      success({ items: consents }),
+    ).adapter;
+    queryClient.setQueryData(bodyKeys.mine(), { values: null });
+
+    await run(consentMutations.change(queryClient), queryClient, {
+      item: "BODY_PROFILE",
+      agreed: true,
+    });
+
+    expect(queryClient.getQueryData(bodyKeys.mine())).toEqual({
+      values: null,
+    });
+    expect(isInvalidated(bodyKeys.mine())).toBe(true);
   });
 
   it("광고성 정보 수신은 계정 목표·점수 조회를 다시 부르지 않는다", async () => {

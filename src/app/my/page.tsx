@@ -18,12 +18,13 @@ export default async function MyPage({ searchParams }: PageProps<"/my">) {
   /*
    * 지금 목표는 기기 목표(쿠키)다. 주소 값:
    *   ?from=diet|muscle — 5-2에서 바꾸기 전 목표: 알림 「(목표)로 바꿨어요 · 되돌리기」
+   *   ?notice=body — 5-7b에서 몸 정보를 저장하고 옴: 알림 「내 몸에 맞춰 점수를 다시 계산했어요」(띄우면 주소에서 뺀다)
    * 미리보기용 값. 실제 로그인 상태는 브라우저 토큰(`useIsLoggedIn`), 계정은 마이 요약(`GET /me/summary`)으로 정한다.
-   * 몸 정보는 로그인 화면을 연결할 때 `GET /me/body-profile`로 받는다(API 플랜 12-15).
+   * 몸 정보 칼로리 기준은 로그인하고 동의했으면 `GET /me/body-profile`로 받는다(API 플랜 12-24).
    *   ?state=login — 로그인 후
    *   ?state=body — 로그인 후 + 내 몸에 맞춘 뒤(5-7b에서 돌아옴): 알림 「내 몸에 맞춰 점수를 다시 계산했어요」
    */
-  const { state, from } = await searchParams;
+  const { state, from, notice: noticeParam } = await searchParams;
   // 고른 적이 없으면 다이어트(ONB_008)
   const goal = SCREEN_GOAL[(await readServerDeviceGoal()) ?? "WEIGHT_LOSS"];
   const previous = toGoal(from);
@@ -34,7 +35,7 @@ export default async function MyPage({ searchParams }: PageProps<"/my">) {
     bodyKcal: state === "body" ? FIXTURE_BODY_KCAL : null,
   };
   const notice: MyNotice | null =
-    state === "body"
+    state === "body" || noticeParam === "body"
       ? { kind: "body" }
       : previous && previous !== goal
         ? { kind: "goal", previous }
