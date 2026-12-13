@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 
 import { TopBarButton } from "@/components/common/top-bar";
-import { IconBack } from "@/components/icons";
+import { IconBack, IconClose } from "@/components/icons";
 
 /*
  * 상단 막대의 ‹ 뒤로. 브라우저 기록을 한 칸 되돌린다(링크로 이동하면 기록이 쌓여 뒤로 가기가 어색해진다).
@@ -16,6 +16,17 @@ export function BackButton({ fallbackHref }: { fallbackHref: string }) {
   return (
     <TopBarButton aria-label="뒤로" onClick={goBack}>
       <IconBack />
+    </TopBarButton>
+  );
+}
+
+/** 상단 막대의 ✕ 닫기. 뒤로와 같은 판단으로 들어온 화면으로 돌아간다(로그인 · 스캔처럼 닫기 모양인 화면) */
+export function CloseButton({ fallbackHref }: { fallbackHref: string }) {
+  const goBack = useGoBack(fallbackHref);
+
+  return (
+    <TopBarButton aria-label="닫기" onClick={goBack}>
+      <IconClose />
     </TopBarButton>
   );
 }

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 
@@ -51,9 +51,11 @@ const BAND_PHRASE: Record<ScoreBand, string> = {
   5: "매우 낮은",
 };
 
+const BAND_VALUES = [1, 2, 3, 4, 5] as const;
+
 const BAND_OPTIONS = [
   { value: "all", label: "전체" },
-  ...([1, 2, 3, 4, 5] as const).map((band) => ({
+  ...BAND_VALUES.map((band) => ({
     value: String(band),
     label: SCORE_BAND_LABEL[band],
     mark: (
@@ -76,16 +78,18 @@ const BAND_OPTIONS = [
  */
 export function RecentTab({
   serverGoal,
-  band,
   preview,
 }: {
   /** 서버가 기기 쿠키로 읽은 내 목표. 브라우저에서는 기기 목표(`useDeviceGoal`)를 따른다 */
   serverGoal: Goal;
-  band: ScoreBand | null;
   /** 미리 보기 주소 값 `?state=empty · error` */
   preview: "empty" | "error" | null;
 }) {
-  const router = useRouter();
+  // 구간은 주소(`?band=`)에서 읽고, 고를 때는 주소만 고친다(`replaceState`는 `useSearchParams`와 이어진다). 서버가
+  // 구간을 쓰지 않아 다시 받을 필요가 없고(목록은 브라우저가 부른다), 다시 받으면 같은 화면이라 뼈대도 없이 응답까지
+  // 앞 구간이 남는다. 주소에서 읽어 하단 탭 「기록」처럼 `/history`로 다시 와도 화면과 주소가 맞는다(API 플랜 12-25)
+  const bandParam = useSearchParams().get("band");
+  const band = BAND_VALUES.find((b) => String(b) === bandParam) ?? null;
   const [sheetOpen, setSheetOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
@@ -152,9 +156,12 @@ export function RecentTab({
     // ✕ · 「전체 보기」는 누른 버튼이 사라지므로 늘 남는 「점수:」 버튼으로 옮긴다
     trigger.current?.focus();
     setAnnounce(true);
-    router.replace(value === "all" ? "/history" : `/history?band=${value}`, {
-      scroll: false,
-    });
+    const next = BAND_VALUES.find((b) => String(b) === value) ?? null;
+    window.history.replaceState(
+      window.history.state,
+      "",
+      next ? `/history?band=${next}` : "/history",
+    );
   };
 
   if (state === "error")
@@ -343,7 +350,8 @@ function HistoryRow({ item }: { item: HistoryRowItem }) {
             {item.name}
           </ProductLink>
           {item.more && (
-            <ProductLink
+            // 3-4 · 3-7은 `generateMetadata`가 없어 일반 링크로 미리 불러온다(각 화면 뼈대가 바로 뜬다)
+            <Link
               href={item.more.href}
               className={cn(
                 "relative z-10 self-start text-body2",
@@ -351,7 +359,7 @@ function HistoryRow({ item }: { item: HistoryRowItem }) {
               )}
             >
               {item.more.label} <span aria-hidden>›</span>
-            </ProductLink>
+            </Link>
           )}
         </div>
         {item.score ? (

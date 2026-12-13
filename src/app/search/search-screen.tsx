@@ -3,9 +3,10 @@
 import Image from "next/image";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { BackButton } from "@/components/common/back-button";
+import { LoadingLine } from "@/components/common/loading-line";
 import { SearchField } from "@/components/common/search-field";
 import { TopBar } from "@/components/common/top-bar";
 import { IconChevronRight, IconClose } from "@/components/icons";
@@ -58,6 +59,7 @@ export function SearchScreen({
   const [query, setQuery] = useState(initialQuery);
   // 검색어 없이 열면(2-3) 바로 입력, 검색어로 열면(2-4) 결과를 보이다가 검색칸을 누르면 입력으로
   const [editing, setEditing] = useState(initialQuery === "");
+  const [searching, startSearching] = useTransition();
   const trimmed = query.trim();
   const typing = trimmed.length > 0;
   // 2-4 결과를 보는 동안(편집 중이 아님)에는 보이지 않는 자동완성을 부르지 않는다
@@ -89,7 +91,11 @@ export function SearchScreen({
       return;
     }
     markSearchLog(w);
-    router.push(`/search?q=${encodeURIComponent(w)}`);
+    // 같은 화면에서 주소 값만 바뀌어 Next가 뼈대를 보이지 않는다. 서버 응답까지 「불러오는 중」을 보인다(API 플랜 12-25)
+    setQuery(w);
+    setEditing(false);
+    inputRef.current?.blur();
+    startSearching(() => router.push(`/search?q=${encodeURIComponent(w)}`));
   };
 
   return (
@@ -132,9 +138,11 @@ export function SearchScreen({
               : "자동완성 없음"
             : ""}
         </p>
+        {/* 결과 화면 안 「불러오는 중」과 같은 모양 */}
+        {searching && <LoadingLine />}
         {initialQuery && (
           // 검색칸을 눌러도 결과를 지우지 않고 숨겨 두어 같은 말로 돌아오면 정렬 · 불러온 개수가 남는다
-          <div hidden={editing} className="flex flex-1 flex-col">
+          <div hidden={editing || searching} className="flex flex-1 flex-col">
             <SearchResults
               query={initialQuery}
               initialSort={initialSort}
@@ -147,6 +155,7 @@ export function SearchScreen({
           </div>
         )}
         {editing &&
+          !searching &&
           (typing ? (
             <Suggestions
               query={trimmed}
