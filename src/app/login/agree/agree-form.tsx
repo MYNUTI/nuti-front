@@ -13,11 +13,21 @@ import {
   BodyConsentSheet,
   GoalSaveConsentSheet,
 } from "@/components/consent/consent-sheets";
+import { ApiError } from "@/lib/api/errors";
+import {
+  clearPendingSignup,
+  readPendingSignup,
+  saveSignedIn,
+} from "@/lib/auth/progress";
+import { useSignup } from "@/lib/auth/queries";
+import { useConsentItems } from "@/lib/consent/queries";
+
+import { toSignupInput, type AgreeChecks } from "./signup-input";
 
 const REQUIRED = ["age", "terms", "privacy"] as const;
 type RequiredKey = (typeof REQUIRED)[number];
 
-type Checks = Record<RequiredKey | "ads" | "goalSave" | "body", boolean>;
+type Checks = AgreeChecks;
 
 const NONE: Checks = {
   age: false,
@@ -36,7 +46,9 @@ type Sheet = "goalSave" | "body" | "bodyFromSkip" | "skipBody" | null;
  * - 전체 동의 = 필수 3개 + 광고성 정보. 목표 저장 · 몸 정보는 각 줄의 시트에서 「동의하기」를 눌러야 켜진다
  * - 필수가 꺼져 있으면 첫 꺼진 필수 줄로 스크롤 + 빨간 문장(만 14세가 꺼져 있으면 그 문장만)
  * - 몸 정보가 꺼져 있으면 「맞춤형 영양 점수를 받을 수 없어요」를 한 번만 띄운다(필수 문장이 먼저)
- * 가입 API가 생기기 전이라 「시작하기」는 고른 값만 5-6c에 주소로 넘긴다.
+ * 「시작하기」는 콜백이 이 탭에 둔 가입 토큰으로 가입한다(`POST /auth/signup`, 기기 기록은 서버가 계정으로 옮긴다).
+ * 가입 토큰이 없거나 30분이 지났거나 서버가 거절하면(401 `SIGNUP_TOKEN_INVALID`) 다시 로그인하러 5-6a로 보낸다.
+ * 가입하면 결과와 5-6c가 쓸 동의 값을 이 탭에 두고 5-6c로 간다(가입을 마쳐 이 화면으로 돌아오지 않게 바꿔 간다).
  */
 export function AgreeForm({
   goal,
@@ -46,6 +58,9 @@ export function AgreeForm({
   failed: boolean;
 }) {
   const router = useRouter();
+  const signup = useSignup();
+  const consentItems = useConsentItems();
+  const [signupFailed, setSignupFailed] = useState(false);
   const [checks, setChecks] = useState<Checks>(NONE);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [skipBodyShown, setSkipBodyShown] = useState(false);
@@ -80,18 +95,47 @@ export function AgreeForm({
     else setSheet(key);
   }
 
+  // body는 「몸 정보 없이 시작할 때」 시트에서 바로 동의한 경우 상태가 바뀌기 전이라 따로 받는다
   function start(body: boolean) {
-    const params = new URLSearchParams();
-    // 목표가 없는 사람도 5-6c에서 「목표가 없을 때」로 보이게 none을 넘긴다
-    params.set("goal", goal ?? "none");
-    if (checks.goalSave) params.set("save", "1");
-    if (body) params.set("body", "1");
-    // 다음 화면 위 알림 「(날짜) 마이뉴티 광고성 정보 수신에 동의했어요」(법 의무)
-    if (checks.ads) params.set("ads", "1");
-    router.push(`/login/goal?${params}`);
+    if (signup.isPending) return;
+    const pending = readPendingSignup();
+    if (!pending) {
+      router.replace("/login?error=1");
+      return;
+    }
+    setSignupFailed(false);
+    signup.mutate(
+      toSignupInput(
+        pending.signupToken,
+        { ...checks, body },
+        consentItems.data,
+      ),
+      {
+        onSuccess: (result) => {
+          clearPendingSignup();
+          saveSignedIn({
+            ...result,
+            provider: pending.provider,
+            // adsNotice: 5-6c 위 알림 「(날짜) 마이뉴티 광고성 정보 수신에 동의했어요」(법 의무)
+            signup: { body, adsNotice: checks.ads },
+          });
+          router.replace("/login/goal");
+        },
+        onError: (error) => {
+          if (
+            error instanceof ApiError &&
+            error.code === "SIGNUP_TOKEN_INVALID"
+          ) {
+            clearPendingSignup();
+            router.replace("/login?error=1");
+          } else setSignupFailed(true);
+        },
+      },
+    );
   }
 
   function submit() {
+    if (signup.isPending) return;
     const firstOff = REQUIRED.find((key) => !checks[key]);
     if (firstOff) {
       setError(
@@ -220,7 +264,7 @@ export function AgreeForm({
       <BottomCta
         className="sticky bottom-0"
         note={
-          failed ? (
+          failed || signupFailed ? (
             // note는 BottomCta가 <p>로 감싼다
             <span
               role="alert"
@@ -231,7 +275,12 @@ export function AgreeForm({
           ) : undefined
         }
       >
-        <Button className="flex-1" onClick={submit}>
+        <Button
+          className="flex-1"
+          // 보내는 동안은 submit이 막는다. disabled로 막으면 키보드 포커스가 빠진다
+          aria-disabled={signup.isPending}
+          onClick={submit}
+        >
           동의하고 시작하기
         </Button>
       </BottomCta>

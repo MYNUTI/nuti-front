@@ -14,6 +14,7 @@ import { applyAccountGoal } from "@/lib/goal/queries";
 import { clearTokensAfterRefresh } from "@/lib/api/refresh";
 import { postLogout, postOAuthLogin, postSignup } from "@/lib/auth/api";
 import { toLoginResult, toSignedIn } from "@/lib/auth/mapper";
+import { clearPendingSignup, clearSignedIn } from "@/lib/auth/progress";
 import {
   broadcastSession,
   invalidateUserQueries,
@@ -28,8 +29,13 @@ import { deleteUser } from "@/lib/me/api";
 
 // 조회 API가 없어 쿼리 키를 두지 않는다
 
-/** 로그아웃·탈퇴 뒤 이 기기의 세션을 끝낸다. 익명 ID도 새로 만들어 이전 기록과 끊는다 */
+/**
+ * 로그아웃·탈퇴 뒤 이 기기의 세션을 끝낸다. 익명 ID도 새로 만들어 이전 기록과 끊는다. 로그인 · 가입 중 이 탭에 둔
+ * 값(이전 계정의 이메일 · 닉네임, 가입 토큰)도 지운다
+ */
 async function endSession(queryClient: QueryClient) {
+  clearSignedIn();
+  clearPendingSignup();
   await clearTokensAfterRefresh(rotateAnonymousId);
   broadcastSession("logout");
   return resetUserQueries(queryClient);
@@ -63,6 +69,8 @@ export const authMutations = {
    */
   login: (queryClient: QueryClient) =>
     mutationOptions({
+      // 실패하면 5-6a가 「로그인하지 못했어요」를 보인다
+      meta: { notifyError: false },
       mutationFn: async (body: OAuthLoginRequestDto) => {
         const dto = await postOAuthLogin(api, body);
         return dto.signupRequired ? toLoginResult(dto) : signIn(dto);
@@ -72,12 +80,14 @@ export const authMutations = {
       },
     }),
   /**
-   * 5-6 「동의하고 시작하기」. 「목표 계정 저장」에 동의했으면 5-6c에서 기기에 저장한 목표를 함께 보내 계정에도
-   * 저장되게 한다. 건강 목표는 민감정보라 동의하지 않았으면 보내지 않는다(v3 기능명세 ONB_004). 약관·처리방침
+   * 5-6 「동의하고 시작하기」. 「목표 계정 저장」에 동의했으면 지금 기기 목표를 함께 보내 계정에도 저장되게 한다
+   * (가입 뒤 5-6c에서 다시 고르면 `usePickGoal`이 계정 목표도 바꾼다). 건강 목표는 민감정보라 동의하지 않았으면 보내지 않는다(v3 기능명세 ONB_004). 약관·처리방침
    * 판이 바뀌어 거절되면 가입 동의 항목을 다시 불러 새 판을 보이게 한다
    */
   signup: (queryClient: QueryClient) =>
     mutationOptions({
+      // 실패하면 5-6 가입 동의가 「가입을 마치지 못했어요」를 보인다
+      meta: { notifyError: false },
       mutationFn: async (input: SignupInput) => {
         const dto = await postSignup(api, {
           ...input,
@@ -108,11 +118,13 @@ export const authMutations = {
       },
     }),
   /**
-   * 화면 진입점이 정해지지 않아 훅은 두지 않는다. 기기는 처음 방문 상태로 돌아가야 해(ACCT_008) 익명 ID를
-   * 새로 만들고 기기 목표와 온보딩 완료 기록도 지운다
+   * 5-5 계정 삭제. 기기는 처음 방문 상태로 돌아가야 해(ACCT_008) 익명 ID를 새로 만들고 기기 목표와 온보딩 완료
+   * 기록도 지운다
    */
   withdraw: (queryClient: QueryClient) =>
     mutationOptions({
+      // 실패하면 계정 삭제 화면이 「계정을 삭제하지 못했어요」를 보인다
+      meta: { notifyError: false },
       mutationFn: () => deleteUser(api),
       onSuccess: () => {
         clearDeviceGoal();
@@ -140,4 +152,8 @@ export function useSignup() {
 
 export function useLogout() {
   return useMutation(authMutations.logout(useQueryClient()));
+}
+
+export function useWithdraw() {
+  return useMutation(authMutations.withdraw(useQueryClient()));
 }

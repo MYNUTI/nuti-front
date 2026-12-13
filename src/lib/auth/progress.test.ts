@@ -1,0 +1,146 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  beginLogin,
+  clearPendingSignup,
+  markAdsNoticeShown,
+  readPendingSignup,
+  readSignedIn,
+  savePendingSignup,
+  saveSignedIn,
+  takeLoginIntent,
+  type PendingSignup,
+} from "@/lib/auth/progress";
+
+const signup: PendingSignup = {
+  provider: "KAKAO",
+  signupToken: "token",
+  profile: { provider: "KAKAO", email: "ab@kakao.com", nickname: "뉴티" },
+  receivedAt: 1_000,
+};
+
+function stubSessionStorage() {
+  const map = new Map<string, string>();
+  vi.stubGlobal("sessionStorage", {
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => void map.set(k, v),
+    removeItem: (k: string) => void map.delete(k),
+  });
+  return map;
+}
+
+describe("가입 진행", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("30분 안에는 읽고, 지나면 null", () => {
+    stubSessionStorage();
+    savePendingSignup(signup);
+    expect(readPendingSignup(1_000 + 29 * 60_000)).toEqual(signup);
+    expect(readPendingSignup(1_000 + 30 * 60_000)).toBeNull();
+  });
+
+  it("지우면 null", () => {
+    stubSessionStorage();
+    savePendingSignup(signup);
+    clearPendingSignup();
+    expect(readPendingSignup(1_000)).toBeNull();
+  });
+
+  it("저장소를 못 쓰면 이 탭의 메모리에 둔다", () => {
+    vi.stubGlobal("sessionStorage", {
+      getItem: () => {
+        throw new Error("blocked");
+      },
+      setItem: () => {
+        throw new Error("blocked");
+      },
+      removeItem: () => {
+        throw new Error("blocked");
+      },
+    });
+    saveSignedIn({
+      status: "SIGNED_IN",
+      provider: "NAVER",
+      newUser: false,
+      mergedRecordCount: 0,
+      merged: null,
+      user: null,
+    });
+    expect(readSignedIn()).toMatchObject({ provider: "NAVER" });
+  });
+});
+
+function stubCookies() {
+  const jar = new Map<string, string>();
+  vi.stubGlobal("location", { protocol: "https:" });
+  vi.stubGlobal("document", {
+    get cookie() {
+      return [...jar].map(([k, v]) => `${k}=${v}`).join("; ");
+    },
+    set cookie(value: string) {
+      const [pair, ...attrs] = value.split(";").map((s) => s.trim());
+      const [name, v] = pair.split("=");
+      if (attrs.includes("Max-Age=0")) jar.delete(name);
+      else jar.set(name, v);
+    },
+  });
+  return jar;
+}
+
+describe("로그인 표식", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("이 브라우저에서 시작한 같은 소셜 로그인만 통과하고 한 번만 쓴다", () => {
+    stubCookies();
+    beginLogin("KAKAO");
+    expect(takeLoginIntent("KAKAO")).toBe(true);
+    expect(takeLoginIntent("KAKAO")).toBe(false);
+  });
+
+  it("표식이 없거나 다른 소셜이면 거절하고 표식을 지운다", () => {
+    const jar = stubCookies();
+    expect(takeLoginIntent("KAKAO")).toBe(false);
+    beginLogin("NAVER");
+    expect(takeLoginIntent("KAKAO")).toBe(false);
+    expect(jar.size).toBe(0);
+  });
+
+  it("표식은 10분짜리 쿠키다", () => {
+    const set = vi.fn();
+    vi.stubGlobal("location", { protocol: "https:" });
+    vi.stubGlobal("document", {
+      set cookie(value: string) {
+        set(value);
+      },
+    });
+    beginLogin("GOOGLE");
+    expect(set).toHaveBeenCalledWith(
+      "nuti_login=GOOGLE; Path=/; Max-Age=600; SameSite=lax; Secure",
+    );
+  });
+});
+
+describe("가입 토큰 만료 · 광고성 알림", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("만료된 가입 토큰은 읽을 때 지운다", () => {
+    const map = stubSessionStorage();
+    savePendingSignup(signup);
+    expect(readPendingSignup(1_000 + 30 * 60_000)).toBeNull();
+    expect(map.has("nuti_signup")).toBe(false);
+  });
+
+  it("광고성 알림을 띄운 뒤에는 표식을 끈다", () => {
+    stubSessionStorage();
+    saveSignedIn({
+      status: "SIGNED_IN",
+      provider: "KAKAO",
+      newUser: true,
+      mergedRecordCount: 0,
+      merged: null,
+      user: null,
+      signup: { body: true, adsNotice: true },
+    });
+    markAdsNoticeShown();
+    expect(readSignedIn()?.signup).toEqual({ body: true, adsNotice: false });
+  });
+});

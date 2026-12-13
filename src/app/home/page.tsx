@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { TabBar } from "@/components/common/tab-bar";
-import { Toast } from "@/components/common/toast";
 import { NoCameraSheet } from "@/components/scan/no-camera-sheet";
 import { readServerDeviceGoal } from "@/lib/goal/device.server";
 import { getHome } from "@/lib/home/server";
 
 import { FIXTURE_COMPARE_NOTICE } from "./_fixtures";
 import { CompareNotice, CompareNoticePreview } from "./compare-notice";
+import { DeletedToast } from "./deleted-toast";
 import { HomeGuide } from "./home-guide";
 import { PopularSection } from "./popular-section";
 import {
@@ -59,7 +59,8 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
    * 미리보기용 주소 값:
    *   ?state=using — 사용 중
    *   ?state=compare — 사용 중 + 비교함 안내 줄을 디자인 값으로 늘 띄움(실제 안내는 비교함 저장소로 정한다)
-   *   ?state=deleted — 계정 삭제 뒤: 첫 방문 + 알림 「계정을 삭제했어요」
+   *   ?state=deleted — 계정 삭제 뒤: 첫 방문 + 알림 「계정을 삭제했어요」. 5-5 계정 삭제가 탈퇴한 뒤 실제로도 이 주소로
+   *     보낸다(익명 ID를 새로 만들어 실제로도 첫 방문이라 미리보기 구성과 같다). 알림을 띄우면 주소에서 뺀다(`DeletedToast`)
    * 미리보기가 아닌 값: ?sheet=no-camera — 스캔이 카메라를 못 여는 곳(앱 안 브라우저·PC)이라 보낸 안내 시트
    */
   const { guide, state, sheet } = await searchParams;
@@ -86,7 +87,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
       </main>
       <TabBar />
       {guide === "1" && <HomeGuide />}
-      {state === "deleted" && <Toast message="계정을 삭제했어요" />}
+      {state === "deleted" && <DeletedToast />}
       {sheet === "no-camera" && <NoCameraSheet closeHref="/home" />}
     </>
   );

@@ -1,6 +1,5 @@
 /*
- * 5-6b 연결 완료 임시 데이터. 값은 【최종】 5-6b 프레임 그대로다. 로그인 API(`POST /auth/oauth`)를 붙이면
- * 응답(닉네임 · 이메일 · `mergedRecordCount`)으로 바꾼다. 이메일은 서버가 가려 주지 않으면 화면에서 가린다.
+ * 5-6b 연결 완료 미리보기(`?state=`) 데이터. 값은 【최종】 5-6b 프레임 그대로다. 실제 화면은 로그인 결과로 그린다(`to-done.ts`).
  */
 export type MovedRecords = { recent: number; saved: number; requests: number };
 

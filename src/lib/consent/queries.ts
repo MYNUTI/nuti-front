@@ -7,6 +7,8 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
+import { invalidateBodyDependents } from "@/lib/body/invalidate";
+import { bodyKeys } from "@/lib/body/keys";
 import {
   fetchConsentItems,
   fetchMyConsents,
@@ -16,12 +18,7 @@ import { consentItemKeys, consentKeys } from "@/lib/consent/keys";
 import type { ConsentChangeInput } from "@/lib/consent/types";
 import { readDeviceGoal } from "@/lib/goal/device";
 import { invalidateGoalDependents } from "@/lib/goal/invalidate";
-import { historyKeys } from "@/lib/history/keys";
 import { onboardingKeys } from "@/lib/onboarding/keys";
-import { productKeys } from "@/lib/product/keys";
-import { savedKeys } from "@/lib/saved/keys";
-import { rankingKeys } from "@/lib/ranking/keys";
-import { searchKeys } from "@/lib/search/keys";
 
 export const consentQueries = {
   /** 5-6 가입 동의 화면의 항목과 지금 약관·처리방침 판 */
@@ -64,28 +61,22 @@ export const consentMutations = {
               ? (readDeviceGoal() ?? undefined)
               : undefined,
         }),
-      onSuccess: (consents, { item }) => {
+      onSuccess: (consents, { item, agreed }) => {
         queryClient.setQueryData(consentKeys.mine(), consents);
         if (item === "GOAL_ACCOUNT")
           return invalidateGoalDependents(queryClient);
-        // 몸 정보 동의는 칼로리 구간을 바꿔(철회하면 서버가 몸 정보를 지우고 2,000으로) 감량 점수를 담은 조회가
-        // 달라진다. 철회한 민감정보로 계산한 점수가 남지 않게 다시 부른다. 열려 있는 상세는 조회수가 1 오른다
-        const keys =
-          item === "BODY_PROFILE"
-            ? [
-                onboardingKeys.bootstrap(),
-                productKeys.all,
-                searchKeys.results(),
-                savedKeys.all,
-                historyKeys.all,
-                rankingKeys.lists(),
-                rankingKeys.overviews(),
-                rankingKeys.leadersAll(),
-              ]
-            : [onboardingKeys.bootstrap()];
-        return Promise.all(
-          keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
-        );
+        // 몸 정보 동의는 칼로리 구간을 바꾼다(철회하면 서버가 몸 정보를 지우고 2,000으로). 저장한 몸 정보도 다시 부른다.
+        // 철회하면 몸 정보 조회가 꺼져(동의 전에는 403) 무효화로는 다시 불리지 않고 값이 캐시에 남아 비운다
+        if (item === "BODY_PROFILE")
+          return Promise.all([
+            agreed
+              ? queryClient.invalidateQueries({ queryKey: bodyKeys.all })
+              : queryClient.resetQueries({ queryKey: bodyKeys.all }),
+            invalidateBodyDependents(queryClient),
+          ]);
+        return queryClient.invalidateQueries({
+          queryKey: onboardingKeys.bootstrap(),
+        });
       },
     }),
 };

@@ -6,6 +6,8 @@ import {
   subscribeTokens,
 } from "@/lib/api/identity";
 import { onSessionExpired } from "@/lib/api/refresh";
+import { bodyKeys } from "@/lib/body/keys";
+import { clearPendingSignup, clearSignedIn } from "@/lib/auth/progress";
 import { consentKeys } from "@/lib/consent/keys";
 import { goalKeys } from "@/lib/goal/keys";
 import { historyKeys } from "@/lib/history/keys";
@@ -21,6 +23,7 @@ import { searchKeys } from "@/lib/search/keys";
 const USER_QUERY_KEYS: QueryKey[] = [
   onboardingKeys.bootstrap(),
   consentKeys.all,
+  bodyKeys.all,
   goalKeys.all,
   meKeys.all,
   savedKeys.all,
@@ -92,6 +95,11 @@ export function connectSession(queryClient: QueryClient) {
   });
   const onMessage = ({ data }: MessageEvent<SessionEvent>) => {
     notifyTokensChanged();
+    // 세션 저장소는 탭마다 따로라, 다른 탭의 로그아웃 · 탈퇴 뒤 이 탭에 남은 이전 계정 값도 지운다
+    if (data === "logout") {
+      clearSignedIn();
+      clearPendingSignup();
+    }
     void (data === "login"
       ? invalidateUserQueries(queryClient)
       : resetUserQueries(queryClient));

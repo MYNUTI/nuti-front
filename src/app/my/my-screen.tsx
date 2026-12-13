@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/common/button";
+import { ErrorState } from "@/components/common/empty-state";
 import { ListRow } from "@/components/common/list-row";
 import { Toast } from "@/components/common/toast";
 import { TopBar, TopBarButton } from "@/components/common/top-bar";
@@ -12,6 +13,8 @@ import { IconChevronRight, IconSearch, IconSettings } from "@/components/icons";
 
 import type { Goal, MyAccount, MyInfo } from "./_fixtures";
 import { useIsLoggedIn } from "@/lib/auth/session";
+import { useBodyProfile } from "@/lib/body/queries";
+import { useMyConsents } from "@/lib/consent/queries";
 import { useDeviceGoal } from "@/lib/goal/device";
 import { useMeSettings, useMeSummary } from "@/lib/me/queries";
 
@@ -50,6 +53,15 @@ export function MyScreen({
   const loggedIn = useIsLoggedIn();
   // 마이 요약의 계정 정보는 로그인했을 때만 있어 그때만 부른다
   const summary = useMeSummary({ enabled: loggedIn });
+  // 내 몸에 맞춘 칼로리 기준. 몸 정보는 동의한 계정만 부를 수 있어(아니면 403) 동의 상태를 먼저 본다
+  const bodyConsented =
+    useMyConsents({ enabled: loggedIn }).data?.some(
+      (s) => s.item === "BODY_PROFILE" && s.agreed,
+    ) ?? false;
+  const body = useBodyProfile({ enabled: loggedIn && bodyConsented });
+  const bodyKcal =
+    info.bodyKcal ??
+    (bodyConsented && body.data?.values ? body.data.kcalBand : null);
   const account =
     info.account ?? (summary.data ? toAccount(summary.data) : null);
   // 로그인 후 배치(알림 스위치 · 알림 문장). 미리 보기 계정이 있어도 로그인 후다
@@ -60,6 +72,13 @@ export function MyScreen({
   const deviceGoal = useDeviceGoal();
   const goal = deviceGoal ? SCREEN_GOAL[deviceGoal] : info.goal;
   const pickGoal = usePickGoal("5-1");
+  // 5-7에서 저장하고 온 알림(`?notice=body`)은 한 번만 띄우고 주소에서 뺀다(새로 고치거나 뒤로 와도 다시 뜨지 않게)
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("notice")) return;
+    url.searchParams.delete("notice");
+    window.history.replaceState(window.history.state, "", url);
+  }, []);
   const [toast, setToast] = useState<ToastState | null>(() => {
     if (notice?.kind === "body")
       return { id: 0, message: "내 몸에 맞춰 점수를 다시 계산했어요" };
@@ -144,10 +163,20 @@ export function MyScreen({
           }
         />
 
-        {/* 로그인했는데 계정 정보를 아직 받지 못했으면 로그인 권유를 띄우지 않고 비워 둔다 */}
+        {/* 로그인했는데 계정 정보를 받는 중이면 로그인 권유를 띄우지 않고 비워 둔다. 못 받았으면 다시 시도를 둔다(그린 화면이
+            없어 다른 화면의 불러오지 못했을 때와 같은 모양). 받았는데 보일 계정이 없으면(애플 계정) 비워 둔다 */}
         {account ? (
           <AccountRow account={account} />
-        ) : loggedIn ? null : (
+        ) : loggedIn ? (
+          summary.isError &&
+          !summary.data && (
+            <ErrorState
+              title="계정 정보를 불러오지 못했어요"
+              onRetry={() => void summary.refetch()}
+              retryKind="secondary"
+            />
+          )
+        ) : (
           <LoginPrompt />
         )}
 
@@ -160,7 +189,7 @@ export function MyScreen({
         />
         <Divider />
         <ValueLinkRow
-          // 미리보기 연결: 맞춘 뒤 → 5-7(이미 맞췄을 때) · 로그인 후 → 5-7(동의 전) · 로그인 전 → 5-7
+          // 미리보기 연결: 맞춘 뒤 → 5-7(이미 맞췄을 때) · 로그인 후 → 5-7(동의 전). 실제로는 5-7이 계정 상태로 모양을 정한다
           href={
             info.bodyKcal
               ? "/my/body?state=saved"
@@ -170,11 +199,11 @@ export function MyScreen({
           }
           title="내 몸에 맞추기"
           value={
-            info.bodyKcal
-              ? `${info.bodyKcal.toLocaleString("ko-KR")}kcal 기준`
+            bodyKcal
+              ? `${bodyKcal.toLocaleString("ko-KR")}kcal 기준`
               : "기본 2,000kcal"
           }
-          action={info.bodyKcal ? "고치기" : "맞추기"}
+          action={bodyKcal ? "고치기" : "맞추기"}
         />
 
         <Band />

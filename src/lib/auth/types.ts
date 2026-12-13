@@ -112,6 +112,6 @@ export type SignedIn = Extract<LoginResult, { status: "SIGNED_IN" }>;
 
 /**
  * 가입 입력. 약관·처리방침 판은 가입 동의 항목(`useConsentItems`)이 준 값을 그대로 보낸다. 목표는 넣지
- * 않는다 — 「목표 계정 저장」에 동의했을 때만 5-6c에서 기기에 저장한 목표를 가입할 때 읽어 보낸다
+ * 않는다 — 「목표 계정 저장」에 동의했을 때만 가입할 때 지금 기기 목표를 읽어 보낸다(`authMutations.signup`)
  */
 export type SignupInput = Omit<SignupRequestDto, "goal">;

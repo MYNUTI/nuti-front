@@ -4,6 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toApiError } from "@/lib/api/errors";
 import { IDENTITY_COOKIES, subscribeTokens } from "@/lib/api/identity";
 import { getFreshAccessToken } from "@/lib/api/refresh";
+import {
+  readSignedIn,
+  saveSignedIn,
+  savePendingSignup,
+  readPendingSignup,
+} from "@/lib/auth/progress";
 import { connectSession } from "@/lib/auth/session";
 import { metaKeys } from "@/lib/me/keys";
 import { rankingKeys } from "@/lib/ranking/keys";
@@ -83,6 +89,36 @@ describe("connectSession", () => {
       queryClient.getQueryData(savedKeys.list("WEIGHT_LOSS")),
     ).toBeUndefined();
     expect(channel.posted).toEqual([{ name: "nuti-session", data: "logout" }]);
+  });
+
+  it("다른 탭이 로그아웃하면 이 탭에 둔 이전 계정의 로그인 결과와 가입 토큰도 지운다", () => {
+    const storage = new Map<string, string>();
+    vi.stubGlobal("sessionStorage", {
+      getItem: (k: string) => storage.get(k) ?? null,
+      setItem: (k: string, v: string) => void storage.set(k, v),
+      removeItem: (k: string) => void storage.delete(k),
+    });
+    saveSignedIn({
+      status: "SIGNED_IN",
+      provider: "KAKAO",
+      newUser: false,
+      mergedRecordCount: 0,
+      merged: null,
+      user: { id: "1", email: "a@b.c", nickname: "뉴티", provider: "KAKAO" },
+    });
+    savePendingSignup({
+      provider: "KAKAO",
+      signupToken: "t",
+      profile: { provider: "KAKAO", email: null, nickname: null },
+      receivedAt: Date.now(),
+    });
+
+    channel.fromOtherTab("nuti-session", "login");
+    expect(readSignedIn()).not.toBeNull();
+
+    channel.fromOtherTab("nuti-session", "logout");
+    expect(readSignedIn()).toBeNull();
+    expect(readPendingSignup()).toBeNull();
   });
 
   it("해제하면 더 받지 않는다", () => {

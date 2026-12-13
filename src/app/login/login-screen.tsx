@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useState } from "react";
 
 import { useGoBack } from "@/components/common/back-button";
@@ -10,20 +9,33 @@ import { Notice } from "@/components/common/notice";
 import { TopBar, TopBarButton } from "@/components/common/top-bar";
 import { IconClose } from "@/components/icons";
 import { useCameraPlace } from "@/components/scan/use-camera-place";
-
-type Provider = "kakao" | "naver" | "google";
+import { authorizeUrl, type OAuthProvider } from "@/lib/auth/oauth";
+import { beginLogin } from "@/lib/auth/progress";
 
 /*
- * 소셜 로그인 시작 주소는 아직 없다(API 플랜 「남은 질문」: 소셜별 client_id · redirect_uri).
- * 그때까지는 로그인에 성공했다고 치고 5-6 가입 동의로 간다(「아직 없는 화면은 경로만」).
+ * 소셜 인가 화면으로 보낸다. 로그인을 마치면 백엔드가 루트(`?code&provider`) → 로그인 처리(`/login/callback`)로 돌아온다.
+ * 콜백이 이 브라우저에서 시작한 로그인인지 확인하게 표식을 남긴다(`beginLogin`).
+ * 네이버 `state`는 누를 때마다 새로 만들어(그려 둔 주소에 박으면 서버 · 브라우저 값이 달라진다) 링크 대신 버튼으로 이동한다.
+ * 앱 ID가 설정되지 않았으면 「로그인하지 못했어요」를 띄운다
  */
-const startHref = (provider: Provider) => `/login/agree?provider=${provider}`;
+function startLogin(provider: OAuthProvider, onUnavailable: () => void) {
+  const url = authorizeUrl(provider, { state: crypto.randomUUID() });
+  if (!url) {
+    onUnavailable();
+    return;
+  }
+  beginLogin(provider);
+  window.location.assign(url);
+}
 
 export function LoginScreen({ failed }: { failed: boolean }) {
   const goBack = useGoBack("/my");
   const place = useCameraPlace();
   // 앱 안 브라우저에서 구글을 눌렀을 때만 띄우는 안내(구글은 앱 안 브라우저 로그인을 막는다)
   const [googleBlocked, setGoogleBlocked] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
+  const start = (provider: OAuthProvider) =>
+    startLogin(provider, () => setUnavailable(true));
   const inApp = place?.kind === "in-app" ? place : null;
   const openExternal = inApp?.openExternal;
 
@@ -62,7 +74,7 @@ export function LoginScreen({ failed }: { failed: boolean }) {
         </div>
 
         <div className="flex flex-col items-center gap-5 px-5">
-          {failed && !googleBlocked && (
+          {(failed || unavailable) && !googleBlocked && (
             <Notice className="w-full rounded-md">
               로그인하지 못했어요. 다시 시도하거나 다른 방법을 골라 주세요.
             </Notice>
@@ -88,13 +100,14 @@ export function LoginScreen({ failed }: { failed: boolean }) {
           )}
 
           {/* 버튼 색 · 심볼은 각 회사 로그인 버튼 지침대로(카카오 #FEE500 · 글자 85% 검정) */}
-          <Link
-            href={startHref("kakao")}
+          <button
+            type="button"
+            onClick={() => start("KAKAO")}
             className="flex h-13 w-full items-center justify-center gap-2 rounded-md bg-[#fee500] text-body1-bold text-[#191919]"
           >
             <Image src="/login/kakao.svg" width={18} height={18} alt="" />
             카카오로 계속하기
-          </Link>
+          </button>
 
           <div className="flex w-full items-center gap-3">
             <span aria-hidden className="h-px flex-1 bg-line-default" />
@@ -103,8 +116,9 @@ export function LoginScreen({ failed }: { failed: boolean }) {
           </div>
 
           <div className="flex gap-10">
-            <Link
-              href={startHref("naver")}
+            <button
+              type="button"
+              onClick={() => start("NAVER")}
               className="flex flex-col items-center gap-2 text-body2-medium text-text-body"
             >
               <Image
@@ -116,13 +130,13 @@ export function LoginScreen({ failed }: { failed: boolean }) {
                 className="size-14 rounded-full"
               />
               네이버
-            </Link>
-            <Link
-              href={startHref("google")}
-              onClick={(e) => {
-                if (!inApp) return;
-                e.preventDefault();
-                setGoogleBlocked(true);
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                // 구글은 앱 안 브라우저 로그인을 막아 이동하지 않고 안내를 띄운다
+                if (inApp) setGoogleBlocked(true);
+                else start("GOOGLE");
               }}
               className="flex flex-col items-center gap-2 text-body2-medium text-text-body"
             >
@@ -137,7 +151,7 @@ export function LoginScreen({ failed }: { failed: boolean }) {
                 />
               </span>
               구글
-            </Link>
+            </button>
           </div>
         </div>
 

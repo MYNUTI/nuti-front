@@ -2,15 +2,19 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
-import type { Goal } from "@/app/my/_fixtures";
 import { BackButton } from "@/components/common/back-button";
 import { BottomCta } from "@/components/common/bottom-cta";
 import { Button } from "@/components/common/button";
 import { ConfirmSheet } from "@/components/common/sheet";
 import { TopBar } from "@/components/common/top-bar";
 import { BodyConsentSheet } from "@/components/consent/consent-sheets";
+import { bodyKeys } from "@/lib/body/keys";
+import { useSaveBodyProfile } from "@/lib/body/queries";
+import type { BodyProfileState } from "@/lib/body/types";
+import { useChangeConsent } from "@/lib/consent/queries";
 
 import { BodyForm, fieldName } from "./body-form";
 import {
@@ -20,7 +24,7 @@ import {
   type BodyProfile,
   validateBody,
 } from "./body-input";
-import { estimateDailyKcal, toKcalBand } from "./body-kcal";
+import { estimateDailyKcal, toKcalBand, toSavedDailyKcal } from "./body-kcal";
 import { BodyResult } from "./body-result";
 import { resultCopy } from "./result-copy";
 
@@ -33,6 +37,10 @@ import { resultCopy } from "./result-copy";
  *   signup — 가입 중(5-6c 다음). 「저장하고 시작하기」 + 「나중에 할게요」
  * input · saved에서 「계산하기」를 누르면 같은 주소에 `?step=result`를 붙여 5-7b 계산 결과를 보인다.
  * 입력값은 화면 안 상태로만 넘겨 민감정보가 주소에 남지 않고, 브라우저 뒤로도 적은 값 그대로 입력으로 돌아온다.
+ * 모양은 계정 상태로 정한다(`BodyFromAccount`). 몸 정보는 계정에만 저장하고 기기에는 두지 않는다(2026-12-13 결정):
+ *   동의하고 맞추기 → `PUT /me/consents/BODY_PROFILE` · 결과의 확인 버튼 · 가입 중 「저장하고 시작하기」 → `PUT /me/body-profile`
+ *   (하루 필요 칼로리는 기기가 계산해 보낸다) · 5-7c 「철회하고 지우기」 → 몸 정보 동의 철회(서버가 몸 정보를 지운다, 시트 문구대로).
+ * 실패하면 화면에 남고 공통 알림 띠가 뜬다. 미리보기(`preview`, 토큰 없음)는 API 없이 예전처럼 화면만 바꾼다
  */
 export type BodyMode = "guest" | "consent" | "input" | "saved" | "signup";
 
@@ -98,24 +106,39 @@ function Guide({ withoutLabel }: { withoutLabel: string }) {
   );
 }
 
+// 동의하기 전 계정의 몸 정보. 동의 철회 때 서버가 몸 정보를 지우므로 동의 전 계정에는 저장한 값이 없다
+const NOT_SAVED: BodyProfileState = {
+  values: null,
+  dailyKcal: null,
+  kcalBand: 2000,
+};
+
 export function BodyScreen({
-  mode: initialMode,
+  mode: accountMode,
   initial,
-  goal,
   step,
+  preview,
 }: {
   mode: BodyMode;
   initial: BodyInput;
   /** `?step=result` — 5-7b 계산 결과 */
   step?: "result";
-  /** 가입 중(signup)일 때 5-6c에서 고른 목표. 5-6b로 이어 넘긴다 */
-  goal?: Goal;
+  /** 미리보기 주소로 연 화면(토큰 없음). API를 부르지 않는다 */
+  preview: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  // consent에서 동의하면 같은 화면에서 input으로 바뀐다
-  const [mode, setMode] = useState(initialMode);
+  const queryClient = useQueryClient();
+  const changeConsent = useChangeConsent();
+  const saveBody = useSaveBodyProfile();
+  const busy = changeConsent.isPending || saveBody.isPending;
+  // 실제 화면은 계정 상태(동의 · 저장한 값)가 바뀌면 모양도 따라 바뀐다. 미리보기만 동의하면 화면 안에서 input으로 바꾼다
+  const [previewMode, setPreviewMode] = useState(accountMode);
+  // 5-7c 철회를 보내는 동안의 모양. 성공하면 계정 상태가 먼저 「동의 전」으로 바뀌고 이동은 그 뒤라, 안내 화면이 잠깐
+  // 보이지 않게 지금 모양을 붙잡아 둔다
+  const [leavingMode, setLeavingMode] = useState<BodyMode | null>(null);
+  const mode = preview ? previewMode : (leavingMode ?? accountMode);
   const [input, setInput] = useState(initial);
   const [errors, setErrors] = useState<BodyErrors>({});
   const [sheet, setSheet] = useState<"consent" | "delete" | null>(null);
@@ -160,7 +183,20 @@ export function BodyScreen({
     wasResult.current = showResult;
   }, [showResult]);
 
-  const doneHref = goal ? `/login/done?goal=${goal}` : "/login/done";
+  const doneHref = "/login/done";
+
+  /** 5-7b 확인 버튼 · 가입 중 「저장하고 시작하기」. 하루 필요 칼로리를 함께 계정에 저장한다 */
+  function save(profile: BodyProfile, then: () => void) {
+    if (preview) {
+      then();
+      return;
+    }
+    if (busy) return;
+    saveBody.mutate(
+      { ...profile, dailyKcal: toSavedDailyKcal(estimateDailyKcal(profile)) },
+      { onSuccess: then },
+    );
+  }
 
   function change(patch: Partial<BodyInput>) {
     setInput((prev) => ({ ...prev, ...patch }));
@@ -204,10 +240,10 @@ export function BodyScreen({
               showResult
                 ? withStep(null)
                 : mode === "signup"
-                  ? goal
-                    ? `/login/goal?goal=${goal}`
-                    : "/login/goal"
-                  : BACK_FALLBACK[mode]
+                  ? "/login/goal"
+                  : preview
+                    ? BACK_FALLBACK[mode]
+                    : "/my"
             }
           />
         }
@@ -298,12 +334,17 @@ export function BodyScreen({
       )}
       {showResult && copy && (
         <BottomCta className="sticky bottom-0">
-          {/* 이 기기 · 계정 저장(`PUT /me/body-profile`, dailyKcal 포함)은 API 연결 때 붙인다. 지금은 5-1(내 몸에 맞춘 뒤)로만 간다.
-              replace: 저장한 뒤 뒤로 가기로 결과 화면에 돌아오지 않게 한다 */}
           <Button
             // 버튼 이름도 구간마다 달라(「확인했어요」 · 「N,NNNkcal 기준으로 보기」) 녹화에서 가린다
             className="ph-mask flex-1"
-            onClick={() => router.replace("/my?state=body")}
+            aria-disabled={busy}
+            onClick={() =>
+              calculated &&
+              // replace: 저장한 뒤 뒤로 가기로 결과 화면에 돌아오지 않게 한다. 5-1은 「다시 계산했어요」를 띄운다
+              save(calculated, () =>
+                router.replace(preview ? "/my?state=body" : "/my?notice=body"),
+              )
+            }
           >
             {copy.button}
           </Button>
@@ -319,10 +360,12 @@ export function BodyScreen({
             </Button>
           }
         >
-          {/* 값 · 칼로리 구간을 계정에 저장하는 API는 API 연결 때 붙인다. 지금은 5-6b로만 간다 */}
           <Button
             className="flex-1"
-            onClick={() => submit(() => router.push(doneHref))}
+            aria-disabled={busy}
+            onClick={() =>
+              submit((profile) => save(profile, () => router.push(doneHref)))
+            }
           >
             저장하고 시작하기
           </Button>
@@ -332,10 +375,21 @@ export function BodyScreen({
       <BodyConsentSheet
         open={sheet === "consent"}
         onOpenChange={(open) => !open && setSheet(null)}
-        // 동의 기록 저장(동의 API)은 API 연결 때 붙인다
         onAgree={() => {
-          setMode("input");
-          setAgreed(true);
+          if (preview) {
+            setPreviewMode("input");
+            setAgreed(true);
+            return;
+          }
+          if (busy) return;
+          // 동의가 저장되면 몸 정보 조회가 켜진다. 그 응답을 기다리는 동안 「불러오는 중」으로 바뀌어 이 화면이 다시
+          // 그려지지 않게 저장 전 값을 먼저 넣는다(동의 전에는 쓰지 않는 값이고, 동의 뒤에는 다시 받아 바뀐다)
+          if (!queryClient.getQueryData(bodyKeys.mine()))
+            queryClient.setQueryData(bodyKeys.mine(), NOT_SAVED);
+          changeConsent.mutate(
+            { item: "BODY_PROFILE", agreed: true },
+            { onSuccess: () => setAgreed(true) },
+          );
         }}
       />
       {/* 5-7c 내 몸에 맞춤(지우기 확인) */}
@@ -348,9 +402,22 @@ export function BodyScreen({
         description="이 기기에 저장한 몸 정보를 지우고 다이어트 점수를 기본 2,000kcal로 다시 계산해요. 계정에 저장한 몸 정보도 지우고 몸 정보 동의도 철회돼요."
         cancelLabel="그대로 두기"
         confirmLabel="철회하고 지우기"
-        // 몸 정보 지우기 · 동의 철회 API와 이 기기 값 지우기는 API 연결 때 붙인다. 지금은 5-1(로그인 후, 기본 2,000kcal)로만 간다.
         // replace: 뒤로 가기로 지운 값이 채워진 5-7에 돌아오지 않게 한다
-        onConfirm={() => router.replace("/my?state=login")}
+        onConfirm={() => {
+          if (preview) {
+            router.replace("/my?state=login");
+            return;
+          }
+          if (busy) return;
+          setLeavingMode(mode);
+          changeConsent.mutate(
+            { item: "BODY_PROFILE", agreed: false },
+            {
+              onSuccess: () => router.replace("/my"),
+              onError: () => setLeavingMode(null),
+            },
+          );
+        }}
       />
     </div>
   );

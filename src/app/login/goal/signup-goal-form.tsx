@@ -5,30 +5,32 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
 import type { Goal } from "@/app/my/_fixtures";
+import { usePickGoal } from "@/app/my/goal/use-pick-goal";
 import { GOAL_CARDS } from "@/app/my/goals";
 import { BottomCta } from "@/components/common/bottom-cta";
 import { Button } from "@/components/common/button";
 import { SelectCard } from "@/components/common/select-card";
 import { Toast } from "@/components/common/toast";
 import { adsConsentMessage } from "@/components/consent/ads-consent";
+import { markAdsNoticeShown } from "@/lib/auth/progress";
+
+import { useSignedInOrLeave } from "../use-signed-in";
 
 /*
  * 5-6c 목표 카드. 1-5 목표 선택과 같은 모양(soft 카드)이고 카드를 눌러도 바로 넘어가지 않는다. 설명 문장은 【최종】 5-6c대로.
- * 「다음」 → 고른 목표를 저장(API 연결 때 `PUT /me/goal`, 목표 계정 저장에 동의했으면 계정에도) →
+ * 「다음」 → 고른 목표를 기기에 저장(5-6에서 목표 계정 저장에 동의했으면 계정에도, `usePickGoal`) →
  * 몸 정보에 동의했으면 5-7 내 몸에 맞추기(가입 중), 아니면 5-6b 연결 완료.
  */
 export function SignupGoalForm({
   goal: initialGoal,
-  bodyConsent,
-  adsConsent,
 }: {
   goal: Goal | undefined;
-  /** 목표 계정 저장 동의. 저장 API를 붙일 때 쓴다 */
-  saveToAccount: boolean;
-  bodyConsent: boolean;
-  adsConsent: boolean;
 }) {
   const router = useRouter();
+  const signedIn = useSignedInOrLeave((result) => result.signup !== undefined);
+  const bodyConsent = signedIn?.signup?.body ?? false;
+  const adsConsent = signedIn?.signup?.adsNotice ?? false;
+  const pickGoal = usePickGoal("5-6c");
   const [goal, setGoal] = useState(initialGoal);
   const [missing, setMissing] = useState(false);
   const missingId = useId();
@@ -40,12 +42,14 @@ export function SignupGoalForm({
       document.querySelector<HTMLInputElement>('input[name="goal"]')?.focus();
       return;
     }
-    router.push(
-      bodyConsent
-        ? `/my/body?signup=1&goal=${goal}`
-        : `/login/done?goal=${goal}`,
-    );
+    pickGoal(goal, "5-6");
+    // 5-6b에서 뒤로 와도 광고성 정보 알림을 다시 띄우지 않는다(UI 남은 질문 63)
+    markAdsNoticeShown();
+    // 5-7 가입 중의 목표는 기기 목표 쿠키로 읽는다
+    router.push(bodyConsent ? "/my/body?signup=1" : "/login/done");
   }
+
+  if (!signedIn) return null;
 
   return (
     <>

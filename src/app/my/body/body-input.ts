@@ -4,9 +4,9 @@
  * 범위 밖 문장은 【최종】 메모가 「ACCT_010 표대로」인데 그 표를 열지 못해 임시 문장이다(UI 플랜 남은 질문 82).
  */
 
-export type Gender = "MALE" | "FEMALE";
-export type ActivityLevel =
-  "SEDENTARY" | "LOW_ACTIVE" | "ACTIVE" | "VERY_ACTIVE";
+import type { ActivityLevel, BodyValues, Gender } from "@/lib/body/types";
+
+export type { ActivityLevel, Gender };
 
 /** 화면에 적힌 그대로의 값(숫자 칸은 글자) */
 export type BodyInput = {
@@ -17,13 +17,7 @@ export type BodyInput = {
   activity: ActivityLevel;
 };
 
-export type BodyProfile = {
-  gender: Gender;
-  birthYear: number;
-  heightCm: number;
-  weightKg: number;
-  activity: ActivityLevel;
-};
+export type BodyProfile = BodyValues;
 
 export type BodyField = "gender" | "birthYear" | "heightCm" | "weightKg";
 export type BodyErrors = Partial<Record<BodyField, string>>;
