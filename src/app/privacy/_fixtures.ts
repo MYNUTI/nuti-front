@@ -44,7 +44,7 @@ export const PRIVACY_SECTIONS: PolicySection[] = [
 ];
 
 /*
- * 5-10b 보낼 곳(임의 값 — 그림 값은 개인 메일이라 쓰지 않는다). 5-5 설정도 같은 시트를 띄워 여기서 가져간다.
- * 기기 번호는 이 기기의 익명 ID로 바꿨다(12-15). 보낼 곳은 안 정함(ACCT_009)
+ * 5-10b 보낼 곳. 대표 개인 메일로 정했다(2026-12-14 대표 결정 · 소개 페이지 문의 메일과 같은 주소). 5-5 설정도 같은 시트를 띄워 여기서 가져간다.
+ * 기기 번호는 이 기기의 익명 ID로 바꿨다(12-15)
  */
-export const DELETE_REQUEST_EMAIL = "privacy@nuti.example";
+export const DELETE_REQUEST_EMAIL = "jho9711425@naver.com";
