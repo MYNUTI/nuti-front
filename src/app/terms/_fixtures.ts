@@ -3,11 +3,11 @@ import type { PolicySection } from "@/components/policy/policy-doc";
 /*
  * 약관 본문은 정하지 않았다(【최종】 메모 「안 정함: 약관 본문(ACCT_003a)」, 변호사 확인 전).
  * 제1조만 그림에 문장이 있어 그대로 넣고, 나머지는 조항 제목만 그림대로 둔다.
- * 시행일 「0000. 00. 00.」도 자리 표시라 확정된 날짜로 바꾼다.
+ * 시행일은 처리방침과 같은 2027. 01. 01.로 정했다(2026-12-14).
  */
 const PENDING = "약관 본문을 정하는 중이에요.";
 
-export const TERMS_EFFECTIVE_DATE = "0000. 00. 00.";
+export const TERMS_EFFECTIVE_DATE = "2027. 01. 01.";
 
 export const TERMS_SECTIONS: PolicySection[] = [
   {

@@ -3,11 +3,11 @@ import type { PolicySection } from "@/components/policy/policy-doc";
 /*
  * 처리방침 본문은 정하지 않았다(【최종】 메모 「안 정함: 처리방침 본문(ACCT_003a, ACCT_009)」).
  * 「1. 처리하는 개인정보 항목」만 그림에 지금 설계 기준 요약이 있어 그대로 넣고, 나머지는 목차 제목만 그림대로 둔다.
- * 목차는 법정 기재 사항 순서를 따른다(메모). 시행일 「0000. 00. 00.」도 자리 표시라 확정된 날짜로 바꾼다.
+ * 목차는 법정 기재 사항 순서를 따른다(메모). 시행일은 2027. 01. 01.로 정했다(2026-12-14 대표 결정).
  */
 const PENDING = "처리방침 본문을 정하는 중이에요.";
 
-export const PRIVACY_EFFECTIVE_DATE = "0000. 00. 00.";
+export const PRIVACY_EFFECTIVE_DATE = "2027. 01. 01.";
 
 export const PRIVACY_SECTIONS: PolicySection[] = [
   {
@@ -44,7 +44,7 @@ export const PRIVACY_SECTIONS: PolicySection[] = [
 ];
 
 /*
- * 5-10b 보낼 곳(임의 값 — 그림 값은 개인 메일이라 쓰지 않는다). 5-5 설정도 같은 시트를 띄워 여기서 가져간다.
- * 기기 번호는 이 기기의 익명 ID로 바꿨다(12-15). 보낼 곳은 안 정함(ACCT_009)
+ * 5-10b 보낼 곳. 대표 개인 메일로 정했다(2026-12-14 대표 결정 · 소개 페이지 문의 메일과 같은 주소). 5-5 설정도 같은 시트를 띄워 여기서 가져간다.
+ * 기기 번호는 이 기기의 익명 ID로 바꿨다(12-15)
  */
-export const DELETE_REQUEST_EMAIL = "privacy@nuti.example";
+export const DELETE_REQUEST_EMAIL = "jho9711425@naver.com";
