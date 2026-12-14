@@ -6,6 +6,7 @@ import { Button } from "@/components/common/button";
 
 import { InAppBrowserSheet } from "./in-app-sheet";
 import { IntroLayout } from "./intro-layout";
+import { LeaveIfGoal } from "./leave-if-goal";
 
 export const metadata: Metadata = { title: "서비스 소개" };
 
@@ -54,6 +55,7 @@ export default function Page() {
         ctaHref="/intro/by-goal"
       />
       <InAppBrowserSheet />
+      <LeaveIfGoal />
     </>
   );
 }
