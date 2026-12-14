@@ -12,7 +12,10 @@ export function rememberOnboardingCompleted() {
   }
 }
 
-/** 서버 렌더에는 localStorage가 없어 false다. 첫 실행 분기는 브라우저에서 한다 */
+/**
+ * 서버 렌더에는 localStorage가 없어 false다. 1-5가 완료 이벤트를 한 번만 보내는 데 쓴다. 앱 입구(`/`)의 첫 실행
+ * 분기는 이 기록이 아니라 기기 목표 쿠키로 서버에서 한다(API 플랜 결정 2026-12-14)
+ */
 export function isOnboardingCompletedLocally(): boolean {
   try {
     if (typeof localStorage === "undefined") return false;

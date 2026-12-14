@@ -8,9 +8,9 @@ import { useCameraPlace } from "@/components/scan/use-camera-place";
 
 /*
  * 0-4 서비스 소개(카카오톡 안에서 열었을 때, 【최종】 9306:8730).
- * 앱 안 브라우저에서 처음 열면 0-4 위에 한 번만 띄운다. 앱 이름은 들어온 앱에 맞춘다.
+ * 앱 안 브라우저에서 처음 열면 0-4 위에 한 번만 띄운다. 앱 이름은 넣지 않고 모든 앱 안 브라우저에 같은 문장을 쓴다(【최종】 메모).
  * 「다른 브라우저로 열기」 → 기본 브라우저에서 같은 주소(새 브라우저에서 처음 실행).
- * 「○○에서 계속하기」 · ✕ · 덮개 → 0-4, 다시 띄우지 않는다.
+ * 「여기서 계속하기」 · ✕ · 덮개 → 0-4, 다시 띄우지 않는다.
  * 앱 감지 · 바깥으로 여는 주소는 3-1 「카메라를 못 여는 곳」과 같은 판별을 쓴다. 실기기 확인이 남아 있다(【최종】 메모).
  */
 const SEEN_KEY = "nuti_in_app_notice_v1";
@@ -40,7 +40,7 @@ export function InAppBrowserSheet() {
   const [closed, setClosed] = useState(false);
 
   if (!place || place.kind !== "in-app") return null;
-  const { app, openExternal } = place;
+  const { openExternal } = place;
   const close = () => {
     writeSeen();
     setClosed(true);
@@ -55,7 +55,7 @@ export function InAppBrowserSheet() {
       title="브라우저에서 여는 게 좋아요"
       description={
         <>
-          {app} 안에서는 바코드 찍기나
+          이 앱 안에서는 바코드 찍기나
           <br />
           구글 로그인이 안 될 수 있어요.
           <br />
@@ -80,7 +80,7 @@ export function InAppBrowserSheet() {
           </Button>
         )}
         <Button type="button" kind="secondary" onClick={close}>
-          {app}에서 계속하기
+          여기서 계속하기
         </Button>
       </div>
     </BottomSheet>
