@@ -60,7 +60,7 @@ export function createQueryClient() {
         retry: (failureCount, error) => failureCount < 1 && isRetryable(error),
         // 포커스마다 다시 조회하면 상세 외 조회도 부수 효과가 반복된다. 최신화가 필요한 조회는 쿼리별로 켠다
         refetchOnWindowFocus: false,
-        // 재연결 때도 같은 이유로 끈다. 오프라인 중 실패한 조회는 화면의 다시 시도로 다시 부른다
+        // 재연결 때도 같은 이유로 끈다. 끊긴 사이 실패한 조회만 `OfflineBanner`가 다시 부른다
         refetchOnReconnect: false,
       },
       // 변경은 서버에서 반영됐는데 응답만 못 받았을 수 있어 자동으로 다시 보내지 않는다

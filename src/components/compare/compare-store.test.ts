@@ -5,8 +5,8 @@ import { stubLocalStorage as stubStorage } from "@/test/browser";
 type Store = typeof import("./compare-store");
 
 const item = (id: string) => ({ id, name: `제품 ${id}`, image: null });
-// 저장된 모양(담은 시각 포함)
-const stored = (id: string) => ({ ...item(id), addedAt: 1 });
+// 저장된 모양(담은 시각 포함). 7일 보관 안에 들게 방금 담은 것으로 둔다
+const stored = (id: string) => ({ ...item(id), addedAt: Date.now() });
 
 // 모듈 안 캐시·대체 기억을 테스트마다 새로 시작한다
 async function load(): Promise<Store> {
@@ -39,6 +39,36 @@ describe("비교함 저장소", () => {
     stubStorage({ nuti_compare_v2: JSON.stringify([item("1"), stored("2")]) });
     const store = await load();
     expect(store.readCompare().map((i) => i.id)).toEqual(["2"]);
+  });
+
+  it("담은 지 7일이 지난 제품은 빼고 읽고, 다음에 저장할 때 저장소에서도 빠진다", async () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const storage = stubStorage({
+      nuti_compare_v2: JSON.stringify([
+        { ...item("old"), addedAt: Date.now() - 7 * DAY },
+        { ...item("new"), addedAt: Date.now() - 6 * DAY },
+      ]),
+    });
+    const store = await load();
+    expect(store.readCompare().map((i) => i.id)).toEqual(["new"]);
+    store.addToCompare(item("3"));
+    expect(
+      JSON.parse(storage.get("nuti_compare_v2") ?? "[]").map(
+        (i: { id: string }) => i.id,
+      ),
+    ).toEqual(["new", "3"]);
+  });
+
+  it("7일이 지난 제품만 남아도 비우면 저장소에서 지운다(로그아웃 · 탈퇴)", async () => {
+    const storage = stubStorage({
+      nuti_compare_v2: JSON.stringify([
+        { ...item("old"), addedAt: Date.now() - 8 * 24 * 60 * 60 * 1000 },
+      ]),
+    });
+    const store = await load();
+    expect(store.readCompare()).toEqual([]);
+    store.clearCompare();
+    expect(storage.has("nuti_compare_v2")).toBe(false);
   });
 
   it("이미 담은 제품은 다시 담지 않는다", async () => {
