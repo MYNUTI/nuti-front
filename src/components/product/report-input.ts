@@ -48,17 +48,6 @@ export function toReportInput({
   };
 }
 
-/**
- * 「그 밖의 문제」는 서버가 자세한 내용을 필수로 받는다(빈 내용은 400). 디자인 · 명세는 선택이라 백엔드에 바꿔
- * 달라고 할 때까지 화면에서 먼저 막는다(API 플랜 「남은 질문」)
- */
-export function needsDetail(
-  picked: ReadonlySet<ReportReasonKey>,
-  detail: string,
-) {
-  return picked.has("etc") && detail.trim() === "";
-}
-
 export const REPORT_DETAIL_MAX_LENGTH = 1000;
 
 const NETWORK_FAILED =

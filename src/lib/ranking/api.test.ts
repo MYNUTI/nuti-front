@@ -129,7 +129,7 @@ describe("랭킹 API", () => {
     );
   });
 
-  it("쉼표가 든 브랜드 하나는 같은 이름을 두 번 보내 서버가 쉼표에서 나누지 않게 한다", async () => {
+  it("쉼표가 든 브랜드도 한 번만 보낸다(서버가 나누지 않는다)", async () => {
     const { http, requests } = client(success(rankingDto));
     await fetchRanking(http, {
       category: "0703",
@@ -137,18 +137,9 @@ describe("랭킹 API", () => {
       size: 12,
       filters: { brands: ["A,B"] },
     });
-    await fetchRanking(http, {
-      category: "0703",
-      page: 0,
-      size: 12,
-      filters: { brands: ["A,B", "C"] },
-    });
-    expect(requests[0].params.brands).toEqual(["A,B", "A,B"]);
     expect(http.getUri(requests[0])).toBe(
-      "/rankings?category=0703&page=0&size=12&brands=A,B&brands=A,B",
+      "/rankings?category=0703&page=0&size=12&brands=A,B",
     );
-    // 값이 둘 이상이면 서버가 나누지 않으므로 그대로 보낸다
-    expect(requests[1].params.brands).toEqual(["A,B", "C"]);
   });
 
   it("대분류 전체는 major를 보낸다", async () => {

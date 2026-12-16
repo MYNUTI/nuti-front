@@ -18,12 +18,6 @@ import type {
 
 export { API_GOAL, GRADE_BAND, SCREEN_GOAL, toScore };
 
-/**
- * 몸 정보를 쓰지 않으면 서버는 하루 2,000kcal로 감량 점수를 매긴다. 응답에 「내 몸에 맞춤」 여부가 따로 없어
- * 이 값과 다를 때만 맞춘 것으로 본다. 몸 정보로 계산한 값이 마침 2,000이면 표시되지 않는다(API 플랜 「남은 질문」)
- */
-const DEFAULT_KCAL_BAND = 2000;
-
 /** 디자인이 처음부터 보이는 줄. 나머지는 서버 순서대로 「영양성분 자세히 보기」에 넣는다 */
 const MAIN_NUTRIENTS: readonly NutrientCode[] = [
   "CALORIES",
@@ -163,8 +157,7 @@ export function toScreenProduct(
       : null,
     ...mine,
     goal,
-    bodyFitKcal:
-      product.kcalBand === DEFAULT_KCAL_BAND ? null : product.kcalBand,
+    bodyFitKcal: product.bodyApplied ? product.kcalBand : null,
     patientFood: product.patientFoodNote !== null,
     preview: { [other]: toGoalView(product.goals[API_GOAL[other]]) },
     nutrition: {

@@ -5,7 +5,7 @@ import type { Goal } from "@/lib/goal/types";
 import {
   toAlternativesPage,
   toBarcodeScan,
-  toCompareItems,
+  toCompareResult,
   toProductResult,
 } from "@/lib/product/mapper";
 import type {
@@ -88,5 +88,5 @@ export function fetchCompare(
       signal,
     })
     .then(unwrap)
-    .then(toCompareItems);
+    .then(toCompareResult);
 }

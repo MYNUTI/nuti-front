@@ -96,8 +96,13 @@ export function CompareTable({
     ),
     placeholderData: keepPreviousData,
   });
+  // 없어진 제품은 서버가 빼고 알려 준다. 비교함에서 그 제품만 지운다(남은 조합으로 다시 받는다)
+  const missingIds = query.data?.missingIds;
+  useEffect(() => {
+    missingIds?.forEach(removeFromCompare);
+  }, [missingIds]);
   const products = toCompareColumns(
-    query.data ?? [],
+    query.data?.items ?? [],
     compare.map((item) => item.id),
     goal,
   );
@@ -243,7 +248,7 @@ export function CompareTable({
         <main className="flex min-h-0 flex-1 flex-col">
           <EmptyState
             title="비교할 제품을 불러오지 못했어요"
-            // 서버가 거절했으면(담아 둔 제품 중 없어진 것이 있어 404) 다시 해도 같아 연결 문장을 빼고, 비교함 비우기로 빠져나가게 한다
+            // 서버가 거절했으면(4xx) 다시 해도 같아 연결 문장을 빼고, 비교함 비우기로 빠져나가게 한다. 없어진 제품은 거절하지 않고 `missingIds`로 알려 준다
             description={
               isRejectedByServer(query.error)
                 ? undefined

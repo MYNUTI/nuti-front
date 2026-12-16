@@ -243,15 +243,16 @@ describe("toScreenProduct", () => {
     ).toMatchObject({ coupangSoldOut: true, coupangPrice: null });
   });
 
-  it("하루 칼로리가 기본값(2,000)이 아닐 때만 내 몸에 맞춘 것으로 본다", () => {
-    const of = (kcalBand: number) =>
+  it("서버가 몸 정보로 구간을 정했다고 할 때만 내 몸에 맞춘 것으로 본다(2,000이어도)", () => {
+    const of = (kcalBand: number, bodyApplied: boolean) =>
       toScreenProduct(
-        toProductResult(productResultDto({ kcalBand })),
+        toProductResult(productResultDto({ kcalBand, bodyApplied })),
         "diet",
         [],
       )!.bodyFitKcal;
-    expect(of(2000)).toBeNull();
-    expect(of(1600)).toBe(1600);
+    expect(of(2000, false)).toBeNull();
+    expect(of(2000, true)).toBe(2000);
+    expect(of(1600, true)).toBe(1600);
   });
 
   it("분류 · 사진 · 환자용 · 저장 여부를 옮긴다", () => {

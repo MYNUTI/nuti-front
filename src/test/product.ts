@@ -42,6 +42,7 @@ export function productResultDto(
     serving: null,
     basis: "100mL",
     kcalBand: 2000,
+    bodyApplied: false,
     gradeVersion: "v1",
     goals: [goalResultDto("WEIGHT_LOSS"), goalResultDto("MUSCLE_GAIN")],
     nutrients: [],
