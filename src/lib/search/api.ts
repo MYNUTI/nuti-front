@@ -12,7 +12,7 @@ import type {
 
 /**
  * `page`는 0부터, `size`는 1~50. 빈 검색어·30자 초과·글자나 숫자가 없는 검색어는 400 `BAD_REQUEST`.
- * `goal`을 빼면 서버가 내 목표가 아니라 WEIGHT_LOSS로 계산해 늘 보낸다. `sort`를 빼면 점수 높은 순이다
+ * `goal`을 빼면 서버가 내 목표가 아니라 WEIGHT_LOSS로 계산해 늘 보낸다. `sort`를 빼면 추천순이다(SRCH_010). 다음 페이지는 `snapshot` · `sortVersion`을 첫 페이지 응답 값으로 보낸다(`lib/api/list-page.ts`)
  */
 export function fetchSearch(
   http: AxiosInstance,
@@ -22,6 +22,8 @@ export function fetchSearch(
     sort?: SearchSort;
     page: number;
     size: number;
+    snapshot?: number;
+    sortVersion?: number;
   },
   signal?: AbortSignal,
 ) {

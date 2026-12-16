@@ -135,14 +135,22 @@ describe("순위 무한 목록 쿼리", () => {
       total: 30,
       page: pageNumber,
       hasNext,
+      sortVersion: 2,
+      snapshotId: pageNumber === 0 ? 42 : 99,
       items: [],
     });
     const first = page(0, true);
     const last = page(2, false);
-    expect(options.getNextPageParam(first, [first], 0, [0])).toBe(1);
-    expect(options.getNextPageParam(last, [first, last], 2, [0, 2])).toBe(
-      undefined,
-    );
+    // 다음 페이지는 첫 페이지의 판 값을 이어 보낸다(추천순 · 인기순이 내려 보는 사이 바뀌지 않게)
+    expect(
+      options.getNextPageParam(first, [first], { page: 0 }, [{ page: 0 }]),
+    ).toEqual({ page: 1, snapshot: 42, sortVersion: 2 });
+    expect(
+      options.getNextPageParam(last, [first, last], { page: 2 }, [
+        { page: 0 },
+        { page: 2 },
+      ]),
+    ).toBe(undefined);
   });
 
   it("정렬·목표가 다르면 다른 키라 첫 쪽부터 다시 받고, 정렬 값은 요청에 실린다", async () => {

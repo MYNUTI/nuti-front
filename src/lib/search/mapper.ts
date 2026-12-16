@@ -14,6 +14,8 @@ export function toSearchResult(dto: SearchDto): SearchResult {
     sortLabel: dto.sortLabel,
     total: dto.total,
     hasNext: dto.hasNext,
+    sortVersion: dto.sortVersion,
+    snapshotId: dto.snapshotId ?? null,
     pinned: dto.pinned ? toProductCard(dto.pinned) : null,
     category: dto.category ?? null,
     items: dto.items.map(toProductCard),

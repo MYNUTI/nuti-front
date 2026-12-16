@@ -18,8 +18,7 @@ export type {
   Seller,
 } from "@/lib/ranking/types";
 
-/** `POPULAR`는 서버에 있지만 인기 자료가 생길 때까지 정렬 시트에서 숨긴다 */
-export type RankingSort = Exclude<ApiRankingSort, "POPULAR">;
+export type RankingSort = ApiRankingSort;
 
 /** 필터. 탭끼리는 AND, 탭 안 값끼리는 OR */
 export type RankingFilters = {

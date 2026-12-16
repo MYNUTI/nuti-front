@@ -23,7 +23,12 @@ import { cn } from "@/lib/utils";
 import { particleWa } from "./hangul";
 import { isSearchable, PAGE_SIZE, readResultParams } from "./result-params";
 import { settleSearchLog, shouldLogSearch } from "./search-log";
-import { API_SORT, SEARCH_SORTS, type SearchSort } from "./sorts";
+import {
+  API_SORT,
+  DEFAULT_SEARCH_SORT,
+  SEARCH_SORTS,
+  type SearchSort,
+} from "./sorts";
 
 /*
  * 2-4 검색 결과(【최종】 ⑥ 9306:17425 · 사진이 없는 제품이 섞일 때 17730 · 내려 볼 때 19410).
@@ -137,7 +142,7 @@ export function SearchResults({
   // 정렬 · 불러온 개수를 주소에 남긴다. 기록은 쌓지 않고 서버도 다시 부르지 않는다
   useEffect(() => {
     const params = new URLSearchParams({ q: query });
-    if (sort !== "score") params.set("sort", sort);
+    if (sort !== DEFAULT_SEARCH_SORT) params.set("sort", sort);
     if (loaded > PAGE_SIZE) params.set("n", String(loaded));
     window.history.replaceState(null, "", `/search?${params}`);
   }, [query, sort, loaded]);

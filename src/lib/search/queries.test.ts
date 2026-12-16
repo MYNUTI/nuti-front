@@ -16,6 +16,8 @@ const page = (over: Partial<SearchResult> = {}): SearchResult => ({
   sortLabel: "점수 높은 순",
   total: 0,
   hasNext: false,
+  sortVersion: 1,
+  snapshotId: null,
   pinned: null,
   category: null,
   items: [],
@@ -35,7 +37,7 @@ describe("searchQueries.result", () => {
 
   it("앞뒤 공백만 다른 검색어는 같은 키를 쓰고, 목표·정렬마다 키가 다르다", () => {
     expect(searchQueries.result(" 두유 ", "WEIGHT_LOSS").queryKey).toEqual(
-      searchKeys.result("두유", "WEIGHT_LOSS", "SCORE"),
+      searchKeys.result("두유", "WEIGHT_LOSS", "RECOMMENDED"),
     );
     expect(searchKeys.result("두유", "WEIGHT_LOSS")).not.toEqual(
       searchKeys.result("두유", "MUSCLE_GAIN"),
@@ -45,15 +47,21 @@ describe("searchQueries.result", () => {
     );
   });
 
-  it("0쪽부터 hasNext가 있을 때만 다음 페이지를 부른다", () => {
+  it("0쪽부터 hasNext가 있을 때만 다음 페이지를 부르고, 첫 페이지의 판 값을 이어 보낸다", () => {
     const { getNextPageParam, initialPageParam } = searchQueries.result(
       "두유",
       "WEIGHT_LOSS",
     );
-    expect(initialPageParam).toBe(0);
-    expect(getNextPageParam(page({ hasNext: true }), [], 0, [0])).toBe(1);
+    expect(initialPageParam).toEqual({ page: 0 });
+    const first = page({ hasNext: true, snapshotId: 7, sortVersion: 2 });
     expect(
-      getNextPageParam(page({ hasNext: false }), [], 1, [0, 1]),
+      getNextPageParam(first, [first], { page: 0 }, [{ page: 0 }]),
+    ).toEqual({ page: 1, snapshot: 7, sortVersion: 2 });
+    expect(
+      getNextPageParam(page({ hasNext: false }), [first], { page: 1 }, [
+        { page: 0 },
+        { page: 1 },
+      ]),
     ).toBeUndefined();
   });
 });

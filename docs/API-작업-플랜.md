@@ -385,6 +385,7 @@ UI 브랜치가 같은 파일을 고치고 있으면 그 단계는 뒤로 미룬
 - 오류 제보에서 「기타」(`OTHER`)를 고르면 내용이 필수다(빈 내용은 400). 고른 항목 중 이미 확인 중인 것은 `duplicateTypes`로 오고 새로 만들지 않는다
 - 로그인 상태는 `useIsLoggedIn`(refresh 토큰 쿠키)으로 바로 판단한다. 서버 기준이 필요하면 `bootstrap.isLoggedIn`을 쓴다
 - 제품 페이지(`/product/...`)로 가는 링크는 `ProductLink`(미리 불러오기를 늘 끈다)를 쓴다. 미리 불러오기에서도 3-2의 `generateMetadata`가 상세 API를 불러 조회수 · 최근 본 기록이 남는다(12-19). 공용 `ProductCard` · `ProductRow` · `PreviewLink`는 이미 이 부품을 쓴다
+- 검색 · 랭킹처럼 추천순 · 인기순을 쓰는 페이지 목록은 다음 페이지에 첫 페이지 응답의 `snapshotId` · `sortVersion`을 `snapshot` · `sortVersion`으로 이어 보낸다(`lib/api/list-page.ts`의 `nextListPage`, 2026-12-16). 첫 페이지 · 정렬 · 필터 · 종류 · 목표 · 로그인이 바뀌면 보내지 않는다(키가 바뀌어 첫 페이지부터). `search_use` · `search_result_tap` 이벤트에도 `sortVersion`을 싣는다(LOG_002 — 앱 이벤트를 연결할 때)
 - 서버에서 쿠키 · 주소 값을 읽는(동적) 새 화면은 `loading.tsx`를 둔다(`PageLoading`, 12-25). 없으면 누른 뒤 서버 응답까지 이전 화면에 머문다. 하위 화면이 있으면 하위 화면에도 각자 둔다(상위 뼈대가 하위 화면 이동에도 보인다)
 - 뼈대를 둔 화면의 `generateMetadata`는 미리 불러오기에서도 실행된다. 데이터를 남기지 않는 API만 부르고, 데이터가 남는 API(상세 조회 등)를 부르면 그 화면으로 가는 링크의 미리 불러오기를 끈다(3-2 `ProductLink`, 3-6 `/contribute/product/[id]` 주의). `ProductLink`는 3-2 상세로 가는 링크 전용이다(누르면 3-2 뼈대를 덮는다). `generateMetadata`가 없는 화면(3-4 · 3-7 등)은 일반 `Link`로 둔다
 - 실패를 화면 안에 직접 보이는 곳(폼 · 시트)을 연결할 때는 그 변경 요청에 `meta: { notifyError: false }`를 붙여 공통 알림 띠(12-17)와 두 번 뜨지 않게 한다. 로그인 · 가입(5-6 「가입을 마치지 못했어요…」) · 동의 변경을 연결할 때 챙긴다

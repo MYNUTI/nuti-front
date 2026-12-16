@@ -60,7 +60,8 @@ export function fetchRankingCategories(
 
 /**
  * 칩 하나의 순위. `page`는 0부터, `size`는 1~50(벗어나면 400 `INVALID_QUERY_PARAM`).
- * `goal`을 빼면 서버가 감량으로, `sort`를 빼면 점수 높은 순으로 계산한다.
+ * `goal`을 빼면 서버가 감량으로, `sort`를 빼면 점수 높은 순으로 계산한다. 다음 페이지는 `snapshot` · `sortVersion`을
+ * 첫 페이지 응답 값으로 보낸다(`lib/api/list-page.ts`).
  * 열리지 않은 칩은 404 `RANKING_NOT_OPEN`, 없는 칩은 404 `RESOURCE_NOT_FOUND`.
  */
 export function fetchRanking(
@@ -71,6 +72,8 @@ export function fetchRanking(
     sort?: RankingSort;
     page: number;
     size: number;
+    snapshot?: number;
+    sortVersion?: number;
     filters?: RankingFilters;
   },
   signal?: AbortSignal,
@@ -123,30 +126,39 @@ export function fetchRankingOverview(
     .then(toRankingOverview);
 }
 
-/** 필터 시트. `category`는 칩 코드나 대분류 코드 */
+/**
+ * 필터 시트. `category`는 칩 코드나 대분류 코드. null이면(랭킹 첫 화면) 순위에 보이는 제품 전체에서 센다
+ * (백엔드 PR #100 · SRCH_008 11-20)
+ */
 export function fetchRankingFilters(
   http: AxiosInstance,
-  params: { category: string; filters?: RankingFilters },
+  params: { category: string | null; filters?: RankingFilters },
   signal?: AbortSignal,
 ) {
   return http
     .get<ApiSuccess<FilterSheetDto>>("/rankings/filters", {
-      params: { category: params.category, ...filterParams(params.filters) },
+      params: {
+        category: params.category ?? undefined,
+        ...filterParams(params.filters),
+      },
       paramsSerializer,
       signal,
     })
     .then(unwrap);
 }
 
-/** 브랜드 더 보기(가나다순). `q`는 이름에 포함된 글자 */
+/** 브랜드 더 보기(가나다순). `q`는 이름에 포함된 글자. `category`가 null이면 전체 제품의 브랜드 */
 export function fetchRankingBrands(
   http: AxiosInstance,
-  params: { category: string; q?: string },
+  params: { category: string | null; q?: string },
   signal?: AbortSignal,
 ) {
   return http
     .get<ApiSuccess<BrandListDto>>("/rankings/brands", {
-      params: { category: params.category, q: params.q?.trim() || undefined },
+      params: {
+        category: params.category ?? undefined,
+        q: params.q?.trim() || undefined,
+      },
       signal,
     })
     .then(unwrap);

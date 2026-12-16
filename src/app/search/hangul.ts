@@ -61,6 +61,13 @@ function finalConsonant(word: string): number | null {
   return (code - SYLLABLE_START) % 28;
 }
 
+/** 말 뒤에 붙일 주격 조사 「이/가」. 받침이 있으면 「이」, 없으면 「가」, 한글로 끝나지 않으면 「이(가)」 */
+export function particleIga(word: string): string {
+  const jong = finalConsonant(word);
+  if (jong === null) return "이(가)";
+  return jong === 0 ? "가" : "이";
+}
+
 /**
  * 말 뒤에 붙일 「로/으로」. 받침이 없거나 ㄹ 받침이면 「로」, 다른 받침이면 「으로」.
  * 한글 음절로 끝나지 않으면(영문 · 숫자) 읽는 법을 몰라 「(으)로」

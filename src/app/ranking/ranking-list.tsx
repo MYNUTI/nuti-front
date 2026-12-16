@@ -4,6 +4,8 @@ import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import Link from "next/link";
+
 import { GoalLink } from "@/app/my/goal/goal-link";
 import { Button } from "@/components/common/button";
 import { EmptyState, ErrorState } from "@/components/common/empty-state";
@@ -20,8 +22,8 @@ import { cn } from "@/lib/utils";
 
 import type { RankingGoal, RankingMajor, RankingSort } from "./model";
 import {
-  formatCoverage,
   hasFilters,
+  noResultTitle,
   parseRankingShown,
   parseRankingSort,
   RANKING_PAGE_SIZE as PAGE_SIZE,
@@ -76,7 +78,7 @@ export function RankingList({
   const closeCategory = () => setCategoryOpen(false);
   // 상세에서 뒤로 왔는데 캐시가 없으면 주소의 개수(?n=)만큼 다시 불러온다
   const [restoreTo, setRestoreTo] = useState(restored.shown);
-  const filter = useRankingFilters(() => setRestoreTo(PAGE_SIZE));
+  const filter = useRankingFilters(() => setRestoreTo(PAGE_SIZE), code);
   const { filters } = filter;
   const [tooFew, setTooFew] = useState(0);
   const compare = useCompare();
@@ -108,6 +110,9 @@ export function RankingList({
   const canFetchMore =
     hasNextPage && !isFetchingNextPage && !isFetchNextPageError;
   const filtered = hasFilters(filters);
+  const chipName =
+    major.chips.find((chip) => chip.code === code)?.name ?? "제품";
+  const noResult = filtered && !!page && page.items.length === 0;
 
   useEffect(() => writeLastChip(code), [code]);
 
@@ -182,26 +187,27 @@ export function RankingList({
           sellerChipRef={filter.sellerChip}
         />
         <div className="flex h-11 items-center justify-between pr-2 pl-4">
-          <div className="flex h-[38px] min-w-0 flex-col gap-0.5 text-[12px]">
-            <GoalLink
-              fallback={goal === "MUSCLE_GAIN" ? "muscle" : "diet"}
-              className="self-start leading-5 font-medium whitespace-nowrap text-brand-link"
-            />
-            <p className="truncate leading-4 text-text-sub">
-              {page ? formatCoverage(page.coverage) : ""}
-            </p>
-          </div>
-          {/* v3/SortButton: 글자 14 · 꺾쇠 16 · 누르는 높이 44 */}
-          <button
-            type="button"
-            aria-haspopup="dialog"
-            onClick={() => setSortOpen(true)}
-            className="flex h-11 shrink-0 items-center gap-0.5 pl-2 text-body2-medium text-text-strong"
-          >
-            <span className="sr-only">정렬: </span>
-            {sortLabel}
-            <IconChevronDown aria-hidden className="size-4 text-icon-default" />
-          </button>
+          {/* 개수 · 날짜 줄은 두지 않는다(SRCH_007 12-11 · 【최종】은 「목표」 글자만) */}
+          <GoalLink
+            fallback={goal === "MUSCLE_GAIN" ? "muscle" : "diet"}
+            className="min-w-0 text-[12px] leading-5 font-medium whitespace-nowrap text-brand-link"
+          />
+          {/* v3/SortButton: 글자 14 · 꺾쇠 16 · 누르는 높이 44. 필터 0건이면 정렬할 제품이 없어 숨긴다(머리 줄 높이는 그대로 · SRCH_007) */}
+          {!noResult && (
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => setSortOpen(true)}
+              className="flex h-11 shrink-0 items-center gap-0.5 pl-2 text-body2-medium text-text-strong"
+            >
+              <span className="sr-only">정렬: </span>
+              {sortLabel}
+              <IconChevronDown
+                aria-hidden
+                className="size-4 text-icon-default"
+              />
+            </button>
+          )}
         </div>
 
         <div className="flex-1 bg-white px-5 pt-1 pb-5">
@@ -224,13 +230,18 @@ export function RankingList({
           ) : items.length === 0 ? (
             filtered ? (
               <EmptyState
-                // 【최종】 메모의 「2-2 점수 순위(필터 0건)」는 그림이 없다. 임시 문장 · 버튼(남은 질문 33)
-                title="고른 조건에 맞는 제품이 없어요"
-                description="조건을 바꾸거나 필터를 초기화해 보세요."
+                // 0건 화면(SRCH_007 · K14). 그림이 없어 버튼 모양은 4-1 기록이 없을 때와 같게 둔다
+                title={noResultTitle(filters, chipName)}
+                description="필터를 풀거나 이름으로 찾아보세요."
                 actions={
-                  <Button kind="secondary" size="M" onClick={filter.reset}>
-                    필터 초기화
-                  </Button>
+                  <>
+                    <Button size="M" onClick={filter.reset}>
+                      필터 초기화
+                    </Button>
+                    <Button kind="tertiary" size="M" asChild>
+                      <Link href="/search">이름으로 찾기</Link>
+                    </Button>
+                  </>
                 }
               />
             ) : (
@@ -325,6 +336,13 @@ export function RankingList({
           }
           applied={filters}
           onApply={filter.apply}
+        />
+      )}
+      {filter.brandReleased && (
+        // 다른 종류에서 건 브랜드가 이 종류에 없어 풀었을 때(SRCH_007 12-11)
+        <Toast
+          message="이 종류에 없는 브랜드라 풀었어요"
+          className={aboveBar}
         />
       )}
       {tooFew > 0 && (

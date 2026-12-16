@@ -64,8 +64,8 @@ export const rankingKeys = {
   leadersAll: () => [...rankingKeys.all, "leaders"] as const,
   leaders: (key: RankingLeadersKey) =>
     [...rankingKeys.leadersAll(), key.goal, normalize(key.filters)] as const,
-  filters: (category: string, filters?: RankingFilters) =>
+  filters: (category: string | null, filters?: RankingFilters) =>
     [...rankingKeys.all, "filters", category, normalize(filters)] as const,
-  brands: (category: string, q: string) =>
+  brands: (category: string | null, q: string) =>
     [...rankingKeys.all, "brands", category, q] as const,
 };

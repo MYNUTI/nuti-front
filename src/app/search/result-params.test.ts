@@ -13,13 +13,18 @@ const read = (query: string) => {
 };
 
 describe("readResultParams", () => {
-  it("값이 없거나 틀리면 기본(점수 높은 순 · 12개)", () => {
-    expect(read("")).toEqual({ sort: "score", shown: PAGE_SIZE });
-    expect(read("sort=popular&n=abc")).toEqual({
-      sort: "score",
+  it("값이 없거나 틀리면 기본(추천순 · 12개)", () => {
+    expect(read("")).toEqual({ sort: "recommended", shown: PAGE_SIZE });
+    expect(read("sort=SCORE&n=abc")).toEqual({
+      sort: "recommended",
       shown: PAGE_SIZE,
     });
-    expect(read("n=-24")).toEqual({ sort: "score", shown: PAGE_SIZE });
+    expect(read("n=-24")).toEqual({ sort: "recommended", shown: PAGE_SIZE });
+  });
+
+  it("추천순 · 인기순 · 점수 높은 순도 주소로 되살린다", () => {
+    expect(read("sort=popular").sort).toBe("popular");
+    expect(read("sort=score").sort).toBe("score");
   });
 
   it("정렬과 불러온 개수(12의 배수로 올림)를 읽는다", () => {

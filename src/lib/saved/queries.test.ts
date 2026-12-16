@@ -75,6 +75,8 @@ describe("savedMutations", () => {
         sortLabel: "점수 높은 순",
         total: 1,
         hasNext: false,
+        sortVersion: 1,
+        snapshotId: null,
         pinned: null,
         category: null,
         items: [toProductCard(productCardDto({ saved: !saved }))],

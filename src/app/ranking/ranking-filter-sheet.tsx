@@ -39,8 +39,8 @@ const TABS = (Object.keys(FILTER_TAB_LABEL) as FilterTab[]).map((value) => ({
  * 「초기화」는 시트 안의 고른 것을 모두(탭 셋) 지우고(메모에 없어 임시로 정함, 남은 질문 34), 조건 칩 ✕는 그 값만 뺀다.
  * 결과가 0개여도 버튼은 누를 수 있다(【최종】 메모).
  * 수는 고른 조건으로 서버가 센다(`GET /rankings/filters`, 고를 때마다 다시 부르고 새 수가 올 때까지 앞 수를 둔다).
- * 첫 화면(종류를 고르지 않았을 때)은 서버가 종류(`category`)를 꼭 받아 수를 셀 수 없다(UI 남은 질문 38). 그래서 판매처 ·
- * 영양성분은 정해진 목록에서 수 없이 고르고, 브랜드 탭은 안내만 두고, 버튼은 「적용하기」다(그림 없음, API 플랜 「남은 질문」).
+ * 첫 화면(종류를 고르지 않았을 때)은 전체 제품을 기준으로 같은 시트를 보인다(브랜드 8칸 · 더 보기 · 숨김 규칙 · 개수,
+ * SRCH_008 11-20). 백엔드가 종류 없이도 센다(PR #100 — UI 남은 질문 38 풀림).
  * 수를 아직 못 받았을 때(불러오는 중 · 실패)도 같은 모양이다.
  */
 export function RankingFilterSheet({
@@ -80,15 +80,14 @@ export function RankingFilterSheet({
   }, [brandMore]);
 
   const sheetQuery = useQuery({
-    ...rankingQueries.filters(category ?? "", draft),
-    enabled: category !== null,
+    ...rankingQueries.filters(category, draft),
     placeholderData: keepPreviousData,
   });
   const sheet = sheetQuery.data ?? null;
   // 2-5e 목록: 그 종류의 전체 브랜드와 수(다른 필터와 상관없다). 브랜드 더 보기를 열 때 부른다
   const brandQuery = useQuery({
-    ...rankingQueries.brands(category ?? ""),
-    enabled: category !== null && brandMore,
+    ...rankingQueries.brands(category),
+    enabled: brandMore,
   });
   const brandList = brandQuery.data?.items ?? null;
 
@@ -259,12 +258,7 @@ export function RankingFilterSheet({
                   value="brand"
                   className="min-h-0 flex-1 overflow-y-auto outline-none"
                 >
-                  {category === null && (
-                    <p className="px-5 pt-4 text-body2 text-text-sub">
-                      종류를 고르면 브랜드로 거를 수 있어요
-                    </p>
-                  )}
-                  {category !== null && !sheet && (
+                  {!sheet && (
                     // 실패 문장 · 다시 시도는 그림이 없다(API 플랜 「남은 질문」)
                     <div className="flex items-center gap-1 px-5 pt-4">
                       <p role="status" className="text-body2 text-text-sub">
@@ -352,19 +346,12 @@ export function RankingFilterSheet({
                       </div>
                     )}
                   </div>
-                  <p className="px-5 py-3 text-body2 text-text-sub">
-                    식약처 표시 기준과 같아요
-                  </p>
                 </Tabs.Content>
               </Tabs.Root>
 
               <BottomCta
                 className="border-t border-line-default"
-                // 2-5 메모: 영양성분 칩을 2개 이상 고르면 버튼 위에 한 줄. 공통 BottomCta는 이 줄을 조건 칩 위에 둔다
-                note={
-                  draft.nutrients.length > 1 &&
-                  "고른 조건 중 하나라도 맞는 제품"
-                }
+                // 여러 개 고를 때의 뜻 · 「식약처 표시 기준과 같아요」 줄은 두지 않는다(SRCH_008 12-11)
                 chips={
                   chips.length > 0 &&
                   chips.map(({ key, label, remove }) => (

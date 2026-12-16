@@ -16,7 +16,7 @@ import type { SearchSuggestion } from "@/lib/search/types";
 import { cn } from "@/lib/utils";
 import { ProductLink } from "@/components/common/product-link";
 
-import type { SearchSort } from "./sorts";
+import { DEFAULT_SEARCH_SORT, type SearchSort } from "./sorts";
 import { particleRo } from "./hangul";
 import { popularUpdatedLabel } from "./popular";
 import { MAX_QUERY_LENGTH, PAGE_SIZE } from "./result-params";
@@ -42,7 +42,7 @@ const SUGGEST_DELAY_MS = 250;
 
 export function SearchScreen({
   initialQuery,
-  initialSort = "score",
+  initialSort = DEFAULT_SEARCH_SORT,
   initialShown = PAGE_SIZE,
   failed = false,
   goal,

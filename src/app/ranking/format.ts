@@ -5,11 +5,12 @@ import { RANKING_PAGE_SIZE } from "@/lib/ranking/page-size";
 
 import { toChosung } from "../search/hangul";
 
+import { particleIga } from "@/app/search/hangul";
+
 import {
   NO_FILTERS,
   NUTRIENT_CHIPS,
   type NutrientFilter,
-  type RankingCoverage,
   type RankingFilters,
   type RankingGoal,
   type RankingSort,
@@ -22,8 +23,13 @@ export const RANKING_GOAL_LABEL: Record<RankingGoal, string> = {
   MUSCLE_GAIN: "근육 증가",
 };
 
-/** 정렬 시트의 줄(【최종】 2-2 정렬 고르기). 「인기순」은 인기 자료가 생길 때까지 숨긴다 */
+/**
+ * 정렬 시트의 줄(【최종】 2-2 정렬 고르기 · SRCH_007 12-06). 2-4 검색과 같은 6줄 · 같은 순서이고 2-2 기본은 점수 높은 순.
+ * 추천순 · 인기순 규칙은 서버(SRCH_010)가 정한다
+ */
 export const RANKING_SORT_OPTIONS: { value: RankingSort; label: string }[] = [
+  { value: "RECOMMENDED", label: "추천순" },
+  { value: "POPULAR", label: "인기순" },
   { value: "SCORE", label: "점수 높은 순" },
   { value: "CALORIES_LOW", label: "칼로리 낮은 순" },
   { value: "PROTEIN_HIGH", label: "단백질 많은 순" },
@@ -169,6 +175,19 @@ export function filterSummary(filters: RankingFilters): string | null {
   return values.length > 0 ? `${values.join(" · ")} 제품만` : null;
 }
 
+/**
+ * 필터 결과 0건 화면 제목(SRCH_007 · K14): 「CU, 칼만스 필터에 맞는 단백질 음료가 없어요」. 고른 값은 판매처 · 브랜드 ·
+ * 영양성분 순으로 쉼표로 잇고, 제목에 (0개)는 쓰지 않는다. kind는 지금 종류 이름(중분류 · 대분류, 고르지 않았으면 「제품」)
+ */
+export function noResultTitle(filters: RankingFilters, kind: string): string {
+  const values = [
+    ...filters.sellers.map(sellerLabel),
+    ...filters.brands,
+    ...filters.nutrients.map(nutrientLabel),
+  ];
+  return `${values.join(", ")} 필터에 맞는 ${kind}${particleIga(kind)} 없어요`;
+}
+
 /** 주소의 `?brand=`(여러 번 올 수 있다)를 브랜드 이름으로 읽는다. 빈 값 · 겹친 값은 버린다 */
 export function parseRankingBrands(value: unknown): string[] {
   const values = Array.isArray(value) ? value : [value];
@@ -263,25 +282,27 @@ export function rankingHref(
 }
 
 /**
- * 「10월 18일」. 서버 날짜는 타임존 없는 ISO 문자열이라 글자에서 월 · 일만 읽는다
- * (`new Date()`로 읽으면 보는 기기의 시간대에 따라 하루 밀릴 수 있다). 읽지 못하면 null
+ * 종류를 옮겼을 때 새 종류에 없는 칩을 푼다(SRCH_007 · SRCH_008 12-11). 판매처는 그대로 둔다.
+ * 영양성분은 새 종류에서 숨김(85% 넘음 · 10개 미만)이면 알림 없이 풀고, 브랜드는 새 종류에 없으면 풀며
+ * 「이 종류에 없는 브랜드라 풀었어요」를 띄우게 `brandReleased`를 돌려준다. 바뀐 것이 없으면 null
  */
-export function formatUpdatedDate(iso: string | null): string | null {
-  const match = iso ? /^\d{4}-(\d{2})-(\d{2})/.exec(iso) : null;
-  if (!match) return null;
-  return `${Number(match[1])}월 ${Number(match[2])}일`;
-}
-
-/**
- * 「52개 중 48개 점수 있음, 10월 18일 업데이트」. 모두 점수가 있으면 「52개, 10월 18일 업데이트」(SRCH_007).
- * 날짜가 없으면 개수만
- */
-export function formatCoverage(coverage: RankingCoverage): string {
-  const total = coverage.total.toLocaleString("ko-KR");
-  const counts =
-    coverage.analyzed >= coverage.total
-      ? `${total}개`
-      : `${total}개 중 ${coverage.analyzed.toLocaleString("ko-KR")}개 점수 있음`;
-  const date = formatUpdatedDate(coverage.updatedAt);
-  return date ? `${counts}, ${date} 업데이트` : counts;
+export function pruneFilters(
+  filters: RankingFilters,
+  category: {
+    /** 새 종류에서 숨기는 영양성분 칩. 모르면(못 받음) null — 그 탭은 그대로 둔다 */
+    hiddenNutrients: readonly NutrientFilter[] | null;
+    /** 새 종류의 브랜드 이름 전부. 모르면 null */
+    brandNames: readonly string[] | null;
+  },
+): { next: RankingFilters; brandReleased: boolean } | null {
+  const nutrients = category.hiddenNutrients
+    ? filters.nutrients.filter((n) => !category.hiddenNutrients!.includes(n))
+    : filters.nutrients;
+  const brands = category.brandNames
+    ? filters.brands.filter((b) => category.brandNames!.includes(b))
+    : filters.brands;
+  const brandReleased = brands.length < filters.brands.length;
+  if (!brandReleased && nutrients.length === filters.nutrients.length)
+    return null;
+  return { next: { ...filters, nutrients, brands }, brandReleased };
 }
