@@ -15,14 +15,29 @@ import type { Goal } from "../model";
 import { ProductError } from "../product-error";
 import { ProductLoading } from "../product-loading";
 import { ProductViewLog } from "../product-view-log";
-import { API_GOAL, SCREEN_GOAL } from "../to-screen";
+import { API_GOAL, SCREEN_GOAL, toScore } from "../to-screen";
 import { ProductResultView } from "./product-result";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/product/[id]">): Promise<Metadata> {
   const { id } = await params;
-  return { title: (await getProductDetail(id))?.name ?? "제품 정보" };
+  const detail = await getProductDetail(id);
+  if (!detail) return { title: "제품 정보" };
+  // 【최종】 메모 · RSLT_007: 메신저 링크 미리보기는 이름 · 사진 · 다이어트 기준 점수(목표 없이 링크로 들어온 사람이 보는 점수)
+  const diet = detail.goals?.WEIGHT_LOSS;
+  const description = diet
+    ? `다이어트 기준 ${toScore(diet.score)}점 · ${diet.label}`
+    : undefined;
+  return {
+    title: detail.name,
+    description,
+    openGraph: {
+      title: detail.name,
+      description,
+      images: detail.imageUrl ? [detail.imageUrl] : undefined,
+    },
+  };
 }
 
 /*

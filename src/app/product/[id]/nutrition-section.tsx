@@ -110,8 +110,8 @@ export function NutritionSection({
           aria-expanded={open}
           aria-controls={moreId}
           className={cn(
-            "flex items-center gap-1 px-5 py-3 text-body2-medium",
-            open ? "text-text-body" : "text-accent-blue-text",
+            // RSLT_005: 「접기」도 「영양성분 자세히 보기」와 같은 파랑
+            "flex items-center gap-1 px-5 py-3 text-body2-medium text-accent-blue-text",
           )}
           onClick={() => {
             // 디자인 메모: 접으면 100g당으로 돌아온다

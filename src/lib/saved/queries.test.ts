@@ -146,3 +146,17 @@ describe("savedMutations", () => {
     expect(queryClient.getQueryData(productKeys.detail("7"))).toBeUndefined();
   });
 });
+
+describe("savedMutations 실패 알림", () => {
+  it.each(["save", "remove"] as const)(
+    "%s는 화면이 알릴 때만 공통 알림 띠를 끈다",
+    (name) => {
+      const queryClient = new QueryClient();
+      expect(savedMutations[name](queryClient).meta?.notifyError).toBe(true);
+      expect(
+        savedMutations[name](queryClient, { screenNotice: true }).meta
+          ?.notifyError,
+      ).toBe(false);
+    },
+  );
+});

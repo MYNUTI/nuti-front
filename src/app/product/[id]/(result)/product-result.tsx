@@ -161,7 +161,8 @@ export function ProductResultView({
           actionHref={`/product/${product.id}/better`}
         />
         <div className="flex gap-2.5 overflow-x-auto px-5 pt-1 pb-6">
-          {product.better.map((p) => (
+          {/* 【최종】 메모 · COMP_001: 사진 카드 3장, 나머지는 「전체」 */}
+          {product.better.slice(0, 3).map((p) => (
             <ProductCard key={p.id} product={p} />
           ))}
         </div>
@@ -173,7 +174,10 @@ export function ProductResultView({
   const coupangUrl = product.coupangUrl;
   // 【최종】 메모: 같은 종류에서 가장 높으면(높음 이상 · 더 맞는 제품 없음) ✓ 줄, 중간 이하인데 못 찾았으면 「아직 찾지 못했어요」.
   // 구간만 높고 더 높은 제품이 있으면 이 줄을 뺀다
-  const noBetter = !previewView && product.better.length === 0;
+  const noBetter =
+    !previewView &&
+    product.better.length === 0 &&
+    (lowScore || product.topOfCategory);
   // 쿠팡 상품을 못 찾은 경우만. 단종(생산 중단 상태 + 쿠팡 링크 없음)은 이 안내를 띄우지 않는다
   const noCoupang = coupangUrl === null && !stopped;
 
@@ -261,7 +265,9 @@ export function ProductResultView({
                     href={productHref()}
                     className="flex h-9 items-center rounded-full border border-line-strong bg-bg-page px-3.5 text-body2-medium text-text-strong"
                   >
-                    내 목표({GOAL_LABEL[goal]})로는 {mine.score}점
+                    {noGoal
+                      ? `${GOAL_LABEL[goal]} 기준으로는 ${mine.score}점`
+                      : `내 목표(${GOAL_LABEL[goal]})로는 ${mine.score}점`}
                   </PreviewLink>
                 </div>
               ) : (
@@ -303,8 +309,9 @@ export function ProductResultView({
               )}
             </FocusTarget>
           </section>
-          {noGoal && !previewView && (
-            // 디자인 메모(공유 링크, 목표 없음): 줄 → 1-5, 고르면 가이드 없이 같은 제품 결과로 돌아온다
+          {noGoal && (
+            // 디자인 메모(공유 링크, 목표 없음): 줄 → 1-5, 고르면 가이드 없이 같은 제품 결과로 돌아온다.
+            // 「근육 증가로 보기」를 눌러도 이 줄은 그대로 둔다
             <Link
               href={`/intro/goal?next=/product/${product.id}`}
               className="flex items-center gap-2 bg-brand-primary-weak px-5 py-3 text-body2"

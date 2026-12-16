@@ -59,10 +59,20 @@ function setDetailSaved(
   );
 }
 
+/**
+ * `screenNotice`: 실패 문장을 화면이 직접 띄운다(3-2 · 4-4의 「저장하지 못했어요. 다시 눌러 주세요.」, 기능명세
+ * 「저장(♡), 즐겨찾기」). 그때는 공통 알림 띠를 끈다. 아니면(4-1 등) 공통 알림 띠가 알린다
+ */
+type SavedMutationOptions = { screenNotice?: boolean };
+
 export const savedMutations = {
-  save: (queryClient: QueryClient) =>
+  save: (
+    queryClient: QueryClient,
+    { screenNotice }: SavedMutationOptions = {},
+  ) =>
     mutationOptions({
       mutationFn: (productId: string) => postSavedProduct(api, productId),
+      meta: { notifyError: !screenNotice },
       onSuccess: (_result, productId) => {
         setDetailSaved(queryClient, productId, true);
         setSearchItemSaved(queryClient, productId, true);
@@ -73,9 +83,13 @@ export const savedMutations = {
         ]);
       },
     }),
-  remove: (queryClient: QueryClient) =>
+  remove: (
+    queryClient: QueryClient,
+    { screenNotice }: SavedMutationOptions = {},
+  ) =>
     mutationOptions({
       mutationFn: (productId: string) => deleteSavedProduct(api, productId),
+      meta: { notifyError: !screenNotice },
       onSuccess: (_result, productId) => {
         setDetailSaved(queryClient, productId, false);
         setSearchItemSaved(queryClient, productId, false);
@@ -88,10 +102,10 @@ export const savedMutations = {
     }),
 };
 
-export function useSaveProduct() {
-  return useMutation(savedMutations.save(useQueryClient()));
+export function useSaveProduct(options?: SavedMutationOptions) {
+  return useMutation(savedMutations.save(useQueryClient(), options));
 }
 
-export function useRemoveSavedProduct() {
-  return useMutation(savedMutations.remove(useQueryClient()));
+export function useRemoveSavedProduct(options?: SavedMutationOptions) {
+  return useMutation(savedMutations.remove(useQueryClient(), options));
 }

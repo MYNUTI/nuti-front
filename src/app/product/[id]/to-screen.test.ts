@@ -101,6 +101,29 @@ describe("toScreenProduct", () => {
     });
   });
 
+  it("서버가 TOP이고 더 높은 제품이 0개일 때만 같은 종류에서 가장 높다고 본다", () => {
+    const top = (better: {
+      status: "TOP" | "AVAILABLE" | "NONE";
+      count: number;
+    }) =>
+      toScreenProduct(
+        toProductResult(
+          productResultDto({
+            goals: [
+              goalResultDto("WEIGHT_LOSS", { better }),
+              goalResultDto("MUSCLE_GAIN"),
+            ],
+          }),
+        ),
+        "diet",
+        [],
+      )!.topOfCategory;
+    expect(top({ status: "TOP", count: 0 })).toBe(true);
+    // A · B인데 더 높은 제품이 있으면 「가장 높아요」를 빼야 한다
+    expect(top({ status: "TOP", count: 3 })).toBe(false);
+    expect(top({ status: "NONE", count: 0 })).toBe(false);
+  });
+
   it("점수가 없는 제품은 null", () => {
     const product = toProductResult(
       productResultDto({ state: "NO_SCORE", goals: [] }),
@@ -108,7 +131,7 @@ describe("toScreenProduct", () => {
     expect(toScreenProduct(product, "diet", [])).toBeNull();
   });
 
-  it("칼로리 · 단백질 · 당류를 처음 보이는 줄로, 나머지는 서버 순서대로 펼치는 줄로 나눈다", () => {
+  it("칼로리 · 단백질 · 당류를 처음 보이는 줄로, 포화지방 · 트랜스지방 · 콜레스테롤 · 나트륨 · 식이섬유를 이 순서로 펼치는 줄로 둔다", () => {
     const product = toProductResult(
       productResultDto({
         basis: "100g",
@@ -116,6 +139,8 @@ describe("toScreenProduct", () => {
           row("SODIUM"),
           row("SUGAR"),
           row("FAT"),
+          row("DIETARY_FIBER"),
+          row("SATURATED_FAT"),
           row("CALORIES", { unit: "kcal", perServing: amount(165, 8) }),
           row("PROTEIN"),
         ],
@@ -128,7 +153,12 @@ describe("toScreenProduct", () => {
       "PROTEIN",
       "SUGAR",
     ]);
-    expect(nutrition.more.map((n) => n.key)).toEqual(["SODIUM", "FAT"]);
+    // 탄수화물 · 지방은 보이지 않는다
+    expect(nutrition.more.map((n) => n.key)).toEqual([
+      "SATURATED_FAT",
+      "SODIUM",
+      "DIETARY_FIBER",
+    ]);
     expect(nutrition.main[0]).toEqual({
       key: "CALORIES",
       label: "CALORIES",

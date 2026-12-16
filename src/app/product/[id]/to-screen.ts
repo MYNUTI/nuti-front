@@ -18,11 +18,20 @@ import type {
 
 export { API_GOAL, GRADE_BAND, SCREEN_GOAL, toScore };
 
-/** 디자인이 처음부터 보이는 줄. 나머지는 서버 순서대로 「영양성분 자세히 보기」에 넣는다 */
+/** 디자인이 처음부터 보이는 줄 */
 const MAIN_NUTRIENTS: readonly NutrientCode[] = [
   "CALORIES",
   "PROTEIN",
   "SUGAR",
+];
+
+/** 「영양성분 자세히 보기」로 펼치는 다섯 줄, 이 순서(RSLT_005 「펼치면 8줄」). 탄수화물 · 지방은 보이지 않는다 */
+const MORE_NUTRIENTS: readonly NutrientCode[] = [
+  "SATURATED_FAT",
+  "TRANS_FAT",
+  "CHOLESTEROL",
+  "SODIUM",
+  "DIETARY_FIBER",
 ];
 
 const OTHER_GOAL: Record<Goal, Goal> = { diet: "muscle", muscle: "diet" };
@@ -166,9 +175,15 @@ export function toScreenProduct(
       main: MAIN_NUTRIENTS.flatMap(
         (code) => nutrients.find((n) => n.key === code) ?? [],
       ),
-      more: nutrients.filter((n) => !MAIN_NUTRIENTS.includes(n.key)),
+      more: MORE_NUTRIENTS.flatMap(
+        (code) => nutrients.find((n) => n.key === code) ?? [],
+      ),
     },
     better: toBetterItems(alternatives, goal),
+    // 서버는 A · B면 더 높은 제품이 있어도 TOP이라 수(`count`)로 「가장 높아요」를 가린다
+    topOfCategory:
+      product.goals[API_GOAL[goal]].better.status === "TOP" &&
+      product.goals[API_GOAL[goal]].better.count === 0,
     production:
       product.state === "ANALYZED" || product.state === "NO_SCORE"
         ? null

@@ -70,6 +70,8 @@ export type ProductResult = {
     more: NutrientValue[];
   };
   better: BetterItem[];
+  /** 내 목표 기준으로 같은 종류에서 더 높은 제품이 없다(「✓ … 가장 높아요」) */
+  topOfCategory: boolean;
   /** 생산 중단·단종. label은 받은 상태 글자 그대로(「단종」·「생산 중단 · 재고 판매 중」). 판매 중이면 null */
   production: { label: string } | null;
   /**
