@@ -1,3 +1,4 @@
+import type { ProductCardData } from "@/lib/product/types";
 import { SEARCH_PAGE_SIZE } from "@/lib/search/page-size";
 
 import { DEFAULT_SEARCH_SORT, SEARCH_SORTS, type SearchSort } from "./sorts";
@@ -30,4 +31,13 @@ export function readResultParams(get: (name: string) => string | null): {
         ? Math.min(Math.ceil(n / PAGE_SIZE), MAX_RESTORE_PAGES) * PAGE_SIZE
         : PAGE_SIZE,
   };
+}
+
+/** 맨 위 고정 칸을 포함해 보이는 결과가 모두 점수를 매기지 않는 종류인지 */
+export function onlyScoreExcluded(result: {
+  pinned: ProductCardData | null;
+  items: ProductCardData[];
+}) {
+  const all = result.pinned ? [result.pinned, ...result.items] : result.items;
+  return all.length > 0 && all.every((p) => p.state === "SCORE_EXCLUDED");
 }

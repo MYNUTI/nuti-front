@@ -331,6 +331,7 @@ describe("toBetterItems", () => {
         name: "두유",
         image: "https://img.example/11.jpg",
         imageSize: 400,
+        excluded: false,
         score: 40,
         band: 4,
         tags: [

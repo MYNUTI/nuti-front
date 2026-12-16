@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import { toProductCard } from "@/lib/product/mapper";
+import type { ProductState } from "@/lib/product/types";
+import { productCardDto } from "@/test/product";
+
 import {
   isSearchable,
+  onlyScoreExcluded,
   MAX_RESTORE_PAGES,
   PAGE_SIZE,
   readResultParams,
@@ -44,5 +49,35 @@ describe("isSearchable", () => {
     expect(isSearchable("protein!")).toBe(true);
     expect(isSearchable("!!!")).toBe(false);
     expect(isSearchable("~ ~")).toBe(false);
+  });
+});
+
+describe("onlyScoreExcluded", () => {
+  const card = (state: ProductState) =>
+    toProductCard(productCardDto({ goals: [], state }));
+
+  it("맨 위 고정 칸을 포함해 모두 점수를 매기지 않는 종류일 때만 참", () => {
+    expect(
+      onlyScoreExcluded({
+        pinned: card("SCORE_EXCLUDED"),
+        items: [card("SCORE_EXCLUDED")],
+      }),
+    ).toBe(true);
+    expect(
+      onlyScoreExcluded({
+        pinned: card("ANALYZED"),
+        items: [card("SCORE_EXCLUDED")],
+      }),
+    ).toBe(false);
+  });
+
+  it("섞여 있거나 비어 있으면 거짓", () => {
+    expect(
+      onlyScoreExcluded({
+        pinned: null,
+        items: [card("SCORE_EXCLUDED"), card("NO_SCORE")],
+      }),
+    ).toBe(false);
+    expect(onlyScoreExcluded({ pinned: null, items: [] })).toBe(false);
   });
 });

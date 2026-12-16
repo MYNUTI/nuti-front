@@ -21,7 +21,12 @@ import { searchQueries } from "@/lib/search/queries";
 import { cn } from "@/lib/utils";
 
 import { particleWa } from "./hangul";
-import { isSearchable, PAGE_SIZE, readResultParams } from "./result-params";
+import {
+  isSearchable,
+  onlyScoreExcluded,
+  PAGE_SIZE,
+  readResultParams,
+} from "./result-params";
 import { settleSearchLog, shouldLogSearch } from "./search-log";
 import {
   API_SORT,
@@ -203,6 +208,9 @@ export function SearchResults({
   }
 
   const sortLabel = SEARCH_SORTS.find((s) => s.value === sort)!.label;
+  // 【최종】 메모: 결과가 모두 점수를 매기지 않는 종류면 목표 · 정렬 줄을 숨긴다(줄만 숨기고 고른 정렬은 그대로 —
+  // 기본 정렬로 다시 받는 대가에 비해 드문 경우다). 다음 페이지가 남아 있으면 섞여 있을 수 있어 숨기지 않는다
+  const allExcluded = !hasNextPage && onlyScoreExcluded(result);
 
   return (
     <>
@@ -224,23 +232,25 @@ export function SearchResults({
           </Link>
         )}
       </div>
-      <div className="flex h-11 items-center justify-between px-5">
-        <GoalLink
-          fallback={SCREEN_GOAL[serverGoal]}
-          className="text-[12px] leading-5 font-medium text-brand-link"
-        />
-        {/* v3/SortButton: 글자 14 · 꺾쇠 16 · 누르는 높이 44, 테두리 · 바탕 없음 */}
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          onClick={() => setSortOpen(true)}
-          className="flex h-11 items-center gap-0.5 pl-2 text-body2-medium text-text-strong"
-        >
-          <span className="sr-only">정렬: </span>
-          {sortLabel}
-          <IconChevronDown className="size-4 text-icon-default" />
-        </button>
-      </div>
+      {!allExcluded && (
+        <div className="flex h-11 items-center justify-between px-5">
+          <GoalLink
+            fallback={SCREEN_GOAL[serverGoal]}
+            className="text-[12px] leading-5 font-medium text-brand-link"
+          />
+          {/* v3/SortButton: 글자 14 · 꺾쇠 16 · 누르는 높이 44, 테두리 · 바탕 없음 */}
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => setSortOpen(true)}
+            className="flex h-11 items-center gap-0.5 pl-2 text-body2-medium text-text-strong"
+          >
+            <span className="sr-only">정렬: </span>
+            {sortLabel}
+            <IconChevronDown className="size-4 text-icon-default" />
+          </button>
+        </div>
+      )}
 
       {result.pinned && (
         <ResultGrid items={[result.pinned]} goal={goal} className="pb-2" />

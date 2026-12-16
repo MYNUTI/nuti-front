@@ -18,7 +18,6 @@ import { ProductLink } from "@/components/common/product-link";
 
 import { DEFAULT_SEARCH_SORT, type SearchSort } from "./sorts";
 import { particleRo } from "./hangul";
-import { popularUpdatedLabel } from "./popular";
 import { MAX_QUERY_LENGTH, PAGE_SIZE } from "./result-params";
 import { markSearchLog } from "./search-log";
 import { SearchResults } from "./search-results";
@@ -64,17 +63,17 @@ export function SearchScreen({
   const typing = trimmed.length > 0;
   // 2-4 결과를 보는 동안(편집 중이 아님)에는 보이지 않는 자동완성을 부르지 않는다
   const suggestQuery = useDebounced(editing ? trimmed : "", SUGGEST_DELAY_MS);
-  const suggestions =
-    useQuery({
-      ...searchQueries.suggestions(suggestQuery),
-      // 앞 말에 이어 칠 때만 새 결과가 올 때까지 앞 결과를 둔다. 지우고 다른 말을 치면 관계없는 앞 결과를 보이지 않는다
-      placeholderData: (previous, previousQuery) => {
-        const previousWord = previousQuery?.queryKey[2];
-        return previousWord && suggestQuery.startsWith(previousWord)
-          ? previous
-          : undefined;
-      },
-    }).data ?? [];
+  // 받기 전 · 실패면 undefined — 「시작하는 이름이 없어요」는 정말 0개일 때만
+  const suggestions = useQuery({
+    ...searchQueries.suggestions(suggestQuery),
+    // 앞 말에 이어 칠 때만 새 결과가 올 때까지 앞 결과를 둔다. 지우고 다른 말을 치면 관계없는 앞 결과를 보이지 않는다
+    placeholderData: (previous, previousQuery) => {
+      const previousWord = previousQuery?.queryKey[2];
+      return previousWord && suggestQuery.startsWith(previousWord)
+        ? previous
+        : undefined;
+    },
+  }).data;
   // 지우기 · ✕ · 모두 지우기는 누른 버튼이 사라진다. 포커스(모바일은 키보드)를 검색칸에 남긴다
   const inputRef = useRef<HTMLInputElement>(null);
   const focusInput = () => inputRef.current?.focus();
@@ -99,40 +98,43 @@ export function SearchScreen({
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-bg-page pt-safe pb-safe">
-      <TopBar left={<BackButton fallbackHref="/home" />}>
-        <form
-          role="search"
-          className="min-w-0 flex-1"
-          onSubmit={(event) => {
-            event.preventDefault();
-            search(query);
-          }}
-        >
-          <SearchField
-            ref={inputRef}
-            aria-label="검색어"
-            placeholder="제품, 브랜드, 종류로 검색"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onFocus={() => setEditing(true)}
-            onClear={() => {
-              setQuery("");
-              setEditing(true);
-              focusInput();
+    <div className="flex min-h-dvh flex-col bg-bg-page pb-safe">
+      {/* 【최종】 2-4(내려 볼 때): 결과를 내려도 검색칸은 위에 붙어 있다 */}
+      <div className="sticky top-0 z-20 bg-bg-page pt-safe">
+        <TopBar left={<BackButton fallbackHref="/home" />}>
+          <form
+            role="search"
+            className="min-w-0 flex-1"
+            onSubmit={(event) => {
+              event.preventDefault();
+              search(query);
             }}
-            // 【최종】 메모: 2-3은 검색창에 커서가 들어간 채로 열린다(2-4 결과는 아님)
-            autoFocus={editing}
-            maxLength={MAX_QUERY_LENGTH}
-            className="h-11"
-          />
-        </form>
-      </TopBar>
+          >
+            <SearchField
+              ref={inputRef}
+              aria-label="검색어"
+              placeholder="제품, 브랜드, 종류로 검색"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onFocus={() => setEditing(true)}
+              onClear={() => {
+                setQuery("");
+                setEditing(true);
+                focusInput();
+              }}
+              // 【최종】 메모: 2-3은 검색창에 커서가 들어간 채로 열린다(2-4 결과는 아님)
+              autoFocus={editing}
+              maxLength={MAX_QUERY_LENGTH}
+              className="h-11"
+            />
+          </form>
+        </TopBar>
+      </div>
       <main className="flex flex-1 flex-col">
         <h1 className="sr-only">검색</h1>
         {/* 자동완성이 바뀌면 화면 읽기 프로그램에 알린다. 영역이 먼저 있어야 읽으므로 늘 둔다 */}
         <p role="status" className="sr-only">
-          {editing && trimmed.length > 1
+          {editing && trimmed.length > 1 && suggestions
             ? suggestions.length > 0
               ? `자동완성 ${suggestions.length}개`
               : "자동완성 없음"
@@ -253,7 +255,6 @@ function PopularSection({ onSearch }: { onSearch: (word: string) => void }) {
   const { data } = usePopularKeywords();
   // 서버가 아직 모으기 전이면(빈 목록) 이 구역째 없다. 불러오는 중 · 실패도 그린 화면이 없어 비워 둔다
   if (!data || data.keywords.length === 0) return null;
-  const updatedLabel = popularUpdatedLabel(data.basedAt);
   const words = [...data.keywords]
     .sort((a, b) => a.rank - b.rank)
     .slice(0, 10)
@@ -266,14 +267,10 @@ function PopularSection({ onSearch }: { onSearch: (word: string) => void }) {
       className="flex flex-col gap-3 px-5 pt-6 pb-4"
     >
       {/* 【최종】 메모: 「급상승 검색어」 탭은 출시 때 숨긴다. 인기 검색어를 보일 최소 검색 수는 안 정함(SRCH_009) */}
-      <div className="flex items-center gap-4">
-        <h2 id="popular-title" className="text-section text-text-strong">
-          인기 검색어
-        </h2>
-        <p className="ml-auto text-caption font-normal text-text-hint">
-          {updatedLabel}
-        </p>
-      </div>
+      {/* 기준 시각 줄은 12-11에 뺐다(SRCH_009) */}
+      <h2 id="popular-title" className="text-section text-text-strong">
+        인기 검색어
+      </h2>
       <div className="flex gap-4">
         {columns.map((column, c) => (
           <ol
@@ -323,7 +320,8 @@ function Suggestions({
   onSearch,
 }: {
   query: string;
-  items: SearchSuggestion[];
+  /** 받기 전 · 실패면 undefined */
+  items: SearchSuggestion[] | undefined;
   onSearch: (word: string) => void;
 }) {
   // v2/ListRow 모양(오른쪽 ›). 찾은 말을 최근 검색어에 남기려고 링크 대신 버튼으로 둔다
@@ -341,7 +339,9 @@ function Suggestions({
   );
 
   // API처럼 1자는 자동완성이 없다. 이때는 전체 검색 줄만 둔다(정한 것)
-  if (query.length <= 1) return searchAll(`${query} 검색 결과 전체 보기`);
+  // 자동완성을 받기 전이거나 못 받았을 때도 전체 검색 줄만 둔다(SRCH_002: 입력을 막지 않는다)
+  if (query.length <= 1 || !items)
+    return searchAll(`${query} 검색 결과 전체 보기`);
 
   if (items.length === 0) {
     return (
