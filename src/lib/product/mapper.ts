@@ -3,6 +3,7 @@ import type {
   AlternativesDto,
   CompareDto,
   CompareItem,
+  CompareResult,
   AlternativesPage,
   BarcodeScan,
   GoalGrade,
@@ -33,6 +34,7 @@ export function toProductResult(dto: ProductResultDto): ProductResult {
     serving: dto.serving,
     basis: dto.basis,
     kcalBand: dto.kcalBand,
+    bodyApplied: dto.bodyApplied,
     goals: toGoals<GoalResult>(dto.goals),
     nutrients: dto.nutrients,
     purchase: toPurchaseLink(dto.purchase),
@@ -148,11 +150,14 @@ function toCandidate({
   return { id: String(productId), ...rest };
 }
 
-export function toCompareItems(dto: CompareDto): CompareItem[] {
-  return dto.items.map((item) => ({
-    product: toProductCard(item.product),
-    serving: item.serving,
-    basis: item.basis,
-    nutrients: item.nutrients,
-  }));
+export function toCompareResult(dto: CompareDto): CompareResult {
+  return {
+    items: dto.items.map((item): CompareItem => ({
+      product: toProductCard(item.product),
+      serving: item.serving,
+      basis: item.basis,
+      nutrients: item.nutrients,
+    })),
+    missingIds: (dto.missingIds ?? []).map(String),
+  };
 }

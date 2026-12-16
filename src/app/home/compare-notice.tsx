@@ -105,7 +105,7 @@ function CompareNoticeView({
           className="flex min-w-0 flex-1 items-start gap-2 py-3 pl-4 break-keep"
         >
           <span className="text-body2-medium text-text-strong">
-            {notice.addedLabel} 담은 {notice.count}개가 비교함에 남아 있어요
+            담아 둔 {notice.count}개가 비교함에 남아 있어요
           </span>
           <span className="flex h-5 shrink-0 items-center rounded-md bg-brand-primary-weak px-3 text-body2-medium text-brand-link">
             비교하기

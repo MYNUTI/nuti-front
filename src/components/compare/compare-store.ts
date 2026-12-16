@@ -4,9 +4,13 @@ import { useSyncExternalStore } from "react";
  * 비교함(담은 제품 목록). 3-2·3-4에서 담고 3-5에서 비교한다. 서버에 비교함 API가 없어 브라우저(localStorage)에
  * 계속 저장한다(2026-11-21 결정 — 앱을 다시 열어도 남아 홈 「담아 둔 비교함이 있을 때」로 이어진다).
  * 비교 화면은 id만 쓰고, 이름·사진은 비교함 바를 서버 조회 없이 그리려고 같이 둔다.
- * 담은 시각(addedAt)은 홈 「담아 둔 비교함」(담은 지 24시간 · 「어제 담은 N개」)을 계산하려고 저장소가 넣는다.
+ * 담은 시각(addedAt)은 홈 「담아 둔 비교함」(담은 지 24시간)을 계산하려고 저장소가 넣는다.
+ * 비교함은 기기에 7일 둔다(COMP_005). 담은 지 7일이 지난 제품은 읽을 때 빼고, 다음에 저장할 때 저장소에서도 빠진다.
+ * 같은 원문은 다시 읽지 않아(스냅샷을 같게 두려는 캐시) 화면을 열어 둔 동안 7일이 지나면 다음 변경이나 새로 열 때 빠진다.
  */
 export const COMPARE_MAX = 4;
+/** 비교함에 두는 기간(COMP_005). 제품마다 담은 시각부터 센다(2026-12-14 결정 — 새로 담은 제품까지 같이 사라지지 않게) */
+export const COMPARE_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type CompareItem = { id: string; name: string; image: string | null };
 /** 저장되는 모양. addedAt은 담은 시각(ms) */
@@ -40,7 +44,10 @@ function parse(raw: string | null): readonly StoredCompareItem[] {
   try {
     const value: unknown = JSON.parse(raw);
     if (!Array.isArray(value)) return EMPTY;
-    const items = value.filter(isItem);
+    const now = Date.now();
+    const items = value
+      .filter(isItem)
+      .filter((item) => now - item.addedAt < COMPARE_KEEP_MS);
     // 손으로 고친 값이 와도 화면이 깨지지 않게 같은 제품은 하나만, 최대 개수까지만 쓴다
     const unique = items.filter(
       (item, i) => items.findIndex((other) => other.id === item.id) === i,
@@ -136,7 +143,8 @@ export function restoreToCompare(
 
 /** 비교함을 비운다(3-5 「비교함 비우기」) */
 export function clearCompare() {
-  if (readCompare().length === 0) return;
+  // 7일이 지난 제품만 남으면 읽은 결과는 비어도 원문(제품 이름 · 사진)은 저장소에 남아 있어 지운다(로그아웃 · 탈퇴)
+  if (readCompare().length === 0 && cachedRaw === null) return;
   write([]);
 }
 

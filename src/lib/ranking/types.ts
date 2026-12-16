@@ -15,9 +15,14 @@ import type { ProductCardDto } from "@/lib/product/types";
 /** 요청에서 빼면 서버가 감량(`WEIGHT_LOSS`)으로 계산한다. 화면은 늘 기기 목표를 보낸다 */
 export type RankingGoal = Goal;
 
-/** `POPULAR`는 서버에 있지만 화면(정렬 시트)에서는 인기 자료가 생길 때까지 숨긴다 */
+/** 정렬 6가지(백엔드 `ListSort` · SRCH_007 · SRCH_010 12-06). 2-2 기본은 점수 높은 순, 2-4 기본은 추천순 */
 export type RankingSort =
-  "SCORE" | "POPULAR" | "CALORIES_LOW" | "PROTEIN_HIGH" | "SUGAR_LOW";
+  | "RECOMMENDED"
+  | "POPULAR"
+  | "SCORE"
+  | "CALORIES_LOW"
+  | "PROTEIN_HIGH"
+  | "SUGAR_LOW";
 
 export type NutrientFilter =
   | "LOW_SUGAR"
@@ -101,6 +106,10 @@ export type RankingDto = {
   page: number;
   size: number;
   hasNext: boolean;
+  /** 이 목록을 정한 정렬 규칙 판. 다음 페이지에 다시 보낸다(`lib/api/list-page.ts`) */
+  sortVersion: number;
+  /** 이 목록을 정한 새벽 계산 판(없으면 null). 다음 페이지에 다시 보낸다 */
+  snapshotId?: number | null;
   items: RankedItemDto[];
 };
 
@@ -231,6 +240,9 @@ export type RankingPage = {
   total: number;
   page: number;
   hasNext: boolean;
+  /** 다음 페이지에 다시 보낼 판 값(`lib/api/list-page.ts`) */
+  sortVersion: number;
+  snapshotId: number | null;
   items: RankedProduct[];
 };
 

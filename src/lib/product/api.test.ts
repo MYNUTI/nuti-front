@@ -85,16 +85,21 @@ describe("제품 비교 API", () => {
           nutrients: [],
         },
       ],
+      missingIds: [9],
     });
 
     await expect(
-      fetchCompare(client, { ids: ["3", "7"], goal: "MUSCLE_GAIN" }),
-    ).resolves.toMatchObject([
-      { product: { id: "3" }, serving: { amount: 40 }, basis: "100g" },
-      { product: { id: "7" }, serving: null, basis: "100mL" },
-    ]);
+      fetchCompare(client, { ids: ["3", "7", "9"], goal: "MUSCLE_GAIN" }),
+    ).resolves.toMatchObject({
+      items: [
+        { product: { id: "3" }, serving: { amount: 40 }, basis: "100g" },
+        { product: { id: "7" }, serving: null, basis: "100mL" },
+      ],
+      // 없어진 제품은 비교함 ID(글자)로 바꿔 알려 준다
+      missingIds: ["9"],
+    });
     expect(client.getUri(requests[0])).toBe(
-      "/products/compare?ids=3,7&goal=MUSCLE_GAIN",
+      "/products/compare?ids=3,7,9&goal=MUSCLE_GAIN",
     );
   });
 });

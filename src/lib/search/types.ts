@@ -6,9 +6,14 @@
 import type { Goal } from "@/lib/goal/types";
 import type { ProductCardData, ProductCardDto } from "@/lib/product/types";
 
-/** 점수 높은 순(기본) · 인기순 · 칼로리 낮은 순 · 단백질 많은 순 · 당류 적은 순(영양소는 100g·100mL당) */
+/** 추천순(2-4 기본) · 인기순 · 점수 높은 순 · 칼로리 낮은 순 · 단백질 많은 순 · 당류 적은 순(영양소는 100g·100mL당, SRCH_010) */
 export type SearchSort =
-  "SCORE" | "POPULAR" | "CALORIES_LOW" | "PROTEIN_HIGH" | "SUGAR_LOW";
+  | "RECOMMENDED"
+  | "POPULAR"
+  | "SCORE"
+  | "CALORIES_LOW"
+  | "PROTEIN_HIGH"
+  | "SUGAR_LOW";
 
 // ── DTO ──────────────────────────────────────────────────────────────────────
 
@@ -27,6 +32,10 @@ export type SearchDto = {
   page: number;
   size: number;
   hasNext: boolean;
+  /** 이 목록을 정한 정렬 규칙 판. 다음 페이지에 다시 보낸다(`lib/api/list-page.ts`) */
+  sortVersion: number;
+  /** 이 목록을 정한 새벽 계산 판(없으면 null). 다음 페이지에 다시 보낸다 */
+  snapshotId?: number | null;
   /** 검색어가 제품 이름 전체와 같은 제품. 첫 페이지에서만 오고 `items`에는 없다 */
   pinned?: ProductCardDto;
   /** 검색어가 중분류 이름과 같으면 「○○ 순위로 보기」 */
@@ -71,6 +80,9 @@ export type SearchResult = {
   sortLabel: string;
   total: number;
   hasNext: boolean;
+  /** 다음 페이지에 다시 보낼 판 값(`lib/api/list-page.ts`) */
+  sortVersion: number;
+  snapshotId: number | null;
   pinned: ProductCardData | null;
   category: { code: string; name: string } | null;
   items: ProductCardData[];

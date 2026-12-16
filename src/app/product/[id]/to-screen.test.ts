@@ -9,6 +9,7 @@ import {
 
 import {
   toBetterItems,
+  toExcludedProduct,
   toScore,
   toScreenProduct,
   toServing,
@@ -101,6 +102,29 @@ describe("toScreenProduct", () => {
     });
   });
 
+  it("서버가 TOP이고 더 높은 제품이 0개일 때만 같은 종류에서 가장 높다고 본다", () => {
+    const top = (better: {
+      status: "TOP" | "AVAILABLE" | "NONE";
+      count: number;
+    }) =>
+      toScreenProduct(
+        toProductResult(
+          productResultDto({
+            goals: [
+              goalResultDto("WEIGHT_LOSS", { better }),
+              goalResultDto("MUSCLE_GAIN"),
+            ],
+          }),
+        ),
+        "diet",
+        [],
+      )!.topOfCategory;
+    expect(top({ status: "TOP", count: 0 })).toBe(true);
+    // A · B인데 더 높은 제품이 있으면 「가장 높아요」를 빼야 한다
+    expect(top({ status: "TOP", count: 3 })).toBe(false);
+    expect(top({ status: "NONE", count: 0 })).toBe(false);
+  });
+
   it("점수가 없는 제품은 null", () => {
     const product = toProductResult(
       productResultDto({ state: "NO_SCORE", goals: [] }),
@@ -108,7 +132,7 @@ describe("toScreenProduct", () => {
     expect(toScreenProduct(product, "diet", [])).toBeNull();
   });
 
-  it("칼로리 · 단백질 · 당류를 처음 보이는 줄로, 나머지는 서버 순서대로 펼치는 줄로 나눈다", () => {
+  it("칼로리 · 단백질 · 당류를 처음 보이는 줄로, 포화지방 · 트랜스지방 · 콜레스테롤 · 나트륨 · 식이섬유를 이 순서로 펼치는 줄로 둔다", () => {
     const product = toProductResult(
       productResultDto({
         basis: "100g",
@@ -116,6 +140,8 @@ describe("toScreenProduct", () => {
           row("SODIUM"),
           row("SUGAR"),
           row("FAT"),
+          row("DIETARY_FIBER"),
+          row("SATURATED_FAT"),
           row("CALORIES", { unit: "kcal", perServing: amount(165, 8) }),
           row("PROTEIN"),
         ],
@@ -128,7 +154,12 @@ describe("toScreenProduct", () => {
       "PROTEIN",
       "SUGAR",
     ]);
-    expect(nutrition.more.map((n) => n.key)).toEqual(["SODIUM", "FAT"]);
+    // 탄수화물 · 지방은 보이지 않는다
+    expect(nutrition.more.map((n) => n.key)).toEqual([
+      "SATURATED_FAT",
+      "SODIUM",
+      "DIETARY_FIBER",
+    ]);
     expect(nutrition.main[0]).toEqual({
       key: "CALORIES",
       label: "CALORIES",
@@ -243,15 +274,16 @@ describe("toScreenProduct", () => {
     ).toMatchObject({ coupangSoldOut: true, coupangPrice: null });
   });
 
-  it("하루 칼로리가 기본값(2,000)이 아닐 때만 내 몸에 맞춘 것으로 본다", () => {
-    const of = (kcalBand: number) =>
+  it("서버가 몸 정보로 구간을 정했다고 할 때만 내 몸에 맞춘 것으로 본다(2,000이어도)", () => {
+    const of = (kcalBand: number, bodyApplied: boolean) =>
       toScreenProduct(
-        toProductResult(productResultDto({ kcalBand })),
+        toProductResult(productResultDto({ kcalBand, bodyApplied })),
         "diet",
         [],
       )!.bodyFitKcal;
-    expect(of(2000)).toBeNull();
-    expect(of(1600)).toBe(1600);
+    expect(of(2000, false)).toBeNull();
+    expect(of(2000, true)).toBe(2000);
+    expect(of(1600, true)).toBe(1600);
   });
 
   it("분류 · 사진 · 환자용 · 저장 여부를 옮긴다", () => {
@@ -331,6 +363,7 @@ describe("toBetterItems", () => {
         name: "두유",
         image: "https://img.example/11.jpg",
         imageSize: 400,
+        excluded: false,
         score: 40,
         band: 4,
         tags: [
@@ -392,5 +425,56 @@ describe("toScore", () => {
     expect(product.score).toBe(62);
     expect(product.preview.muscle?.score).toBe(90);
     expect(product.better[0].score).toBe(89);
+  });
+});
+
+describe("toExcludedProduct", () => {
+  it("점수를 매기지 않는 종류는 8줄을 정해진 순서로 100g당 값만, 없는 줄은 표시 없음으로 둔다", () => {
+    const product = toProductResult(
+      productResultDto({
+        state: "SCORE_EXCLUDED",
+        goals: [],
+        basis: "100g",
+        nutrients: [
+          row("SODIUM", {
+            label: "나트륨",
+            unit: "mg",
+            per100g: amount(15, 1),
+          }),
+          row("CARBOHYDRATE", { label: "탄수화물" }),
+          row("CALORIES", {
+            label: "칼로리",
+            unit: "kcal",
+            per100g: amount(45, 2),
+          }),
+          row("SUGAR", { label: "당류", per100g: amount(null) }),
+        ],
+      }),
+    );
+    const screen = toExcludedProduct(product);
+    expect(screen.unit).toBe("g");
+    expect(screen.nutrients).toEqual([
+      { key: "CALORIES", label: "칼로리", value: 45, unit: "kcal" },
+      { key: "PROTEIN", label: "단백질", value: null, unit: "g" },
+      { key: "SUGAR", label: "당류", value: null, unit: "g" },
+      { key: "SATURATED_FAT", label: "포화지방", value: null, unit: "g" },
+      { key: "TRANS_FAT", label: "트랜스지방", value: null, unit: "g" },
+      { key: "CHOLESTEROL", label: "콜레스테롤", value: null, unit: "mg" },
+      { key: "SODIUM", label: "나트륨", value: 15, unit: "mg" },
+      { key: "DIETARY_FIBER", label: "식이섬유", value: null, unit: "g" },
+    ]);
+  });
+
+  it("100mL 기준이면 단위가 mL이다", () => {
+    const screen = toExcludedProduct(
+      toProductResult(
+        productResultDto({
+          state: "SCORE_EXCLUDED",
+          goals: [],
+          basis: "100mL",
+        }),
+      ),
+    );
+    expect(screen.unit).toBe("mL");
   });
 });

@@ -1,0 +1,147 @@
+"use client";
+
+import Link from "next/link";
+
+import { ProductHero } from "@/components/common/product-hero";
+import { SectionHeader } from "@/components/common/section-header";
+import { IconChevronRight } from "@/components/icons";
+import { useProductDetail } from "@/lib/product/queries";
+
+import { formatNutrient } from "../nutrition-section";
+import {
+  ProductActions,
+  ProductBottomBar,
+  SaveButton,
+  ShareButton,
+} from "../product-actions";
+import { ProductTopBar } from "../product-loading";
+import { ProductPhoto } from "../product-photo";
+import { ReportButton } from "../report-sheet";
+import { toExcludedProduct } from "../to-screen";
+import { Band, CoupangPriceLine } from "./product-result";
+
+/*
+ * 3-2 제품 결과(점수를 매기지 않는 종류, 【최종】 9846:19469 · 메모 9846:19880). 술 · 영유아식 · 환자용 식품.
+ * 「3-2 제품 결과(영양성분 펼침)」에서 점수 자리를 한 줄로 바꾼 모양: 점수 링 · 순위 · 목표 칩 · 이유 · 더 맞는 제품 · 「비교함 담기」가 없다.
+ * 영양성분은 처음부터 8줄을 100g(100mL)당 값만 보인다(평가 말 · 막대 · 전환 칩 · 접기 없음).
+ * 쿠팡 상품이 이어져 있으면 가격 줄 · 「쿠팡에서 보기」 · 고지가 다른 결과 화면과 같다(가격 줄은 그림에 숨긴 레이어라 디자이너 확인, UI 플랜 「남은 질문」)
+ */
+export function ExcludedResultView({
+  id,
+  failPreview,
+}: {
+  id: string;
+  /** 확인용 `?state=report-failed` */
+  failPreview: boolean;
+}) {
+  const { data } = useProductDetail(id);
+  // 서버가 캐시에 넣어 둔 값이 늘 있다
+  if (!data) return null;
+  const product = toExcludedProduct(data);
+  const { coupangUrl } = product;
+
+  return (
+    <ProductActions
+      product={{
+        id: product.id,
+        name: product.name,
+        image: product.image?.src ?? null,
+      }}
+      saved={product.saved}
+      previewing={false}
+    >
+      <div className="flex min-h-dvh flex-col bg-bg-page pt-safe">
+        <ProductTopBar />
+        <main
+          className={
+            coupangUrl
+              ? "pb-[calc(76px+max(var(--safe-bottom),12px))]"
+              : "pb-[calc(24px+var(--safe-bottom))]"
+          }
+        >
+          <ProductHero
+            meta={[product.brand, product.category].filter(Boolean).join(" · ")}
+            name={product.name}
+            image={
+              <ProductPhoto key={product.image?.src} image={product.image} />
+            }
+          />
+
+          <section
+            aria-label="점수"
+            className="flex flex-col gap-3 px-5 pt-4 pb-6"
+          >
+            {!product.coupangSoldOut && product.coupangPrice && (
+              <CoupangPriceLine price={product.coupangPrice} />
+            )}
+            <div className="flex items-center gap-3.5">
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <p className="text-[16px] leading-[26px] font-medium text-text-strong">
+                  점수를 매기지 않는 종류예요
+                </p>
+                {/* 【최종】 메모: → 5-4 점수는 어떻게 매기나(「점수를 매기지 않는 종류」 줄) */}
+                <Link
+                  href="/grade-guide#score-excluded"
+                  className="flex items-center text-[13px] leading-5 font-medium text-text-sub"
+                >
+                  점수 기준 보기
+                  <IconChevronRight className="size-4" />
+                </Link>
+              </div>
+              <div className="flex items-center gap-[18px] text-icon-default">
+                <ShareButton
+                  path={`/product/${product.id}`}
+                  title={product.name}
+                />
+                <SaveButton />
+              </div>
+            </div>
+          </section>
+
+          <Band />
+
+          <section aria-label="영양성분">
+            <SectionHeader
+              title="영양성분"
+              description={`100${product.unit}당`}
+            />
+            <dl className="pt-1 pb-2">
+              {product.nutrients.map((n) => (
+                <div
+                  key={n.key}
+                  className="flex h-10 items-center justify-between px-5"
+                >
+                  <dt className="text-body1-medium text-text-strong">
+                    {n.label}
+                  </dt>
+                  <dd className="text-body1-medium text-text-strong">
+                    {/* 값이 없는 성분만 「표시 없음」(술은 영양 표시 의무가 없어 대부분 이렇다) */}
+                    {n.value === null
+                      ? "표시 없음"
+                      : formatNutrient(n.value, n.unit)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <ReportButton productId={product.id} failPreview={failPreview} />
+
+          {coupangUrl && (
+            <p className="px-5 py-6 text-center text-caption text-text-sub">
+              쿠팡 파트너스 활동의 일환으로,
+              <br />
+              이에 따른 일정액의 수수료를 제공받습니다.
+            </p>
+          )}
+        </main>
+
+        <ProductBottomBar
+          coupangUrl={coupangUrl}
+          soldOut={product.coupangSoldOut === true}
+          comparable={false}
+        />
+      </div>
+    </ProductActions>
+  );
+}

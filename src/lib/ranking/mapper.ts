@@ -52,6 +52,8 @@ export function toRankingPage(dto: RankingDto): RankingPage {
     total: dto.total,
     page: dto.page,
     hasNext: dto.hasNext,
+    sortVersion: dto.sortVersion,
+    snapshotId: dto.snapshotId ?? null,
     items: dto.items.map((item) => toRankedProduct(item, dto.goal)),
   };
 }

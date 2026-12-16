@@ -9,7 +9,8 @@ import { cn } from "@/lib/utils";
  * v2/Coachmark — 튜토리얼 말풍선.
  * 화면 위에 검정(#111418) 60% 막을 깔고 가리킬 곳만 뚫어 밝게 둔다. 꼬리는 가리킬 곳 쪽.
  * 가리킬 곳은 data-guide 속성으로 찾아 실제 위치를 잰다.
- * 막이 떠 있는 동안 뒤 화면은 스크롤·누르기가 막히고, 밝힌 자리도 눌리지 않는다(가이드 중 다른 화면으로 넘어가지 않게).
+ * 막이 떠 있는 동안 뒤 화면은 스크롤·누르기가 막힌다. 밝힌 자리는 onTarget을 주면 그 자리에 같은 이름의 버튼을 덮어
+ * 누를 수 있게 한다(뒤 화면 요소는 막 아래라 직접 눌리지 않는다). 말풍선은 화면 가운데에 둔다(【최종】 2-1g 두 장 모두 좌우 41).
  * 초점 가두기·스크롤 막기·Esc는 Radix Dialog가 맡는다. Esc는 onClose를, 말풍선 밖(막)을 누르면 onOutside를 부른다.
  */
 type Rect = { top: number; left: number; width: number; height: number };
@@ -29,6 +30,7 @@ export function Coachmark({
   actions,
   onClose,
   onOutside,
+  onTarget,
 }: {
   /** 가리킬 요소의 data-guide 값 */
   target: string;
@@ -47,6 +49,8 @@ export function Coachmark({
   onClose: () => void;
   /** 말풍선 밖(막)을 눌렀을 때. 없으면 아무 일도 없다 */
   onOutside?: () => void;
+  /** 밝힌 자리를 눌렀을 때와 그 버튼의 이름. 없으면 밝힌 자리도 눌리지 않는다 */
+  onTarget?: { label: string; onPress: () => void };
 }) {
   const [layout, setLayout] = useState<{
     hole: Rect;
@@ -82,10 +86,7 @@ export function Coachmark({
 
   const { hole, viewport } = layout;
   const bubbleWidth = Math.min(BUBBLE_MAX_WIDTH, viewport.width - EDGE * 2);
-  const bubbleLeft = Math.min(
-    Math.max(EDGE, hole.left + hole.width / 2 - bubbleWidth / 2),
-    viewport.width - EDGE - bubbleWidth,
-  );
+  const bubbleLeft = Math.max(EDGE, (viewport.width - bubbleWidth) / 2);
   const tailLeft = tailOffset ?? hole.left + hole.width / 2 - bubbleLeft - 10;
   // 디자인: 구멍 위 말풍선은 꼬리 끝과 구멍 사이 18px, 구멍 아래 말풍선은 8px
   const bubbleStyle: React.CSSProperties = {
@@ -149,6 +150,19 @@ export function Coachmark({
             </div>
           </div>
           {placement === "above" && tail}
+          {onTarget && (
+            // 대화상자 안에 두어 초점 가두기 안에서 키보드로도 누를 수 있게 한다. 위치는 화면 기준(fixed)으로 구멍에 맞춘다
+            <button
+              type="button"
+              aria-label={onTarget.label}
+              onClick={onTarget.onPress}
+              className={cn(
+                "fixed",
+                shape === "circle" ? "rounded-full" : "rounded-lg",
+              )}
+              style={hole}
+            />
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

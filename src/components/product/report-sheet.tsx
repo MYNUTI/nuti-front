@@ -12,7 +12,6 @@ import { useReportProduct } from "@/lib/contribution/queries";
 import { cn } from "@/lib/utils";
 
 import {
-  needsDetail,
   REPORT_DETAIL_MAX_LENGTH,
   REPORT_REASONS,
   reportFailMessage,
@@ -70,8 +69,6 @@ export function ReportSheet({
     [],
   );
   const [error, setError] = useState(false);
-  const [detailError, setDetailError] = useState(false);
-  const detailInput = useRef<HTMLInputElement>(null);
   // 오류가 떠 있는 채로 다시 눌러도 다시 읽히게 안쪽 노드를 바꾼다
   const [errorKey, setErrorKey] = useState(0);
   const [failed, setFailed] = useState<string | null>(null);
@@ -84,7 +81,6 @@ export function ReportSheet({
     setDetail("");
     setPhoto(null);
     setError(false);
-    setDetailError(false);
     setFailed(null);
   };
 
@@ -95,7 +91,6 @@ export function ReportSheet({
 
   const toggle = (key: ReportReasonKey) => {
     setError(false);
-    setDetailError(false);
     setFailed(null);
     // 사진 칸이 사라지면 보이지 않는 사진이 함께 보내지지 않게 비운다
     if (key === "nutrition" && picked.has("nutrition")) setPhoto(null);
@@ -111,12 +106,6 @@ export function ReportSheet({
     if (picked.size === 0) {
       setError(true);
       setErrorKey((k) => k + 1);
-      return;
-    }
-    if (needsDetail(picked, detail)) {
-      setDetailError(true);
-      // 문장은 칸에 묶여 있어 칸으로 옮기면 함께 읽힌다
-      detailInput.current?.focus();
       return;
     }
     if (failPreview) {
@@ -211,19 +200,11 @@ export function ReportSheet({
             className="pt-3"
             label="자세한 내용(선택)"
             placeholder="예: 포장에는 당류 2g으로 적혀 있어요"
-            ref={detailInput}
             maxLength={REPORT_DETAIL_MAX_LENGTH}
             value={detail}
-            status={detailError ? "error" : undefined}
-            message={
-              detailError
-                ? "그 밖의 문제를 골랐다면 자세한 내용을 적어 주세요."
-                : undefined
-            }
             onChange={(event) => {
               setDetail(event.target.value);
               setFailed(null);
-              setDetailError(false);
             }}
           />
           {picked.has("nutrition") && (

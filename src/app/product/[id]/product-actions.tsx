@@ -22,6 +22,12 @@ import {
 import { logProductCta } from "@/lib/logging/track";
 import { useRemoveSavedProduct, useSaveProduct } from "@/lib/saved/queries";
 import { cn } from "@/lib/utils";
+import {
+  REMOVE_FAILED,
+  SAVE_FAILED,
+  SAVE_REMOVED,
+  saveFailure,
+} from "@/components/product/save-messages";
 
 /*
  * 3-2 ♡ 저장 · 비교함 담기. 둘은 따로 켜지고 꺼진다(디자인 「담고 저장했을 때」·「비교함에 담았을 때」·「즐겨찾기했을 때」).
@@ -29,13 +35,14 @@ import { cn } from "@/lib/utils";
  * 비교함은 화면 사이에 유지되는 공통 저장소(components/compare)를 쓴다. ♡는 즐겨찾기 API로 저장하고, 서버가 받은 뒤
  * 상세 캐시의 `saved`가 바뀐다(`savedMutations`의 setQueryData). 화면은 그 값을 `saved`로 받는다.
  * 저장과 해제의 응답 순서가 뒤바뀌면 서버와 어긋나 보내는 동안에는 ♡를 막는다(API 플랜 「화면 연결 때 챙길 것」).
- * 실패 알림은 공통 알림 띠(`components/common/common-notice.tsx`)가 맡는다.
+ * 저장 · 풀기 실패 알림은 이 화면 알림 띠가 띄운다(`screenNotice` — 공통 알림 띠는 끈다, `save-messages.ts`).
  */
 
 type ToastState = {
   key: number;
   message: string;
   action?: { label: string; onClick: () => void };
+  selectable?: string;
 };
 
 type Actions = {
@@ -84,8 +91,8 @@ export function ProductActions({
   children: React.ReactNode;
 }) {
   const saveRef = useRef<HTMLButtonElement>(null);
-  const save = useSaveProduct();
-  const remove = useRemoveSavedProduct();
+  const save = useSaveProduct({ screenNotice: true });
+  const remove = useRemoveSavedProduct({ screenNotice: true });
   const saving = save.isPending || remove.isPending;
   const compare = useCompare();
   const added = compare.some((item) => item.id === product.id);
@@ -95,26 +102,33 @@ export function ProductActions({
 
   const showToast = (t: Omit<ToastState, "key">) =>
     setToast((prev) => ({ ...t, key: (prev?.key ?? 0) + 1 }));
+  const showFailure = (error: unknown, fallback: string) => {
+    const message = saveFailure(error, fallback);
+    if (message) showToast({ message });
+  };
 
   const toggleSave = () => {
     if (saving) return;
     if (saved) {
       remove.mutate(product.id, {
         onSuccess: () => {
-          // 【최종】: ♥를 풀면 「즐겨찾기에서 뺐어요」 + [되돌리기]
+          // 【최종】 메모 · 기능명세 「저장(♡), 즐겨찾기」: ♥를 풀면 「저장을 풀었어요」 + [되돌리기]
           showToast({
-            message: "즐겨찾기에서 뺐어요",
+            message: SAVE_REMOVED,
             action: {
               label: "되돌리기",
               onClick: () => {
                 // 알림 띠가 누른 버튼째 사라지니 포커스를 ♡로 돌려놓는다
                 saveRef.current?.focus();
                 setToast(null);
-                save.mutate(product.id);
+                save.mutate(product.id, {
+                  onError: (error) => showFailure(error, SAVE_FAILED),
+                });
               },
             },
           });
         },
+        onError: (error) => showFailure(error, REMOVE_FAILED),
       });
     } else {
       save.mutate(product.id, {
@@ -123,6 +137,7 @@ export function ProductActions({
             message: "즐겨찾기에 넣었어요. 기록 탭에서 볼 수 있어요.",
           });
         },
+        onError: (error) => showFailure(error, SAVE_FAILED),
       });
     }
   };
@@ -139,10 +154,11 @@ export function ProductActions({
     showAdded();
   };
 
-  // 【최종】: 비교함 바 글이 담은 걸 알려 주니 알림은 미리 보는 중(다른 목표로 보는데 내 목표 기준으로 담김)에만
-  const showAdded = () => {
-    if (previewing) showToast({ message: "내 목표 기준으로 담았어요" });
-  };
+  // 【최종】 메모 · COMP_003: 「비교함에 담았어요」. 다른 목표로 미리 보는 중이면 「내 목표 기준으로 담았어요」(메모 11-03)
+  const showAdded = () =>
+    showToast({
+      message: previewing ? "내 목표 기준으로 담았어요" : "비교함에 담았어요",
+    });
 
   return (
     <ActionsContext
@@ -201,8 +217,11 @@ export function ShareButton({ path, title }: { path: string; title: string }) {
       // https가 아니면 navigator.clipboard 자체가 없다(타입은 늘 있다고 본다)
       await navigator.clipboard.writeText(url);
     } catch {
-      // 실패 문구는 디자인에 없어 임시(UI 플랜 「남은 질문」 10)
-      showToast({ message: "주소를 복사하지 못했어요" });
+      // 【최종】 메모 · RSLT_007: 주소를 길게 눌러 고를 수 있는 글자로 함께 보인다
+      showToast({
+        message: "복사하지 못했어요. 길게 눌러 복사해 주세요.",
+        selectable: url,
+      });
       return;
     }
     showToast({
@@ -247,15 +266,20 @@ export function SaveButton() {
 export function ProductBottomBar({
   coupangUrl,
   soldOut,
+  comparable = true,
 }: {
   coupangUrl: string | null;
   /** 쿠팡 품절이면 「쿠팡에서 찾아보기」(주소는 쿠팡 검색 결과) */
   soldOut: boolean;
+  /** 점수를 매기지 않는 종류는 비교할 점수가 없어 「비교함 담기」를 두지 않는다(【최종】 9846:19880) */
+  comparable?: boolean;
 }) {
   const { productId, compare, added, toggleAdd, toast, showToast } =
     useActions();
   // 다른 화면에서 담은 제품도 센다(비교함은 화면 사이에 유지된다)
   const count = compare.length;
+  // 담기도 쿠팡도 없으면 아래 고정 줄이 없다. 비교함 바 · 알림 띠는 화면 맨 아래에 붙는다
+  const hasCta = comparable || coupangUrl !== null;
 
   return (
     <>
@@ -268,55 +292,68 @@ export function ProductBottomBar({
           onTooFew={() =>
             showToast({ message: "비교하려면 하나 더 담아 주세요" })
           }
-          className="bottom-[calc(65px+max(var(--safe-bottom),12px))] pb-1"
+          className={
+            hasCta
+              ? "bottom-[calc(65px+max(var(--safe-bottom),12px))] pb-1"
+              : "bottom-0 pb-[max(var(--safe-bottom),4px)]"
+          }
         />
       )}
 
       {/* 디자인 메모(11-04): 아래 고정 줄은 [비교함 담기] [쿠팡에서 보기]만, 위에 얇은 선 */}
-      <BottomCta className="fixed-app bottom-0 z-30 border-t border-line-default">
-        <Button
-          type="button"
-          kind="tertiary"
-          // 읽히는 이름은 늘 「비교함 담기」, 담겼는지는 눌림 상태로만 알린다
-          aria-label="비교함 담기"
-          aria-pressed={added}
-          // 디자인(쿠팡 상품이 없을 때): 「비교함 담기」만 가로 가득
-          className={coupangUrl ? undefined : "flex-1"}
-          onClick={toggleAdd}
-        >
-          <IconCompare />
-          {added ? (
-            <>
-              담김 <span aria-hidden>✓</span>
-            </>
-          ) : (
-            "비교함 담기"
-          )}
-        </Button>
-        {coupangUrl && (
-          <Button className="flex-1" asChild>
-            <a
-              href={coupangUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              // 쿠팡으로 나가는 클릭(`POST /logging/cta`). 품절 · 이름 검색 링크(「쿠팡에서 찾아보기」)도 쿠팡으로 나간다
-              onClick={() => logProductCta(productId)}
+      {hasCta && (
+        <BottomCta className="fixed-app bottom-0 z-30 border-t border-line-default">
+          {comparable && (
+            <Button
+              type="button"
+              kind="tertiary"
+              // 읽히는 이름은 늘 「비교함 담기」, 담겼는지는 눌림 상태로만 알린다
+              aria-label="비교함 담기"
+              aria-pressed={added}
+              // 디자인(쿠팡 상품이 없을 때): 「비교함 담기」만 가로 가득
+              className={coupangUrl ? undefined : "flex-1"}
+              onClick={toggleAdd}
             >
-              {soldOut ? "쿠팡에서 찾아보기" : "쿠팡에서 보기"}
-            </a>
-          </Button>
-        )}
-      </BottomCta>
+              <IconCompare />
+              {added ? (
+                <>
+                  담김 <span aria-hidden>✓</span>
+                </>
+              ) : (
+                "비교함 담기"
+              )}
+            </Button>
+          )}
+          {coupangUrl && (
+            <Button className="flex-1" asChild>
+              <a
+                href={coupangUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                // 쿠팡으로 나가는 클릭(`POST /logging/cta`). 품절 · 이름 검색 링크(「쿠팡에서 찾아보기」)도 쿠팡으로 나간다
+                onClick={() => logProductCta(productId)}
+              >
+                {soldOut ? "쿠팡에서 찾아보기" : "쿠팡에서 보기"}
+              </a>
+            </Button>
+          )}
+        </BottomCta>
+      )}
 
       {toast && (
         <Toast
           key={toast.key}
           message={toast.message}
           action={toast.action}
+          selectable={toast.selectable}
           className={
-            count > 0
-              ? "bottom-[calc(65px+max(var(--safe-bottom),12px)+73px)]"
-              : "bottom-[calc(65px+max(var(--safe-bottom),12px)+12px)]"
+            hasCta
+              ? count > 0
+                ? "bottom-[calc(65px+max(var(--safe-bottom),12px)+73px)]"
+                : "bottom-[calc(65px+max(var(--safe-bottom),12px)+12px)]"
+              : count > 0
+                ? "bottom-[calc(var(--safe-bottom)+73px)]"
+                : "bottom-[calc(var(--safe-bottom)+24px)]"
           }
         />
       )}

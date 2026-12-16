@@ -55,6 +55,8 @@ function rankingDto(overrides: Partial<RankingDto> = {}): RankingDto {
     page: 0,
     size: 12,
     hasNext: true,
+    sortVersion: 1,
+    snapshotId: null,
     items: [{ rank: 1, product: card() }],
     ...overrides,
   };

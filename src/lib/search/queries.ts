@@ -8,6 +8,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
+import { FIRST_LIST_PAGE, nextListPage } from "@/lib/api/list-page";
 import type { Goal } from "@/lib/goal/types";
 import {
   fetchPopularKeywords,
@@ -25,7 +26,7 @@ export const searchQueries = {
    * 서버가 trim해 검색하므로 키와 요청도 trim한 값을 쓴다. 빈 검색어는 서버가 400으로 답해 보내지 않는다.
    * `goal`은 화면의 내 목표(`useDeviceGoal`, 없으면 WEIGHT_LOSS)를 넘긴다
    */
-  result: (rawQuery: string, goal: Goal, sort: SearchSort = "SCORE") => {
+  result: (rawQuery: string, goal: Goal, sort: SearchSort = "RECOMMENDED") => {
     const q = rawQuery.trim();
     return infiniteQueryOptions({
       queryKey: searchKeys.result(q, goal, sort),
@@ -33,13 +34,16 @@ export const searchQueries = {
         ? ({ pageParam, signal }) =>
             fetchSearch(
               api,
-              { q, goal, sort, page: pageParam, size: SEARCH_PAGE_SIZE },
+              { q, goal, sort, ...pageParam, size: SEARCH_PAGE_SIZE },
               signal,
             )
         : skipToken,
-      initialPageParam: 0,
-      getNextPageParam: (lastPage, _pages, lastPageParam) =>
-        lastPage.hasNext ? lastPageParam + 1 : undefined,
+      initialPageParam: FIRST_LIST_PAGE,
+      // 추천순 · 인기순이 내려 보는 사이 바뀌지 않게 첫 페이지의 판 값을 이어 보낸다
+      getNextPageParam: (lastPage, pages, lastPageParam) =>
+        lastPage.hasNext
+          ? nextListPage(pages[0], lastPageParam.page + 1)
+          : undefined,
       select: (data) => mergeSearchPages(data.pages),
     });
   },

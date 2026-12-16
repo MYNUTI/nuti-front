@@ -21,6 +21,7 @@ describe("toCardInput", () => {
       name: "두유",
       image: "https://img.example/7.jpg",
       imageSize: 400,
+      excluded: false,
       score: 40,
       band: 4,
       tags: [
@@ -55,6 +56,27 @@ describe("toCardInput", () => {
       brand: "",
       score: null,
       band: null,
+    });
+  });
+
+  it("점수를 매기지 않는 종류는 태그 · 영양소 정렬 값 글 없이 excluded로 표시한다", () => {
+    const card = toProductCard(
+      productCardDto({
+        goals: [],
+        state: "SCORE_EXCLUDED",
+        sortValue: {
+          nutrient: "PROTEIN",
+          value: 21,
+          unit: "g",
+          basis: "100g",
+          text: "단백질 21g · 100g당",
+        },
+      }),
+    );
+    expect(toCardInput(card, "WEIGHT_LOSS")).toMatchObject({
+      excluded: true,
+      score: null,
+      tags: [],
     });
   });
 });

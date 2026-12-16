@@ -4,19 +4,22 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import Link from "next/link";
+
 import { Button } from "@/components/common/button";
 import { EmptyState, ErrorState } from "@/components/common/empty-state";
 import { TabBar } from "@/components/common/tab-bar";
+import { Toast } from "@/components/common/toast";
 import { useDeviceGoal } from "@/lib/goal/device";
 import { rankingQueries } from "@/lib/ranking/queries";
 
 import type { RankingGoal, RankingMajor, RankingSort } from "./model";
 import {
   filterSummary,
-  formatCoverage,
   RANKING_GOAL_LABEL,
   rankingHref,
   writeFilterParams,
+  noResultTitle,
 } from "./format";
 import { RankingCategorySheet } from "./ranking-category-sheet";
 import { RankingFilterSheet } from "./ranking-filter-sheet";
@@ -60,7 +63,7 @@ export function RankingMajorAll({
   const router = useRouter();
   // 서버가 쿠키로 읽은 목표. 브라우저에서는 기기 목표를 따른다(뒤로 가기는 이전 서버 그림을 다시 쓰고, 쿠키가 막히면 서버가 모른다)
   const goal = useDeviceGoal() ?? serverGoal;
-  const filter = useRankingFilters();
+  const filter = useRankingFilters(undefined, major.code);
   const [categoryOpen, setCategoryOpen] = useState(false);
   const closeCategory = () => setCategoryOpen(false);
   const { filters } = filter;
@@ -88,12 +91,6 @@ export function RankingMajorAll({
     items: group.items.slice(0, ROWS_PER_GROUP),
   }));
   const summary = filterSummary(filters);
-  // API(`GET /rankings/overview`)는 칩마다 개수만 준다. 대분류 개수는 임시로 칩 합 + 첫 묶음 날짜(남은 질문 31)
-  const coverage = {
-    total: groups.reduce((n, g) => n + g.coverage.total, 0),
-    analyzed: groups.reduce((n, g) => n + g.coverage.analyzed, 0),
-    updatedAt: groups[0]?.coverage.updatedAt ?? null,
-  };
   const hrefFor = (code: string) => rankingHref(code, { sort, filters });
 
   return (
@@ -120,7 +117,8 @@ export function RankingMajorAll({
         <CriteriaRow
           lines={[
             `${summary ? `${summary}, ` : ""}${RANKING_GOAL_LABEL[goal]} 목표로 종류마다 상위 ${ROWS_PER_GROUP}개`,
-            groups.length > 0 ? formatCoverage(coverage) : null,
+            // 개수 · 날짜 줄은 두지 않는다(SRCH_007 12-11)
+            null,
           ]}
         />
 
@@ -144,14 +142,19 @@ export function RankingMajorAll({
             </p>
           ) : groups.length === 0 && summary && major.chips.length > 0 ? (
             <EmptyState
-              // 필터에 맞는 묶음이 하나도 없을 때는 그림이 없어 중분류 순위의 필터 0건과 같게 둔다(남은 질문 33)
-              title="고른 조건에 맞는 제품이 없어요"
-              description="조건을 바꾸거나 필터를 초기화해 보세요."
+              // 필터에 맞는 묶음이 하나도 없을 때. 중분류 순위의 필터 0건과 같은 문장 · 버튼(SRCH_007 · K14)
+              title={noResultTitle(filters, major.name)}
+              description="필터를 풀거나 이름으로 찾아보세요."
               className="rounded-md bg-white"
               actions={
-                <Button kind="secondary" size="M" onClick={filter.reset}>
-                  필터 초기화
-                </Button>
+                <>
+                  <Button size="M" onClick={filter.reset}>
+                    필터 초기화
+                  </Button>
+                  <Button kind="tertiary" size="M" asChild>
+                    <Link href="/search">이름으로 찾기</Link>
+                  </Button>
+                </>
               }
             />
           ) : groups.length === 0 ? (
@@ -191,6 +194,10 @@ export function RankingMajorAll({
           activeCode={major.code}
           hrefFor={hrefFor}
         />
+      )}
+      {filter.brandReleased && (
+        // 다른 종류에서 건 브랜드가 이 종류에 없어 풀었을 때(SRCH_007 12-11). 하단 탭 위 기본 자리
+        <Toast message="이 종류에 없는 브랜드라 풀었어요" />
       )}
       {filter.tab && (
         <RankingFilterSheet

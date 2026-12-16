@@ -183,6 +183,8 @@ export type ProductResultDto = {
   basis: "100g" | "100mL";
   /** 감량 점수에 쓴 하루 칼로리 구간 */
   kcalBand: number;
+  /** 저장한 몸 정보로 구간을 정했는가 — 「내 몸에 맞춤」(구간이 2,000이어도 몸 정보로 정했으면 true, 백엔드 PR #100) */
+  bodyApplied: boolean;
   /** 점수가 없으면 null */
   gradeVersion: string | null;
   /** 두 목표. 점수가 없으면 빈 배열 */
@@ -275,8 +277,8 @@ export type KnownNameDto = { name: string; company: string | null };
 
 /**
  * `GET /products/compare`. 서로 다른 2~4개를 요청 순서대로. 카드(두 목표 점수 · 등급) + 1회 제공량 + 성분표 10줄.
- * 조회수 · 최근 본 기록을 남기지 않는다. 개수가 맞지 않으면 400 `INVALID_QUERY_PARAM`, 없거나 비활성인 제품이 하나라도
- * 있으면 404 `PRODUCT_NOT_FOUND`(어느 제품인지는 알려 주지 않는다). 기준: 백엔드 `origin/main` `e013826`의 `CompareResponse`
+ * 조회수 · 최근 본 기록을 남기지 않는다. 개수가 맞지 않으면 400 `INVALID_QUERY_PARAM`. 없거나 비활성인 제품은 `items`에서
+ * 빼고 `missingIds`로 알려 준다(남은 제품이 1개 이하여도 200). 기준: 백엔드 `origin/main` `454fbf0`(PR #100)의 `CompareResponse`
  */
 export type CompareDto = {
   goal: Goal;
@@ -288,6 +290,8 @@ export type CompareDto = {
     basis: "100g" | "100mL";
     nutrients: NutrientRowDto[];
   }[];
+  /** 요청했지만 없어진(없는 · 비활성) 제품 ID */
+  missingIds?: number[];
 };
 
 /**
@@ -372,6 +376,7 @@ export type ProductResult = {
   serving: { text: string; amount: number | null; unit: string | null } | null;
   basis: "100g" | "100mL";
   kcalBand: number;
+  bodyApplied: boolean;
   /** 목표별 결과. 점수가 없는 제품은 null이라, 점수를 꺼내려면 null 처리를 거쳐야 한다 */
   goals: Record<Goal, GoalResult> | null;
   nutrients: NutrientRow[];
@@ -441,4 +446,10 @@ export type CompareItem = {
   serving: ProductResult["serving"];
   basis: "100g" | "100mL";
   nutrients: NutrientRow[];
+};
+
+export type CompareResult = {
+  items: CompareItem[];
+  /** 없어진 제품 ID — 비교함에서 그 제품만 지운다 */
+  missingIds: string[];
 };

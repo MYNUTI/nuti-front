@@ -12,7 +12,10 @@ export function rememberOnboardingCompleted() {
   }
 }
 
-/** 서버 렌더에는 localStorage가 없어 false다. 첫 실행 분기는 브라우저에서 한다 */
+/**
+ * 서버 렌더에는 localStorage가 없어 false다. 1-5가 완료 이벤트를 한 번만 보내는 데 쓴다. 앱 입구(`/`)의 첫 실행
+ * 분기는 이 기록이 아니라 기기 목표 쿠키로 서버에서 한다(API 플랜 결정 2026-12-14)
+ */
 export function isOnboardingCompletedLocally(): boolean {
   try {
     if (typeof localStorage === "undefined") return false;
@@ -22,11 +25,38 @@ export function isOnboardingCompletedLocally(): boolean {
   }
 }
 
-/** 계정 삭제 뒤 이 기기를 처음 방문 상태로 돌릴 때 부른다(ACCT_008) */
+/** 계정 삭제 뒤 이 기기를 처음 방문 상태로 돌릴 때 부른다(ACCT_008). 홈 가이드 본 기록도 지운다 */
 export function forgetOnboardingCompleted() {
+  homeGuideSeenInMemory = false;
   try {
     localStorage.removeItem(ONBOARDING_COMPLETED_KEY);
+    localStorage.removeItem(HOME_GUIDE_SEEN_KEY);
   } catch {
     // 위 주석 참고
+  }
+}
+
+const HOME_GUIDE_SEEN_KEY = "nuti_home_guide_seen";
+// 저장이 막힌 브라우저는 이번 사용 동안만 기억한다(ONB_010 「기기 저장이 막힘」)
+let homeGuideSeenInMemory = false;
+
+/** 2-1g 홈 가이드를 닫았을 때(건너뛰기 · 시작하기 · 덮개 · 밝힌 자리 누름) 부른다. 다음에는 다시 띄우지 않는다(ONB_010) */
+export function rememberHomeGuideSeen() {
+  homeGuideSeenInMemory = true;
+  try {
+    localStorage.setItem(HOME_GUIDE_SEEN_KEY, "1");
+  } catch {
+    // 위 주석 참고
+  }
+}
+
+/** 이미 본 기기면 가이드를 생략한다. 서버 렌더에는 localStorage가 없어 false다 */
+export function isHomeGuideSeen(): boolean {
+  if (homeGuideSeenInMemory) return true;
+  try {
+    if (typeof localStorage === "undefined") return false;
+    return localStorage.getItem(HOME_GUIDE_SEEN_KEY) === "1";
+  } catch {
+    return false;
   }
 }

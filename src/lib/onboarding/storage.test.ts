@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   forgetOnboardingCompleted,
+  isHomeGuideSeen,
   isOnboardingCompletedLocally,
+  rememberHomeGuideSeen,
   rememberOnboardingCompleted,
 } from "@/lib/onboarding/storage";
 
@@ -40,5 +42,35 @@ describe("기기 온보딩 완료 기록", () => {
     expect(isOnboardingCompletedLocally()).toBe(false);
     expect(() => rememberOnboardingCompleted()).not.toThrow();
     expect(() => forgetOnboardingCompleted()).not.toThrow();
+  });
+});
+
+describe("2-1g 홈 가이드 본 기록", () => {
+  afterEach(() => {
+    forgetOnboardingCompleted();
+    vi.unstubAllGlobals();
+  });
+
+  it("보면 다시 띄우지 않고, 계정 삭제로 처음 방문 상태가 되면 다시 띄운다", () => {
+    stubLocalStorage();
+    expect(isHomeGuideSeen()).toBe(false);
+    rememberHomeGuideSeen();
+    expect(isHomeGuideSeen()).toBe(true);
+    forgetOnboardingCompleted();
+    expect(isHomeGuideSeen()).toBe(false);
+  });
+
+  it("저장이 막혀도 이번 사용 동안은 본 것으로 기억한다", () => {
+    const blocked = () => {
+      throw new DOMException("blocked", "SecurityError");
+    };
+    vi.stubGlobal("localStorage", {
+      getItem: blocked,
+      setItem: blocked,
+      removeItem: blocked,
+    });
+    expect(isHomeGuideSeen()).toBe(false);
+    rememberHomeGuideSeen();
+    expect(isHomeGuideSeen()).toBe(true);
   });
 });

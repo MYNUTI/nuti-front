@@ -15,10 +15,10 @@ import type { RankingGoal, RankingMajor } from "./model";
 import {
   DEFAULT_RANKING_SORT,
   filterSummary,
-  formatUpdatedDate,
   RANKING_GOAL_LABEL,
   rankingHref,
   writeFilterParams,
+  noResultTitle,
 } from "./format";
 import { readLastChip } from "./last-chip";
 import {
@@ -147,7 +147,6 @@ export function RankingHome({
   // 분류에 열린 칩이 있어도 합산 칩뿐이면 첫 화면 묶음이 빈다(서버가 합산 칩을 뺀다). 필터 없이 비면 「열린 종류가 없을 때」
   if (!failed && leaders.data && groups.length === 0 && !summary)
     return <NoneOpen />;
-  const updated = formatUpdatedDate(leaders.data?.updatedAt ?? null);
 
   return (
     <>
@@ -168,7 +167,8 @@ export function RankingHome({
         <CriteriaRow
           lines={[
             `${summary ? `${summary}, ` : ""}${RANKING_GOAL_LABEL[goal]} 목표로 종류마다 1위`,
-            updated && `${updated} 업데이트`,
+            // 날짜 줄은 두지 않는다(SRCH_007 12-11)
+            null,
           ]}
         />
 
@@ -193,14 +193,19 @@ export function RankingHome({
             </p>
           ) : groups.length === 0 ? (
             <EmptyState
-              // 필터에 맞는 묶음이 없을 때는 그림이 없어 중분류 순위의 필터 0건과 같게 둔다(남은 질문 33)
-              title="고른 조건에 맞는 제품이 없어요"
-              description="조건을 바꾸거나 필터를 초기화해 보세요."
+              // 필터에 맞는 묶음이 없을 때. 중분류 순위의 필터 0건과 같은 문장 · 버튼(SRCH_007 · K14). 종류를 고르지 않아 「제품」
+              title={noResultTitle(filters, "제품")}
+              description="필터를 풀거나 이름으로 찾아보세요."
               className="rounded-md bg-white"
               actions={
-                <Button kind="secondary" size="M" onClick={filter.reset}>
-                  필터 초기화
-                </Button>
+                <>
+                  <Button size="M" onClick={filter.reset}>
+                    필터 초기화
+                  </Button>
+                  <Button kind="tertiary" size="M" asChild>
+                    <Link href="/search">이름으로 찾기</Link>
+                  </Button>
+                </>
               }
             />
           ) : (

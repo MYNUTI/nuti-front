@@ -21,6 +21,8 @@ export type ProductCardItem = {
 export type ProductCardInput = Omit<ProductCardItem, "score" | "band"> & {
   score: number | null;
   band: ScoreBand | null;
+  /** 점수를 매기지 않는 종류(술 · 영유아식 등). 점수 링 · 「점수 없음」 없이 태그 자리에 「점수를 매기지 않아요」(【최종】 2-4) */
+  excluded?: boolean;
 };
 
 /** 이름이 브랜드와 같은 말로 시작하면 이름에서 뺀다(【최종】 2-4 메모 — 4-3 줄 이름도 같은 규칙) */
@@ -66,7 +68,8 @@ export function ProductCard({
         <span className="min-w-0 flex-1 truncate text-[12px] leading-4 text-text-sub">
           {product.brand}
         </span>
-        {product.score !== null && product.band !== null ? (
+        {product.excluded ? null : product.score !== null &&
+          product.band !== null ? (
           // 디자인은 S(32) 링을 30으로 줄여 놓았다. 부품 크기 S를 그대로 쓴다
           <ScoreRing score={product.score} band={product.band} size="S" />
         ) : (
@@ -79,6 +82,11 @@ export function ProductCard({
         {name}
       </span>
       <span className="flex h-11 flex-wrap content-start gap-1 overflow-hidden">
+        {product.excluded && (
+          <span className="rounded-[4px] bg-bg-band px-1.5 py-0.5 text-[11px] leading-4 font-bold text-text-sub">
+            점수를 매기지 않아요
+          </span>
+        )}
         {product.tags.map((t) => (
           <span
             key={t.label}

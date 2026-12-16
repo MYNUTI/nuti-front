@@ -10,6 +10,7 @@ import type {
 
 import type {
   BetterItem,
+  ExcludedProduct,
   Goal,
   GoalView,
   NutrientValue,
@@ -18,17 +19,20 @@ import type {
 
 export { API_GOAL, GRADE_BAND, SCREEN_GOAL, toScore };
 
-/**
- * 몸 정보를 쓰지 않으면 서버는 하루 2,000kcal로 감량 점수를 매긴다. 응답에 「내 몸에 맞춤」 여부가 따로 없어
- * 이 값과 다를 때만 맞춘 것으로 본다. 몸 정보로 계산한 값이 마침 2,000이면 표시되지 않는다(API 플랜 「남은 질문」)
- */
-const DEFAULT_KCAL_BAND = 2000;
-
-/** 디자인이 처음부터 보이는 줄. 나머지는 서버 순서대로 「영양성분 자세히 보기」에 넣는다 */
+/** 디자인이 처음부터 보이는 줄 */
 const MAIN_NUTRIENTS: readonly NutrientCode[] = [
   "CALORIES",
   "PROTEIN",
   "SUGAR",
+];
+
+/** 「영양성분 자세히 보기」로 펼치는 다섯 줄, 이 순서(RSLT_005 「펼치면 8줄」). 탄수화물 · 지방은 보이지 않는다 */
+const MORE_NUTRIENTS: readonly NutrientCode[] = [
+  "SATURATED_FAT",
+  "TRANS_FAT",
+  "CHOLESTEROL",
+  "SODIUM",
+  "DIETARY_FIBER",
 ];
 
 const OTHER_GOAL: Record<Goal, Goal> = { diet: "muscle", muscle: "diet" };
@@ -163,8 +167,7 @@ export function toScreenProduct(
       : null,
     ...mine,
     goal,
-    bodyFitKcal:
-      product.kcalBand === DEFAULT_KCAL_BAND ? null : product.kcalBand,
+    bodyFitKcal: product.bodyApplied ? product.kcalBand : null,
     patientFood: product.patientFoodNote !== null,
     preview: { [other]: toGoalView(product.goals[API_GOAL[other]]) },
     nutrition: {
@@ -173,13 +176,65 @@ export function toScreenProduct(
       main: MAIN_NUTRIENTS.flatMap(
         (code) => nutrients.find((n) => n.key === code) ?? [],
       ),
-      more: nutrients.filter((n) => !MAIN_NUTRIENTS.includes(n.key)),
+      more: MORE_NUTRIENTS.flatMap(
+        (code) => nutrients.find((n) => n.key === code) ?? [],
+      ),
     },
     better: toBetterItems(alternatives, goal),
+    // 서버는 A · B면 더 높은 제품이 있어도 TOP이라 수(`count`)로 「가장 높아요」를 가린다
+    topOfCategory:
+      product.goals[API_GOAL[goal]].better.status === "TOP" &&
+      product.goals[API_GOAL[goal]].better.count === 0,
     production:
       product.state === "ANALYZED" || product.state === "NO_SCORE"
         ? null
         : { label: product.stateLabel },
+    ...toPurchase(product.purchase),
+    saved: product.saved,
+  };
+}
+
+/** 응답에 줄이 아예 없을 때 쓸 이름 · 단위(「표시 없음」으로 보인다) */
+const NUTRIENT_FALLBACK: Record<NutrientCode, { label: string; unit: string }> =
+  {
+    CALORIES: { label: "칼로리", unit: "kcal" },
+    CARBOHYDRATE: { label: "탄수화물", unit: "g" },
+    SUGAR: { label: "당류", unit: "g" },
+    DIETARY_FIBER: { label: "식이섬유", unit: "g" },
+    PROTEIN: { label: "단백질", unit: "g" },
+    FAT: { label: "지방", unit: "g" },
+    SATURATED_FAT: { label: "포화지방", unit: "g" },
+    TRANS_FAT: { label: "트랜스지방", unit: "g" },
+    CHOLESTEROL: { label: "콜레스테롤", unit: "mg" },
+    SODIUM: { label: "나트륨", unit: "mg" },
+  };
+
+/**
+ * 점수를 매기지 않는 종류(`SCORE_EXCLUDED`) → 3-2 제품 결과(점수를 매기지 않는 종류, 【최종】 9846:19469).
+ * 영양성분은 처음부터 8줄을 100g(100mL)당 값만 보인다. 평가 말 · % · 막대는 없다(성인 하루 기준과 비교하지 않음, 12-13 결정).
+ * 서버가 생산 중단 라벨을 붙이지 않아(분류 판정이 먼저) 상태 글자도 없다
+ */
+export function toExcludedProduct(product: ApiProductResult): ExcludedProduct {
+  return {
+    id: product.id,
+    brand: product.brandLine,
+    category: product.category?.name ?? "",
+    name: product.name,
+    image: product.imageUrl
+      ? { src: product.imageUrl, size: PHOTO_SIZE }
+      : null,
+    unit: product.basis === "100mL" ? "mL" : "g",
+    nutrients: [...MAIN_NUTRIENTS, ...MORE_NUTRIENTS].map((code) => {
+      const row = product.nutrients.find((n) => n.nutrient === code);
+      return row
+        ? {
+            key: code,
+            label: row.label,
+            value: row.per100g.value,
+            unit: row.unit,
+          }
+        : { key: code, ...NUTRIENT_FALLBACK[code], value: null };
+    }),
     ...toPurchase(product.purchase),
     saved: product.saved,
   };

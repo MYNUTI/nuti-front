@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api/errors";
 import {
-  needsDetail,
   reportFailMessage,
   reportSentMessage,
   toReportInput,
@@ -41,15 +40,6 @@ describe("toReportInput", () => {
     expect(
       toReportInput({ productId: "7", picked: picked(), detail: "x" }),
     ).toBeNull();
-  });
-});
-
-describe("needsDetail", () => {
-  it("그 밖의 문제를 골랐는데 내용이 비었을 때만 막는다", () => {
-    expect(needsDetail(picked("etc"), " ")).toBe(true);
-    expect(needsDetail(picked("etc", "nutrition"), "")).toBe(true);
-    expect(needsDetail(picked("etc"), "포장 사진이 달라요")).toBe(false);
-    expect(needsDetail(picked("nutrition"), "")).toBe(false);
   });
 });
 

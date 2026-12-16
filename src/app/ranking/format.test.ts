@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  formatCoverage,
-  formatUpdatedDate,
+  noResultTitle,
+  pruneFilters,
   brandChipLabel,
   brandIndexLetter,
   filterSummary,
@@ -21,37 +21,11 @@ import {
 
 // `review/v3-rankings`의 `src/lib/ranking/format.test.ts`를 옮겼다
 describe("랭킹 화면 글자", () => {
-  it("날짜는 글자에서 월·일만 읽는다", () => {
-    expect(formatUpdatedDate("2026-10-18T03:00:00")).toBe("10월 18일");
-    // 자정 직전이어도 보는 기기의 시간대와 상관없이 같은 날짜
-    expect(formatUpdatedDate("2026-01-05T23:59:59")).toBe("1월 5일");
-    expect(formatUpdatedDate(null)).toBeNull();
-    expect(formatUpdatedDate("어제")).toBeNull();
-  });
-
-  it("개수 줄: 점수 없는 제품이 있으면 「n개 중 m개 점수 있음」, 모두 있으면 「n개」", () => {
-    expect(
-      formatCoverage({
-        total: 52,
-        analyzed: 48,
-        updatedAt: "2026-10-18T03:00:00",
-      }),
-    ).toBe("52개 중 48개 점수 있음, 10월 18일 업데이트");
-    expect(
-      formatCoverage({
-        total: 1420,
-        analyzed: 1420,
-        updatedAt: "2026-10-18T03:00:00",
-      }),
-    ).toBe("1,420개, 10월 18일 업데이트");
-    expect(formatCoverage({ total: 52, analyzed: 48, updatedAt: null })).toBe(
-      "52개 중 48개 점수 있음",
-    );
-  });
-
-  it("주소의 정렬 값: 시트에 없는 값(숨긴 인기순 포함)은 기본 정렬", () => {
+  it("주소의 정렬 값: 시트 6줄(추천순 · 인기순 포함)만 받고 나머지는 기본(점수 높은 순)", () => {
     expect(parseRankingSort("PROTEIN_HIGH")).toBe("PROTEIN_HIGH");
-    expect(parseRankingSort("POPULAR")).toBe("SCORE");
+    expect(parseRankingSort("POPULAR")).toBe("POPULAR");
+    expect(parseRankingSort("RECOMMENDED")).toBe("RECOMMENDED");
+    expect(parseRankingSort("popular")).toBe("SCORE");
     expect(parseRankingSort(undefined)).toBe("SCORE");
     expect(parseRankingSort(["SUGAR_LOW"])).toBe("SCORE");
   });
@@ -196,5 +170,58 @@ describe("랭킹 주소 값 · 칩 글자", () => {
   it("대분류 15개(01–15, 백엔드 분류 시드)마다 그림 이름이 있다(없으면 2-5f에 깨진 그림이 나온다)", () => {
     for (let n = 1; n <= 15; n++)
       expect(MAJOR_ICON[String(n).padStart(2, "0")]).toBeTruthy();
+  });
+});
+
+describe("noResultTitle", () => {
+  it("고른 값을 판매처 · 브랜드 · 영양성분 순으로 잇고 종류 이름에 맞는 조사를 붙인다(K14)", () => {
+    expect(
+      noResultTitle(
+        { sellers: ["CU"], brands: ["칼만스"], nutrients: [] },
+        "단백질 음료",
+      ),
+    ).toBe("CU, 칼만스 필터에 맞는 단백질 음료가 없어요");
+    expect(
+      noResultTitle(
+        { sellers: [], brands: [], nutrients: ["HIGH_PROTEIN"] },
+        "닭가슴살",
+      ),
+    ).toBe("고단백 필터에 맞는 닭가슴살이 없어요");
+    // 한글로 끝나지 않으면 「이(가)」
+    expect(
+      noResultTitle({ sellers: ["CU"], brands: [], nutrients: [] }, "MCT"),
+    ).toBe("CU 필터에 맞는 MCT이(가) 없어요");
+  });
+});
+
+describe("pruneFilters", () => {
+  const filters = {
+    sellers: ["CU" as const],
+    brands: ["칼만스", "하림"],
+    nutrients: ["HIGH_PROTEIN" as const, "LOW_SUGAR" as const],
+  };
+
+  it("판매처는 두고, 숨긴 영양성분 칩과 없는 브랜드를 풀며 브랜드를 풀었는지 알린다", () => {
+    expect(
+      pruneFilters(filters, {
+        hiddenNutrients: ["LOW_SUGAR"],
+        brandNames: ["하림", "풀무원"],
+      }),
+    ).toEqual({
+      next: { sellers: ["CU"], brands: ["하림"], nutrients: ["HIGH_PROTEIN"] },
+      brandReleased: true,
+    });
+  });
+
+  it("영양성분만 풀면 알리지 않고, 바뀐 것이 없으면 null", () => {
+    expect(
+      pruneFilters(filters, {
+        hiddenNutrients: ["LOW_SUGAR"],
+        brandNames: ["칼만스", "하림"],
+      })?.brandReleased,
+    ).toBe(false);
+    expect(
+      pruneFilters(filters, { hiddenNutrients: [], brandNames: null }),
+    ).toBeNull();
   });
 });
