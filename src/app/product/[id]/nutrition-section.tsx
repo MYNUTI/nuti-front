@@ -16,7 +16,7 @@ import type { NutrientValue, ProductResult } from "./model";
  * 값 · 1일 기준치 % · 적은 편/보통/많은 편은 기준마다 서버가 계산해 준 값을 그대로 쓴다.
  */
 
-function format(value: number, unit: string) {
+export function formatNutrient(value: number, unit: string) {
   // kcal·mg은 정수, g은 소수 첫째 자리(0이면 뗀다), 천 단위 쉼표(⑩ 공통 규칙 「숫자」)
   const rounded =
     unit === "g" ? Math.round(value * 10) / 10 : Math.round(value);
@@ -46,7 +46,7 @@ export function NutritionSection({
   // 【최종】 메모: 한 개 용량이 100g(100mL)과 다를 때만 붙인다
   const servingNote =
     serving && serving.amount !== 100 && calories != null
-      ? `${serving.label}(${serving.amount}${unit})는 ${format(calories, "kcal")}`
+      ? `${serving.label}(${serving.amount}${unit})는 ${formatNutrient(calories, "kcal")}`
       : null;
 
   return (
@@ -159,7 +159,7 @@ function Nutrient({
           <p className="text-body2 text-text-sub">{note}</p>
         </div>
         <p className="text-body1-medium text-text-strong">
-          {value === null ? "표시 없음" : format(value, unit)}
+          {value === null ? "표시 없음" : formatNutrient(value, unit)}
         </p>
       </div>
       {percent !== null && (

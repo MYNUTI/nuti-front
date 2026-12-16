@@ -46,7 +46,7 @@ const GOAL_CHIP =
   "flex h-9 items-center rounded-full bg-accent-blue-weak px-3.5 text-body2-bold text-accent-blue-text";
 
 /** 【최종】 가격 줄: 「쿠팡」 · 기준일은 14 회색, 판매가는 16 굵게. 올해가 아니면 연도까지 붙인다 */
-function CoupangPriceLine({ price }: { price: CoupangPrice }) {
+export function CoupangPriceLine({ price }: { price: CoupangPrice }) {
   const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
   return (
     <p className="flex flex-wrap items-baseline gap-x-1 pb-1 text-body2 text-text-sub">
@@ -89,7 +89,7 @@ function priceDate(iso: string) {
   return `${year === thisYear ? "" : `${year}년 `}${month}월 ${day}일`;
 }
 
-function Band() {
+export function Band() {
   return <div aria-hidden className="h-2 bg-bg-band" />;
 }
 

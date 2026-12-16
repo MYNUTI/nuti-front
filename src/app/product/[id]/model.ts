@@ -99,3 +99,26 @@ export type CoupangPrice =
 
 /** 더 맞는 제품 하나. diff는 지금 제품과 100g당 값을 비교해 가장 나아진 성분 두 개(API `items[].diffs`) */
 export type BetterItem = ProductCardItem & { diff: string };
+
+/** 3-2 제품 결과(점수를 매기지 않는 종류) — 술 · 영유아식 · 환자용 식품. 점수 · 순위 · 목표 · 이유 · 더 맞는 제품이 없다 */
+export type ExcludedProduct = Pick<
+  ProductResult,
+  | "id"
+  | "brand"
+  | "category"
+  | "name"
+  | "image"
+  | "coupangUrl"
+  | "coupangSoldOut"
+  | "coupangPrice"
+  | "saved"
+> & {
+  unit: "g" | "mL";
+  /** 영양성분 8줄(위 3줄 + 펼치는 5줄 순서), 100g(100mL)당 값만. 표시가 없으면 null */
+  nutrients: {
+    key: NutrientCode;
+    label: string;
+    value: number | null;
+    unit: string;
+  }[];
+};

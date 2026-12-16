@@ -134,15 +134,18 @@ export default function GradeGuidePage() {
               </span>
             }
           />
-          <ListRow
-            title="점수를 매기지 않는 종류"
-            description={
-              <span className="break-keep">
-                술, 영유아식, 환자용 식품은 점수를 매기지 않아요. 마시는 환자용
-                균형영양식은 단백질 음료와 함께 매겨요.
-              </span>
-            }
-          />
+          {/* 3-2 제품 결과(점수를 매기지 않는 종류)의 「점수 기준 보기 ›」가 이 줄로 온다 */}
+          <div id="score-excluded" className="scroll-mt-14">
+            <ListRow
+              title="점수를 매기지 않는 종류"
+              description={
+                <span className="break-keep">
+                  술, 영유아식, 환자용 식품은 점수를 매기지 않아요. 마시는
+                  환자용 균형영양식은 단백질 음료와 함께 매겨요.
+                </span>
+              }
+            />
+          </div>
         </section>
 
         <div className="flex flex-col gap-1 px-5 pt-4 text-body2 text-text-sub">

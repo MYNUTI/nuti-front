@@ -31,10 +31,10 @@ export default async function NoScorePage({
   const { id } = await params;
   const { state } = await searchParams;
   const detail = await getProductDetail(id);
-  // 점수 제외 종류는 3-2처럼 디자인이 나올 때까지 없는 제품으로 본다(API 플랜 「남은 질문」)
-  if (!detail || detail.state === "SCORE_EXCLUDED") notFound();
-  // 점수가 생긴 제품(분석이 끝남)은 3-2로 보낸다
-  if (detail.goals) redirect(`/product/${encodeURIComponent(id)}`);
+  if (!detail) notFound();
+  // 점수가 생긴 제품(분석이 끝남)과 점수를 매기지 않는 종류(분석 요청으로 보내지 않는다, 【최종】 9846:19880)는 3-2로 보낸다
+  if (detail.goals || detail.state === "SCORE_EXCLUDED")
+    redirect(`/product/${encodeURIComponent(id)}`);
 
   return (
     <>

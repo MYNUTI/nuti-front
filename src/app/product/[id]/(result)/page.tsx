@@ -16,6 +16,7 @@ import { ProductError } from "../product-error";
 import { ProductLoading } from "../product-loading";
 import { ProductViewLog } from "../product-view-log";
 import { API_GOAL, SCREEN_GOAL, toScore } from "../to-screen";
+import { ExcludedResultView } from "./excluded-result";
 import { ProductResultView } from "./product-result";
 
 export async function generateMetadata({
@@ -59,15 +60,25 @@ export default async function ProductPage({
   if (state === "error") return <ProductError />;
 
   const detail = await getProductDetail(id);
-  // 점수를 매기지 않는 종류(술 · 영유아식 · 환자용 등)는 결과 화면으로 열어야 하는데 그린 모양이 없다. 3-6으로 보내면
-  // 분석 요청으로 이어지고 서버가 409로 거절해, 디자인이 나올 때까지 없는 제품으로 본다(API 플랜 「남은 질문」)
-  if (!detail || detail.state === "SCORE_EXCLUDED") notFound();
+  if (!detail) notFound();
   // 이 서버 렌더(상세 조회 한 번)의 표식. 상세 조회 로그를 렌더마다 한 번만 보내는 데 쓴다(`ProductViewLog`)
   // 미리 보기 주소(`?state=`)는 확인용이라 실제 조회로 세지 않는다(「다른 목표로 보기」 `?preview=`는 실제 사용이라 센다)
   const viewLog =
     state === "no-goal" || state === "report-failed" ? null : (
       <ProductViewLog productId={detail.id} viewId={crypto.randomUUID()} />
     );
+  // 점수를 매기지 않는 종류(술 · 영유아식 · 환자용 식품)는 점수 자리 한 줄 + 성분값만(【최종】 9846:19469).
+  // 성분이 모자라도 「점수 없음」(3-6)보다 먼저 판정한다
+  if (detail.state === "SCORE_EXCLUDED") {
+    const queryClient = getQueryClient();
+    queryClient.setQueryData(productKeys.detail(id), detail);
+    return (
+      <HydrationBoundary state={dehydrate(queryClient)}>
+        <ExcludedResultView id={id} failPreview={state === "report-failed"} />
+        {viewLog}
+      </HydrationBoundary>
+    );
+  }
   // 점수가 없는 제품은 3-6 아직 점수가 없는 제품(검색이나 기록에서)이 맡는다(기능명세). 3-6 주소로 옮기면 그 화면이
   // 상세를 다시 불러 조회수 · 최근 본 기록 · 분석 요청 자동 등록이 두 번 남아, 받은 상세로 이 자리에서 그린다
   if (!detail.goals)
