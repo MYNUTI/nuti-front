@@ -23,7 +23,7 @@ export type CompareProduct = {
   per100: Record<CompareRowKey, number | null>;
   /** 1회 제공량 값(서버가 계산한 값). 값이 없는 줄은 null */
   perServing: Record<CompareRowKey, number | null>;
-  /** 1회 제공량의 양(g · mL). 모르면 null(3-5 1회 제공량으로 볼 때 「1회 양 모름」) */
+  /** 1회 제공량의 양(g · mL). 모르면 null(3-5 1회 제공량으로 볼 때 「1회 제공량 표시 없음」) */
   serving: number | null;
 };
 

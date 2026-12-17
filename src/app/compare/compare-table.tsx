@@ -247,7 +247,7 @@ export function CompareTable({
       return (
         <main className="flex min-h-0 flex-1 flex-col">
           <EmptyState
-            title="비교할 제품을 불러오지 못했어요"
+            title="제품 정보를 불러오지 못했어요"
             // 서버가 거절했으면(4xx) 다시 해도 같아 연결 문장을 빼고, 비교함 비우기로 빠져나가게 한다. 없어진 제품은 거절하지 않고 `missingIds`로 알려 준다
             description={
               isRejectedByServer(query.error)
@@ -382,7 +382,7 @@ export function CompareTable({
               {perServing && (
                 <span className="w-full truncate text-center text-caption text-text-sub">
                   {p.serving === null
-                    ? "1회 제공량 정보 없음"
+                    ? "1회 제공량 표시 없음"
                     : `1회 제공량 ${p.serving}${p.unit}`}
                 </span>
               )}
@@ -408,14 +408,14 @@ export function CompareTable({
                   className="flex h-13 items-center justify-center border-b border-line-default px-1.5"
                 >
                   {value === null ? (
-                    // 디자인 메모: 값이 없는 칸은 회색 「표시 없음」. 1회 양을 몰라 못 구한 값은 따로 적는다(「남은 질문」 24)
+                    // 디자인 메모: 값이 없는 칸은 회색 「표시 없음」. 1회 제공량을 몰라 못 구한 값은 「1회 제공량 표시 없음」(【최종】 3-5 1회 제공량 메모 · COMP_002)
                     <span className="text-body2 text-text-disabled">
                       {/* 열 단위로 그려 화면 읽기가 줄 이름을 모르니 칸마다 붙인다 */}
                       <span className="sr-only">{row.label} </span>
                       {perServing &&
                       p.serving === null &&
                       p.per100[row.key] !== null
-                        ? "1회 양 모름"
+                        ? "1회 제공량 표시 없음"
                         : "표시 없음"}
                     </span>
                   ) : (
@@ -513,7 +513,8 @@ export function CompareTable({
 }
 
 /*
- * 「+ 제품 추가」 열. 디자인 메모(MVP): → 2-2 점수 순위(담긴 제품의 중분류로 열기는 비교함 자료에 분류가 없어 `/ranking` 그대로).
+ * 「+ 제품 추가」 열. 【최종】 메모: 담긴 제품의 과반 중분류로 연 2-2, 과반이 없으면 하단 탭 「랭킹」과 같은 화면(마지막에 본 중분류).
+ * 비교 응답에 분류가 없어(백엔드 확인 요청) 늘 하단 탭과 같은 화면(`?from=tab`)으로 간다.
  * 4개가 찼으면 이동하지 않고 알림만.
  */
 function AddColumn({
@@ -559,7 +560,7 @@ function AddColumn({
       {layout}
     </button>
   ) : (
-    <Link href="/ranking" className={columnClass}>
+    <Link href="/ranking?from=tab" className={columnClass}>
       {layout}
     </Link>
   );

@@ -19,7 +19,9 @@ import {
 import { cn, isRemoteImage } from "@/lib/utils";
 import { ProductLink } from "@/components/common/product-link";
 
-import type { BetterItem } from "../../model";
+import type { Goal } from "@/lib/goal/types";
+
+import { MorePages, useBetterPages } from "../better-pages";
 
 type Current = CompareItem & {
   brand: string | null;
@@ -34,14 +36,17 @@ type Current = CompareItem & {
  */
 export function PickList({
   current,
-  items,
+  productId,
+  goal,
   basis,
 }: {
   current: Current;
-  items: readonly BetterItem[];
+  productId: string;
+  goal: Goal;
   /** 「다이어트 목표로, 지금 제품과 100g당 값을 비교했어요」 */
   basis: string;
 }) {
+  const { items, query } = useBetterPages(productId, goal);
   const compare = useCompare();
   const [toast, setToast] = useState<{ key: number; message: string } | null>(
     null,
@@ -142,6 +147,7 @@ export function PickList({
             );
           })}
         </ul>
+        <MorePages query={query} />
       </main>
 
       {compare.length > 0 && (

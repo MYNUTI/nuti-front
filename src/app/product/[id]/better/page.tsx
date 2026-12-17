@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
+import { HydrationBoundary } from "@tanstack/react-query";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { BackButton } from "@/components/common/back-button";
-import { ProductCard } from "@/components/common/product-card";
 import { SectionHeader } from "@/components/common/section-header";
 import { TopBar, TopBarButton } from "@/components/common/top-bar";
 import { IconSearch } from "@/components/icons";
@@ -11,6 +11,8 @@ import { readServerDeviceGoal } from "@/lib/goal/device.server";
 import { getAlternativesFirstPage } from "@/lib/product/server";
 
 import { SCREEN_GOAL, toBetterItems, toScore } from "../to-screen";
+import { BetterGrid } from "./better-grid";
+import { firstPageState } from "./first-page";
 
 export const metadata: Metadata = { title: "더 맞는 제품" };
 
@@ -20,7 +22,7 @@ export const metadata: Metadata = { title: "더 맞는 제품" };
  * 디자인 메모: 카드 → 그 제품 3-2 · 「제품 골라 비교하기 ›」 → 3-4 더 맞는 제품(동그라미로 골라 비교) · ‹ → 이전.
  * 더 높은 제품이 없으면 이 화면 대신 3-2(더 맞는 제품이 없을 때)의 안내로 보낸다.
  * 데이터는 GET /products/{id}/alternatives(내 목표 기준). 지금 제품의 이름 · 점수도 그 응답의 `current`로 그린다.
- * TODO: 첫 페이지(20개)만 그린다. 더 불러오는 화면이 정해지면 다음 페이지를 붙인다
+ * 첫 페이지는 서버가 그리고, 내리면 끝까지 이어 불러온다(【최종】 메모 「점수가 높은 제품을 모두 볼 때」, `BetterGrid`)
  */
 export default async function BetterPage({
   params,
@@ -60,13 +62,9 @@ export default async function BetterPage({
             제품 골라 비교하기 <span aria-hidden>›</span>
           </Link>
         </div>
-        <ul className="grid grid-cols-3 gap-x-2.5 gap-y-5 px-5 pt-1">
-          {better.map((p) => (
-            <li key={p.id}>
-              <ProductCard product={p} fluid />
-            </li>
-          ))}
-        </ul>
+        <HydrationBoundary state={firstPageState(id, goal, page)}>
+          <BetterGrid productId={id} goal={goal} />
+        </HydrationBoundary>
       </main>
     </div>
   );
