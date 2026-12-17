@@ -308,166 +308,176 @@ export function CompareTable({
       </div>
 
       {/* relative: 칸 안의 sr-only(absolute)가 이 상자를 기준으로 놓여 잘리게 한다. 없으면 문서 기준으로 놓여
-          오른쪽 밖 열의 sr-only가 문서 폭을 넓힌다(모바일에서 화면이 축소돼 보임) */}
+          오른쪽 밖 열의 sr-only가 문서 폭을 넓힌다(모바일에서 화면이 축소돼 보임).
+          【최종】 메모 · 11-23 대표 결정: 화면이 짧으면 세로로 내려 보되 맨 위 제품 이름 줄은 고정. 가로로 미는 상자 안에서는
+          페이지 스크롤로 머리 줄을 붙일 수 없어, 이 상자가 남은 높이만큼만 차지하고(min-h-0) 넘치면 안에서 세로로도 스크롤한다.
+          머리 줄은 sticky top, 행 이름 열은 sticky left, 두 쪽이 만나는 왼쪽 위 칸은 둘 다 */}
       <div
-        className="relative flex [scrollbar-width:none] overflow-x-auto"
+        className="relative min-h-0 [scrollbar-width:none] overflow-auto"
         ref={scrollerRef}
         onScroll={(event) => {
           const el = event.currentTarget;
-          setScroll({
-            start: el.scrollLeft / el.scrollWidth,
-            size: el.clientWidth / el.scrollWidth,
-          });
+          const start = el.scrollLeft / el.scrollWidth;
+          const size = el.clientWidth / el.scrollWidth;
+          // 가로 스크롤 표시만 위한 값이라 세로로 내릴 때는(값이 같으면) 다시 그리지 않는다
+          setScroll((prev) =>
+            prev.start === start && prev.size === size ? prev : { start, size },
+          );
         }}
       >
-        {/* 행 이름 열. 옆으로 밀어도 왼쪽에 남는다 */}
-        <div
-          className={cn(
-            "sticky left-0 z-10 w-[90px] shrink-0 bg-bg-page",
-            // 【최종】 4개 담았을 때 그림의 그림자. 3개는 그림이 없어 열 폭(132)과 같은 문턱으로 정했다.
-            // 2개일 때도 끝의 「+ 제품 추가」 열이 화면을 넘지만 【최종】 그림에는 그림자가 없다
-            products.length > 2 && "shadow-[4px_0_8px_rgba(0,0,0,0.08)]",
-          )}
-        >
+        {/* 열을 내용 높이로 두는 줄. 높이가 정해진 flex 상자에 열을 바로 두면 열이 보이는 높이로 줄어(stretch) 행 이름 열 바탕 ·
+            sticky 범위 · 「+ 제품 추가」 누르는 곳이 잘린다. w-max: 상자 폭으로 잡히면 행 이름 열의 sticky left가 그 폭에서 풀린다 */}
+        <div className="flex w-max">
+          {/* 행 이름 열. 옆으로 밀어도 왼쪽에 남는다 */}
           <div
             className={cn(
-              "flex items-end border-b border-line-default pb-3 pl-7 text-body2 text-text-sub",
-              headerHeight,
+              "sticky left-0 z-10 w-[90px] shrink-0 bg-bg-page",
+              // 【최종】 4개 담았을 때 그림의 그림자. 3개는 그림이 없어 열 폭(132)과 같은 문턱으로 정했다.
+              // 2개일 때도 끝의 「+ 제품 추가」 열이 화면을 넘지만 【최종】 그림에는 그림자가 없다
+              products.length > 2 && "shadow-[4px_0_8px_rgba(0,0,0,0.08)]",
             )}
           >
-            {basis}
-          </div>
-          <div className="flex h-20 items-center border-b border-line-default bg-bg-band pl-4 text-body2 text-text-sub">
-            점수
-          </div>
-          {ROWS.map((row) => (
             <div
-              key={row.key}
-              className="ml-4 flex h-13 items-center border-b border-line-default text-body2 text-text-sub"
-            >
-              {row.label}
-            </div>
-          ))}
-          <div className="h-[54px]" />
-        </div>
-
-        {products.map((p) => (
-          <section
-            key={p.id}
-            aria-label={p.name}
-            className={cn("shrink-0", column)}
-          >
-            <ProductLink
-              href={`/product/${p.id}`}
               className={cn(
-                "flex flex-col items-center gap-1.5 border-b border-line-default px-2.5 pt-2.5",
+                "sticky top-0 z-10 flex items-end border-b border-line-default bg-bg-page pb-3 pl-7 text-body2 text-text-sub",
                 headerHeight,
               )}
             >
-              {/* 꼬리표 자리. 단위가 섞였을 때만 이 열의 기준을 적는다 */}
-              <span className="h-5 text-caption text-text-sub">
-                {mixed && `100${p.unit}당`}
-              </span>
-              <Thumb>
-                <ComparePhoto key={p.image} src={p.image} />
-              </Thumb>
-              {p.brand && (
-                <span className="w-full truncate text-center text-[12px] leading-5 text-text-sub">
-                  {p.brand}
-                </span>
-              )}
-              <span className="line-clamp-2 w-full text-center text-body2-medium break-keep text-text-strong">
-                {p.name}
-              </span>
-              {perServing && (
-                <span className="w-full truncate text-center text-caption text-text-sub">
-                  {p.serving === null
-                    ? "1회 제공량 표시 없음"
-                    : `1회 제공량 ${p.serving}${p.unit}`}
-                </span>
-              )}
-            </ProductLink>
-            <div className="flex h-20 flex-col items-center justify-center gap-1 border-b border-line-default bg-bg-band">
-              {p.score !== null && p.band !== null ? (
-                <>
-                  <ScoreRing score={p.score} band={p.band} size="M" />
-                  <span className="text-caption-bold text-text-strong">
-                    {SCORE_BAND_LABEL[p.band]}
-                  </span>
-                </>
-              ) : (
-                // 담은 뒤 점수가 빠진 제품. 그린 모양이 없어 목록 카드와 같은 「점수 없음」(API 플랜 「남은 질문」)
-                <StatusTag status="noScore" />
-              )}
+              {basis}
             </div>
-            {ROWS.map((row) => {
-              const value = shown(p, row.key);
-              return (
-                <div
-                  key={row.key}
-                  className="flex h-13 items-center justify-center border-b border-line-default px-1.5"
-                >
-                  {value === null ? (
-                    // 디자인 메모: 값이 없는 칸은 회색 「표시 없음」. 1회 제공량을 몰라 못 구한 값은 「1회 제공량 표시 없음」(【최종】 3-5 1회 제공량 메모 · COMP_002)
-                    <span className="text-body2 text-text-disabled">
-                      {/* 열 단위로 그려 화면 읽기가 줄 이름을 모르니 칸마다 붙인다 */}
-                      <span className="sr-only">{row.label} </span>
-                      {perServing &&
-                      p.serving === null &&
-                      p.per100[row.key] !== null
-                        ? "1회 제공량 표시 없음"
-                        : "표시 없음"}
-                    </span>
-                  ) : (
-                    <span
-                      className={cn(
-                        "text-body1",
-                        best[row.key].has(p.id)
-                          ? "font-bold text-text-strong"
-                          : "text-text-body",
-                      )}
-                    >
-                      <span className="sr-only">{row.label} </span>
-                      {formatValue(value, row.unit)}
-                      {best[row.key].has(p.id) && (
-                        <span className="sr-only">, 목표에 더 맞음</span>
-                      )}
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-            <div className="flex h-[54px] items-center justify-center">
-              <Button
-                type="button"
-                kind="tertiary"
-                size="S"
-                aria-label={`${p.name} 제외하기`}
-                ref={(el) => {
-                  if (el) removeRefs.current.set(p.id, el);
-                  else removeRefs.current.delete(p.id);
-                }}
-                onClick={() => remove(p.id)}
+            <div className="flex h-20 items-center border-b border-line-default bg-bg-band pl-4 text-body2 text-text-sub">
+              점수
+            </div>
+            {ROWS.map((row) => (
+              <div
+                key={row.key}
+                className="ml-4 flex h-13 items-center border-b border-line-default text-body2 text-text-sub"
               >
-                제외하기
-              </Button>
-            </div>
-          </section>
-        ))}
+                {row.label}
+              </div>
+            ))}
+            <div className="h-[54px]" />
+          </div>
 
-        {/* 끝 열 「+ 제품 추가」(열 전체를 누름). 점수 줄 회색 바탕은 이 열까지 잇는다 */}
-        <AddColumn
-          className={column}
-          full={full}
-          // 1개만 담았으면 서버가 비교하지 않아 열이 없거나(처음부터 1개) 앞 결과의 1개다
-          needMore={compare.length === 1}
-          headerHeight={headerHeight}
-          onFull={() =>
-            showToast({
-              message: "4개가 다 찼어요. 하나를 제외하면 더 담을 수 있어요",
-            })
-          }
-        />
+          {products.map((p) => (
+            <section
+              key={p.id}
+              aria-label={p.name}
+              className={cn("shrink-0", column)}
+            >
+              <ProductLink
+                href={`/product/${p.id}`}
+                className={cn(
+                  // 세로로 내려도 위에 남는다. 가로로 밀면 행 이름 열(z-10) 밑으로 들어간다
+                  "sticky top-0 z-[5] flex flex-col items-center gap-1.5 border-b border-line-default bg-bg-page px-2.5 pt-2.5 focus-visible:-outline-offset-2",
+                  headerHeight,
+                )}
+              >
+                {/* 꼬리표 자리. 단위가 섞였을 때만 이 열의 기준을 적는다 */}
+                <span className="h-5 text-caption text-text-sub">
+                  {mixed && `100${p.unit}당`}
+                </span>
+                <Thumb>
+                  <ComparePhoto key={p.image} src={p.image} />
+                </Thumb>
+                {p.brand && (
+                  <span className="w-full truncate text-center text-[12px] leading-5 text-text-sub">
+                    {p.brand}
+                  </span>
+                )}
+                <span className="line-clamp-2 w-full text-center text-body2-medium break-keep text-text-strong">
+                  {p.name}
+                </span>
+                {perServing && (
+                  <span className="w-full truncate text-center text-caption text-text-sub">
+                    {p.serving === null
+                      ? "1회 제공량 표시 없음"
+                      : `1회 제공량 ${p.serving}${p.unit}`}
+                  </span>
+                )}
+              </ProductLink>
+              <div className="flex h-20 flex-col items-center justify-center gap-1 border-b border-line-default bg-bg-band">
+                {p.score !== null && p.band !== null ? (
+                  <>
+                    <ScoreRing score={p.score} band={p.band} size="M" />
+                    <span className="text-caption-bold text-text-strong">
+                      {SCORE_BAND_LABEL[p.band]}
+                    </span>
+                  </>
+                ) : (
+                  // 담은 뒤 점수가 빠진 제품. 그린 모양이 없어 목록 카드와 같은 「점수 없음」(API 플랜 「남은 질문」)
+                  <StatusTag status="noScore" />
+                )}
+              </div>
+              {ROWS.map((row) => {
+                const value = shown(p, row.key);
+                return (
+                  <div
+                    key={row.key}
+                    className="flex h-13 items-center justify-center border-b border-line-default px-1.5"
+                  >
+                    {value === null ? (
+                      // 디자인 메모: 값이 없는 칸은 회색 「표시 없음」. 1회 제공량을 몰라 못 구한 값은 「1회 제공량 표시 없음」(【최종】 3-5 1회 제공량 메모 · COMP_002)
+                      <span className="text-body2 text-text-disabled">
+                        {/* 열 단위로 그려 화면 읽기가 줄 이름을 모르니 칸마다 붙인다 */}
+                        <span className="sr-only">{row.label} </span>
+                        {perServing &&
+                        p.serving === null &&
+                        p.per100[row.key] !== null
+                          ? "1회 제공량 표시 없음"
+                          : "표시 없음"}
+                      </span>
+                    ) : (
+                      <span
+                        className={cn(
+                          "text-body1",
+                          best[row.key].has(p.id)
+                            ? "font-bold text-text-strong"
+                            : "text-text-body",
+                        )}
+                      >
+                        <span className="sr-only">{row.label} </span>
+                        {formatValue(value, row.unit)}
+                        {best[row.key].has(p.id) && (
+                          <span className="sr-only">, 목표에 더 맞음</span>
+                        )}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+              <div className="flex h-[54px] items-center justify-center">
+                <Button
+                  type="button"
+                  kind="tertiary"
+                  size="S"
+                  aria-label={`${p.name} 제외하기`}
+                  ref={(el) => {
+                    if (el) removeRefs.current.set(p.id, el);
+                    else removeRefs.current.delete(p.id);
+                  }}
+                  onClick={() => remove(p.id)}
+                >
+                  제외하기
+                </Button>
+              </div>
+            </section>
+          ))}
+
+          {/* 끝 열 「+ 제품 추가」(열 전체를 누름). 점수 줄 회색 바탕은 이 열까지 잇는다 */}
+          <AddColumn
+            className={column}
+            full={full}
+            // 1개만 담았으면 서버가 비교하지 않아 열이 없거나(처음부터 1개) 앞 결과의 1개다
+            needMore={compare.length === 1}
+            headerHeight={headerHeight}
+            onFull={() =>
+              showToast({
+                message: "4개가 다 찼어요. 하나를 제외하면 더 담을 수 있어요",
+              })
+            }
+          />
+        </div>
       </div>
 
       {/* 가로 스크롤 표시(옆에 더 있음). 【최종】 메모: 제품이 2개일 때도 늘 둔다 */}
@@ -535,7 +545,10 @@ function AddColumn({
     <>
       <span
         aria-hidden
-        className={cn("block border-b border-line-default", headerHeight)}
+        className={cn(
+          "sticky top-0 z-[5] block border-b border-line-default bg-bg-page",
+          headerHeight,
+        )}
       />
       <span
         aria-hidden
