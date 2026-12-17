@@ -4,6 +4,7 @@ import {
   type RequestItem,
   describeRequest,
   groupRequests,
+  justSentRowId,
   requestHref,
 } from "./requests";
 
@@ -109,5 +110,21 @@ describe("requestHref", () => {
     expect(requestHref({ ...base, status: "DONE", productId: "4" })).toBe(
       "/product/4",
     );
+  });
+});
+
+describe("방금 보낸 줄", () => {
+  it("날짜 자리에 「방금」을 쓴다", () => {
+    expect(describeRequest(base, now, true)).toBe("이름으로 요청, 방금");
+    expect(describeRequest({ ...base, via: "other" }, now, true)).toBe(
+      "방금 보냈어요",
+    );
+  });
+
+  it("3-6이 넘긴 요청 번호의 줄만 짚고, 사진 보내기 · 번호 없음은 없다", () => {
+    expect(justSentRowId("request", "42")).toBe("request-42");
+    expect(justSentRowId("photo", "42")).toBeNull();
+    expect(justSentRowId("request", null)).toBeNull();
+    expect(justSentRowId(null, "42")).toBeNull();
   });
 });

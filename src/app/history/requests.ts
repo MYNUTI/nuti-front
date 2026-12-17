@@ -69,20 +69,25 @@ function monthDay(at: string, now: Date) {
   return `${sameYear ? "" : `${year}년 `}${month}월 ${date}일`;
 }
 
-/** 줄 설명 한 줄 */
-export function describeRequest(request: RequestItem, now: Date) {
-  const date = monthDay(request.sentAt, now);
+/**
+ * 줄 설명 한 줄. 방금 보낸 줄은 날짜 자리에 「방금」(기능명세 CTRB_006 · 【최종】 4-3(방금 보냈을 때) 22705)
+ */
+export function describeRequest(
+  request: RequestItem,
+  now: Date,
+  justSent = false,
+) {
+  const date = justSent ? "방금" : monthDay(request.sentAt, now);
+  const sent = justSent ? "방금 보냈어요" : `${date}에 보냈어요`;
   if (request.kind === "correction") {
     if (request.status === "DONE") return "영양성분 값을 고쳤어요";
     if (request.status === "REJECTED")
       return "확인해 보니 지금 정보가 맞았어요.";
-    return `${date}에 보냈어요`;
+    return sent;
   }
   if (request.status === "DONE") return "점수가 나왔어요";
   // 확인 중(`REVIEWING`)은 운영자가 확인하는 단계라 분석 중과 같게 보낸 방법 · 날짜를 보인다
-  return request.via === "name"
-    ? `이름으로 요청, ${date}`
-    : `${date}에 보냈어요`;
+  return request.via === "name" ? `이름으로 요청, ${date}` : sent;
 }
 
 /**
@@ -96,4 +101,15 @@ export function requestHref(request: RequestItem) {
   return request.productId
     ? `/product/${encodeURIComponent(request.productId)}`
     : null;
+}
+
+/**
+ * 「방금」을 붙일 줄(4-3 방금 보냈을 때). 3-6 제품 요청은 응답의 요청 번호를 `?id=`로 넘겨 그 줄만 짚는다(맨 위 줄로
+ * 추정하면 옛 캐시 · 이미 받은 요청 · 사진 보내기에서 다른 줄에 붙는다). 사진 보내기(`photo`)는 아직 서버에 남지 않아 없다
+ */
+export function justSentRowId(
+  sent: "request" | "photo" | null,
+  sentId: string | null,
+): string | null {
+  return sent === "request" && sentId ? `request-${sentId}` : null;
 }

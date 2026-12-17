@@ -20,6 +20,7 @@ import type { RequestItem } from "./requests";
 import {
   describeRequest,
   groupRequests,
+  justSentRowId,
   KIND_LABEL,
   requestHref,
   STATUS_TAG,
@@ -49,22 +50,27 @@ const TOAST_ABOVE_BUTTONS = "bottom-[calc(145px+var(--safe-bottom))]";
  */
 export function RequestsTab({
   sent,
+  sentId,
   preview,
 }: {
   /** 3-6 제품 요청하기(`request`) · 3-7x · 3-8 이 사진 그대로 보내기(`photo`)에서 왔다 */
   sent: "request" | "photo" | null;
+  /** 3-6에서 보낸 요청 번호 */
+  sentId: string | null;
   /** 미리 보기 주소 값 `?state=empty · error` */
   preview: "empty" | "error" | null;
 }) {
   const router = useRouter();
   // 한 번만 띄우고 주소에서 `sent`만 뺀다(새로 고치거나 뒤로 와도 다시 뜨지 않게, 미리 보기 `state`는 남김)
   const [showSent] = useState(sent);
+  const [justSentId] = useState(() => justSentRowId(sent, sentId));
   const contributions = useMyContributions();
 
   useEffect(() => {
     if (!sent) return;
     const params = new URLSearchParams(window.location.search);
     params.delete("sent");
+    params.delete("id");
     router.replace(`/history?${params}`, { scroll: false });
   }, [sent, router]);
 
@@ -86,6 +92,7 @@ export function RequestsTab({
       <RequestsBody
         state={state}
         requests={requests}
+        justSentId={justSentId}
         // 「영양성분표가 필요한 제품」(`GET /analysis-requests/popular`)은 「찍기」(3-7)에 넘길 제품 ID가 응답에 없고
         // 3-7도 아직 API가 없어 3-7을 연결할 때 잇는다(그동안 0개처럼 숨긴다, API 플랜 「남은 질문」)
         needsLabel={[]}
@@ -104,11 +111,14 @@ export function RequestsTab({
 function RequestsBody({
   state,
   requests,
+  justSentId,
   needsLabel,
   onRetry,
 }: {
   state: "ok" | "error" | "loading";
   requests: RequestItem[];
+  /** 방금 보낸 줄(날짜 자리 「방금」) */
+  justSentId: string | null;
   needsLabel: {
     id: string;
     brand: string | null;
@@ -236,7 +246,11 @@ function RequestsBody({
                 {i > 0 && (
                   <div aria-hidden className="mx-5 h-px bg-line-default" />
                 )}
-                <RequestRow request={request} now={now} />
+                <RequestRow
+                  request={request}
+                  now={now}
+                  justSent={request.id === justSentId}
+                />
                 {/* 분석 못 함 줄 아래 「사진으로 숫자를 읽지 못했어요 · 다시 찍기 ›」(→ 3-7)는 사진 기여 API가 없어
                     분석 못 한 까닭이 사진이 아니라 숨긴다(3-7 연결 때, API 플랜 「남은 질문」) */}
               </li>
@@ -252,7 +266,15 @@ function RequestsBody({
   );
 }
 
-function RequestRow({ request, now }: { request: RequestItem; now: Date }) {
+function RequestRow({
+  request,
+  now,
+  justSent,
+}: {
+  request: RequestItem;
+  now: Date;
+  justSent: boolean;
+}) {
   const href = requestHref(request);
   const body = (
     <>
@@ -275,7 +297,7 @@ function RequestRow({ request, now }: { request: RequestItem; now: Date }) {
           {nameWithoutBrand(request.name, request.brand)}
         </span>
         <span className="text-body2 text-text-sub">
-          {describeRequest(request, now)}
+          {describeRequest(request, now, justSent)}
         </span>
       </span>
       <StatusTag status={STATUS_TAG[request.status]} className="shrink-0" />

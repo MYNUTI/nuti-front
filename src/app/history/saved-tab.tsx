@@ -14,6 +14,7 @@ import {
 } from "@/components/common/product-card";
 import { Toast } from "@/components/common/toast";
 import { IconHeart, IconHeartFill } from "@/components/icons";
+import { useIsLoggedIn } from "@/lib/auth/session";
 import { useDeviceGoal } from "@/lib/goal/device";
 import type { Goal } from "@/lib/goal/types";
 import {
@@ -36,7 +37,7 @@ import {
  * 비교함 줄, 「즐겨찾기 n개, 다이어트 목표」, 로그인 권유(로그인하지 않았을 때), 3열 사진 카드(홈 · 검색과 같은 카드,
  * ♡는 사진 오른쪽 위). 「더 맞는 제품」 줄은 없다(4-1에만).
  * - 카드 → 3-2. ♡ → 즐겨찾기 해제 — 카드가 빠지고 「저장을 풀었어요」 · 되돌리기(기능명세 「저장(♡), 즐겨찾기」, 그림 없음)
- * - 0개면 「아직 즐겨찾기한 제품이 없어요」, 못 불러오면 「즐겨찾기를 불러오지 못했어요」(그림 없음). 미리 보기 `?state=empty · error`
+ * - 0개면 「아직 즐겨찾기한 제품이 없어요」, 못 불러오면 「기록을 불러오지 못했어요」(기능명세 COMP_006). 미리 보기 `?state=empty · error`
  * 목록은 `GET /me/saved-products`(즐겨찾기한 순, 20개씩)다. ♡를 누르면 카드를 바로 빼고 즐겨찾기 API로 해제한다(실패하면 되돌려
  * 놓는다). 되돌리기는 다시 저장이라 서버가 새로 즐겨찾기한 것으로 보아 맨 앞에 온다.
  * 처음 불러오는 동안 · 다음 페이지 실패는 4-1과 같은 한 줄.
@@ -51,6 +52,7 @@ export function SavedTab({
   preview: "empty" | "error" | null;
 }) {
   const goal = useDeviceGoal() ?? serverGoal;
+  const loggedIn = useIsLoggedIn();
   const list = useInfiniteQuery(savedQueries.list(goal));
   // 훅 하나를 모든 카드가 같이 쓰고 `mutateAsync`로 받는다. 카드마다 훅을 두면 ♡를 누르자마자 카드를 빼서(부품이 떨어져)
   // `mutate`에 넘긴 콜백이 불리지 않고, `mutate`를 훅 하나로 여러 번 부르면 콜백은 마지막 호출에만 불린다.
@@ -178,7 +180,7 @@ export function SavedTab({
   if (state === "error")
     return (
       <ErrorState
-        title="즐겨찾기를 불러오지 못했어요"
+        title="기록을 불러오지 못했어요"
         retryKind="secondary"
         onRetry={() => void list.refetch()}
       />
@@ -235,18 +237,20 @@ export function SavedTab({
       >
         즐겨찾기 {count}개, {goalLabel} 목표
       </p>
-      {/* 로그인했으면 숨기는 건 로그인 상태를 잇는 API 작업 때(남은 질문 49) */}
-      <div className="flex items-center gap-2 px-5 py-3">
-        <Notice className="flex-1 rounded-md px-3.5">
-          로그인하면 폰을 바꿔도 기록이 남아요
-        </Notice>
-        <Link
-          href="/login"
-          className="flex h-9 shrink-0 items-center px-3 text-body2-medium text-brand-link"
-        >
-          로그인
-        </Link>
-      </div>
+      {/* 기능명세 COMP_006(12-13): 로그인했으면 숨긴다 */}
+      {!loggedIn && (
+        <div className="flex items-center gap-2 px-5 py-3">
+          <Notice className="flex-1 rounded-md px-3.5">
+            로그인하면 폰을 바꿔도 기록이 남아요
+          </Notice>
+          <Link
+            href="/login"
+            className="flex h-9 shrink-0 items-center px-3 text-body2-medium text-brand-link"
+          >
+            로그인
+          </Link>
+        </div>
+      )}
       <ul className="grid grid-cols-3 gap-x-2.5 gap-y-5 px-5 pt-1 pb-5">
         {items.map((item) => (
           <li key={item.id} className="relative min-w-0">

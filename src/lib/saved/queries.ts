@@ -61,7 +61,7 @@ function setDetailSaved(
 
 /**
  * `screenNotice`: 실패 문장을 화면이 직접 띄운다(3-2 · 4-4의 「저장하지 못했어요. 다시 눌러 주세요.」, 기능명세
- * 「저장(♡), 즐겨찾기」). 그때는 공통 알림 띠를 끈다. 아니면(4-1 등) 공통 알림 띠가 알린다
+ * 「저장(♡), 즐겨찾기」). 그때는 공통 알림 띠를 끈다(3-2 · 4-1 · 4-4). 아니면 공통 알림 띠가 알린다
  */
 type SavedMutationOptions = { screenNotice?: boolean };
 
