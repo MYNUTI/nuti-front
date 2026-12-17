@@ -2,10 +2,15 @@ import type { Metadata } from "next";
 
 import { readServerDeviceGoal } from "@/lib/goal/device.server";
 import { getRankingCategories } from "@/lib/ranking/server";
+import { publicPage } from "@/lib/seo";
 
 import { RankingHome } from "./ranking-home";
 
-export const metadata: Metadata = { title: "랭킹" };
+export const metadata: Metadata = publicPage("/ranking", {
+  title: "랭킹",
+  description:
+    "가공식품의 영양성분 점수 순위를 종류별로 모았어요. 다이어트 · 근육 증가 목표에 맞는 제품을 찾아보세요.",
+});
 
 /*
  * 2-2 점수 순위(종류를 고르지 않았을 때). 하단 탭 「랭킹」(?from=tab)으로 열면 마지막에 본 중분류가 있을 때

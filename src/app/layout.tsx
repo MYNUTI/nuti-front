@@ -7,6 +7,7 @@ import {
   iosSplashMedia,
   iosSplashPath,
 } from "@/lib/pwa";
+import { BASE_OPEN_GRAPH, SITE_DESCRIPTION, SITE_URL } from "@/lib/seo";
 import { InstallPromptCatcher } from "@/components/pwa/install-prompt-catcher";
 
 import { GoogleAnalytics } from "./google-analytics";
@@ -24,11 +25,15 @@ const pretendard = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "마이뉴티",
     template: "%s · 마이뉴티",
   },
-  description: "",
+  description: SITE_DESCRIPTION,
+  openGraph: BASE_OPEN_GRAPH,
+  twitter: { card: "summary_large_image" },
+  // 기본은 색인 차단. 검색에 노출할 페이지만 `publicPage`로 푼다
   robots: { index: false, follow: false },
   // 네이버 서치어드바이저 사이트 소유 확인. 값은 공개 확인용이라 비밀이 아니다
   verification: {

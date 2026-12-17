@@ -4,6 +4,7 @@ import { BackButton } from "@/components/common/back-button";
 import { TopBar } from "@/components/common/top-bar";
 import { DeviceDeleteRow } from "@/components/device-delete/device-delete-sheet";
 import { PolicyHeader, PolicySections } from "@/components/policy/policy-doc";
+import { publicPage } from "@/lib/seo";
 
 import {
   DELETE_REQUEST_EMAIL,
@@ -11,7 +12,10 @@ import {
   PRIVACY_SECTIONS,
 } from "./_fixtures";
 
-export const metadata: Metadata = { title: "개인정보 처리방침" };
+export const metadata: Metadata = publicPage("/privacy", {
+  title: "개인정보 처리방침",
+  description: "마이뉴티 개인정보 처리방침이에요.",
+});
 
 /*
  * 5-10 개인정보 처리방침(【최종】). 5-5 설정의 「개인정보 처리방침」, 5-6 가입 동의의 「보기」, 5-11 이용 통계의 「개인정보 처리방침 보기 ›」에서 온다.

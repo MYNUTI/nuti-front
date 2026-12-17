@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { readServerDeviceGoal } from "@/lib/goal/device.server";
 import { getRankingCategories } from "@/lib/ranking/server";
+import { publicPage } from "@/lib/seo";
 
 import { findMajor, majorOf } from "../model";
 import { parseRankingSort } from "../format";
@@ -14,10 +15,17 @@ export async function generateMetadata({
 }: PageProps<"/ranking/[code]">): Promise<Metadata> {
   const { code } = await params;
   const { majors } = await getRankingCategories();
+  const major = findMajor(majors, code);
   const name =
-    findMajor(majors, code)?.name ??
+    major?.name ??
     majorOf(majors, code)?.chips.find((c) => c.code === code)?.name;
-  return { title: name ? `${name} 랭킹` : "랭킹" };
+  if (!name) return { title: "랭킹" };
+  // 순위가 열리지 않은 대분류는 빈 화면이라 색인하지 않는다(sitemap과 같은 기준)
+  if (major?.chips.length === 0) return { title: `${name} 랭킹` };
+  return publicPage(`/ranking/${encodeURIComponent(code)}`, {
+    title: `${name} 랭킹`,
+    description: `${name} 제품의 영양성분 점수 순위예요. 다이어트 · 근육 증가 목표에 맞는 제품을 찾아보세요.`,
+  });
 }
 
 /*
