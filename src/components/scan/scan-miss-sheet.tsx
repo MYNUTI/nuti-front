@@ -61,15 +61,19 @@ export function ScanMissSheet({
 
 /**
  * 3-1 스캔(사진에서 바코드를 못 읽었을 때). 0-3x·3-1·카메라를 못 여는 곳에서 같은 틀을 쓴다.
- * 디자인 메모: 입력 형식 오류(브라우저가 못 여는 사진)도 같은 틀이라 못 읽은 이유를 나누지 않는다.
+ * 디자인 메모: 입력 형식 오류(브라우저가 못 여는 사진)도 같은 틀이고, 그때만 부제 아래 「JPG · PNG 사진으로 골라 주세요.」를
+ * 한 줄 더한다(기능명세 SCAN_002 11-23).
  */
 export function PhotoMissSheet({
   open,
   onOpenChange,
   onManual,
   onPickAgain,
+  formatError = false,
 }: {
   open: boolean;
+  /** 브라우저가 열지 못한 사진(형식 오류) */
+  formatError?: boolean;
   onOpenChange: (open: boolean) => void;
   /** 바코드 번호 입력. 없으면 버튼을 숨긴다(PC 안내 시트는 번호 입력을 두지 않는다) */
   onManual?: () => void;
@@ -83,6 +87,11 @@ export function PhotoMissSheet({
       title="사진에서 바코드를 못 읽었어요"
       description="바코드가 또렷하게 나온 사진을 골라 주세요."
     >
+      {formatError && (
+        <p className="text-body2 text-text-sub">
+          JPG · PNG 사진으로 골라 주세요.
+        </p>
+      )}
       <div className="mt-2 flex gap-2">
         {onManual && (
           <Button

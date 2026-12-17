@@ -6,7 +6,10 @@ import { useState } from "react";
 
 import { Button } from "@/components/common/button";
 import { BottomSheet } from "@/components/common/sheet";
-import { useImageBarcode } from "@/components/scan/scan-image-input";
+import {
+  PHOTO_READING,
+  useImageBarcode,
+} from "@/components/scan/scan-image-input";
 import { PhotoMissSheet } from "@/components/scan/scan-miss-sheet";
 import { useCameraPlace } from "@/components/scan/use-camera-place";
 import { cn } from "@/lib/utils";
@@ -44,6 +47,7 @@ export function NoCameraSheet({ closeHref }: { closeHref: string }) {
       {/* 두 시트가 번갈아 닫히며 내용이 빠지므로 「다른 사진 고르기」가 쓸 input은 시트 바깥에 둔다 */}
       {photo.input}
       <PhotoMissSheet
+        formatError={photo.formatError}
         open={open && miss}
         // ✕로 닫으면 처음 안내로 돌아간다
         onOpenChange={(next) => setMiss(next)}
@@ -105,7 +109,7 @@ export function NoCameraSheet({ closeHref }: { closeHref: string }) {
             disabled={photo.reading}
             onClick={photo.open}
           >
-            {photo.reading ? "읽는 중…" : "바코드 사진 올리기"}
+            {photo.reading ? PHOTO_READING : "바코드 사진 올리기"}
           </Button>
           <Button kind="secondary" asChild>
             <Link href="/search">이름으로 찾기</Link>

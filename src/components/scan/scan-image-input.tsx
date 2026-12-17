@@ -5,9 +5,14 @@ import { toGtin14 } from "@/lib/scan/gtin";
 import type { Gtin } from "@/lib/scan/types";
 import { getPhotoDetector } from "@/lib/scan/wasm";
 
+/** 브라우저가 열지 못한 사진(HEIC 등). 시트에 「JPG · PNG 사진으로 골라 주세요.」를 더한다 */
+class UnreadableImageError extends Error {}
+
 async function decodeImage(file: File): Promise<string | null> {
   const detector = await getPhotoDetector();
-  const bitmap = await createImageBitmap(file);
+  const bitmap = await createImageBitmap(file).catch(() => {
+    throw new UnreadableImageError();
+  });
   try {
     const [barcode] = await detector.detect(bitmap);
     return barcode?.rawValue ?? null;
@@ -26,8 +31,13 @@ async function decodeImage(file: File): Promise<string | null> {
  * 확정은 라이브 스트림에만 필요하다.
  *
  * 못 찾아도 다른 입력 방법으로 넘기지 않는다. 다시 고르면 해결되는 경우가 많으므로
- * 결과만 알린다. 바코드가 없는 사진과 열지 못한 사진은 화면에서 같은 안내라(3-1 사진 못 읽음) 이유를 넘기지 않는다.
+ * 결과만 알린다. 바코드가 없는 사진과 열지 못한 사진은 같은 시트(3-1 사진 못 읽음)이고, 열지 못한 사진(형식 오류)이면
+ * `formatError`가 참이라 시트가 「JPG · PNG 사진으로 골라 주세요.」를 더한다(기능명세 SCAN_002 11-23).
+ * 읽는 동안 버튼 글자는 「바코드를 읽고 있어요」(`PHOTO_READING`)
  */
+/** 사진을 읽는 동안 버튼 글자(기능명세 SCAN_002) */
+export const PHOTO_READING = "바코드를 읽고 있어요";
+
 export function useImageBarcode({
   onGtin,
   onMiss,
@@ -37,14 +47,17 @@ export function useImageBarcode({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState(false);
+  const [formatError, setFormatError] = useState(false);
 
   const handleFile = async (file: File) => {
     setReading(true);
+    setFormatError(false);
     let raw: string | null;
     try {
       raw = await decodeImage(file);
-    } catch {
+    } catch (error) {
       // WASM 로드 실패, 브라우저가 디코딩 못 하는 이미지 형식 등
+      setFormatError(error instanceof UnreadableImageError);
       onMiss();
       return;
     } finally {
@@ -73,5 +86,10 @@ export function useImageBarcode({
     />
   );
 
-  return { input, open: () => inputRef.current?.click(), reading };
+  return {
+    input,
+    open: () => inputRef.current?.click(),
+    reading,
+    formatError,
+  };
 }

@@ -6,6 +6,10 @@ import { useEffect, useState } from "react";
 import { detectCameraPlace } from "@/components/scan/camera-place";
 import { ScanStage } from "@/components/scan/scan-stage";
 import { logScanEvent } from "@/lib/logging/track";
+import {
+  forgetCameraAllowed,
+  isCameraAllowedBefore,
+} from "@/lib/scan/camera-allowed";
 import type { Gtin } from "@/lib/scan/types";
 
 import { CameraOff } from "./camera-off";
@@ -54,6 +58,8 @@ export function ScanEntry({
   manual?: boolean;
 }) {
   const router = useRouter();
+  // 0-3x 「카메라 다시 켜기」를 눌렀다
+  const [retried, setRetried] = useState(false);
   const [step, setStep] = useState<Step>(
     gtin || manual
       ? { name: "no-camera", gtin, fromUrl: !!gtin, manual, cameraOff: true }
@@ -70,10 +76,13 @@ export function ScanEntry({
     void queryCamera().then((state) => {
       if (cancelled) return;
       // 카메라 권한이 이미 거부돼 있었다(스캐너를 열기 전). 스캐너가 연 뒤 거부된 것은 아래 `onPermissionDenied`가 센다
-      if (state === "denied")
+      if (state === "denied") {
         logScanEvent({ result: "PERMISSION_DENIED", surface: "3-1" });
+        forgetCameraAllowed();
+      }
       setStep(
-        state === "granted"
+        // 권한 상태를 읽을 수 없는 브라우저는 이 기기에서 허용한 적이 있으면 바로 3-1(ONB_007)
+        state === "granted" || (state === "unknown" && isCameraAllowedBefore())
           ? { name: "scan" }
           : state === "denied"
             ? { name: "denied" }
@@ -87,6 +96,7 @@ export function ScanEntry({
 
   const retry = () => {
     // 【최종】 0-3x 아직 꺼져 있음: 거부로 확인되면 머물며 버튼 위 문장. 나머지는 스캐너가 다시 확인한다
+    setRetried(true);
     void queryCamera().then((state) => {
       setStep(
         state === "denied"
@@ -121,6 +131,8 @@ export function ScanEntry({
             initialFromUrl={step.name === "no-camera" && !!step.fromUrl}
             initialManualOpen={step.name === "no-camera" && step.manual}
             cameraOff={step.name === "no-camera" && step.cameraOff}
+            // 0-3x · 카메라를 못 여는 곳에서 카메라 없이 찾았다(점수 없는 제품은 3-6 전체 화면)
+            withoutCamera={step.name === "no-camera"}
             onPermissionDenied={
               step.name === "scan"
                 ? () => {
@@ -128,7 +140,9 @@ export function ScanEntry({
                       result: "PERMISSION_DENIED",
                       surface: "3-1",
                     });
-                    setStep({ name: "denied" });
+                    forgetCameraAllowed();
+                    // 「카메라 다시 켜기」로 열었다가 다시 거부되면 「아직 꺼져 있어요」(권한 상태를 읽을 수 없는 브라우저)
+                    setStep({ name: "denied", stillOff: retried });
                   }
                 : undefined
             }

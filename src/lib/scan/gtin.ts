@@ -40,24 +40,17 @@ export function toGtin14(code: string): Gtin {
   return digits.padStart(14, "0");
 }
 
-export type GtinInputCheck =
-  "empty" | "valid" | "checksum-mismatch" | "nonstandard-length";
-
 /**
- * 직접 입력한 숫자열을 판정한다. 숫자만 들어온다고 가정한다.
+ * 「바코드 번호로 찾기」(3-1 숫자로 입력)에 넣은 번호. 기능명세 SCAN_003 · DATA_001: 8자리 또는 13자리만 받고 체크 숫자를 본다.
+ * 비어 있거나 자리수가 다르면 `wrong-length`(조회하지 않는다, 칸 오류는 체크 숫자 오류와 같은 문장)
  *
- * **UPC-E(8자리 압축형)는 지원하지 않는다.** 숫자만으로는 EAN-8과 구별할 수 없어 EAN-8
- * 규칙으로 검사하므로, UPC-E 번호는 대부분 `checksum-mismatch`로, 약 10%는 우연히
- * `valid`로 판정된다. 조회 시에도 UPC-A로 펼치지 않고 0을 채우므로 다른 GTIN이 된다.
- * 카메라 경로는 `upc_e`를 포맷에서 빼서 같은 문제를 피한다. 국내 상품은 빈도가 낮다.
- *
- * 직접 입력 시트는 `empty`와 `checksum-mismatch`면 조회하지 않는다. 체크섬이 틀리면 서버도
- * 400으로 거절해 조회할 이유가 없다(디자인 메모: 입력칸 오류만 보인다). 자릿수가 표준이 아닌
- * 번호는 사내 코드나 비표준 바코드일 수 있어 그대로 조회한다. 빈 값을 막는 이유는 `toGtin14("")`가
- * `"00000000000000"`이라는 그럴듯한 값을 만들기 때문이다.
+ * UPC-E(8자리 압축형)는 지원하지 않는다. 숫자만으로는 EAN-8과 구별할 수 없어 EAN-8 규칙으로 검사하므로
+ * 대부분 `checksum-mismatch`, 약 10%는 우연히 `valid`가 된다(조회할 때도 UPC-A로 펼치지 않고 0을 채워 다른 GTIN이 된다).
+ * 카메라 경로는 `upc_e`를 포맷에서 빼서 같은 문제를 피한다. 국내 상품은 빈도가 낮다
  */
-export function checkGtinInput(digits: string): GtinInputCheck {
-  if (digits === "") return "empty";
-  if (!GTIN_LENGTHS.includes(digits.length)) return "nonstandard-length";
+export function checkManualGtin(
+  digits: string,
+): "valid" | "checksum-mismatch" | "wrong-length" {
+  if (digits.length !== 8 && digits.length !== 13) return "wrong-length";
   return isValidGtinChecksum(digits) ? "valid" : "checksum-mismatch";
 }

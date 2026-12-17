@@ -16,7 +16,10 @@ import { Toast } from "@/components/common/toast";
 import { TopBar, TopBarButton } from "@/components/common/top-bar";
 import { IconClose, IconHash, IconImage, IconSearch } from "@/components/icons";
 import { BarcodeScan } from "@/components/scan/barcode-scan";
-import { useImageBarcode } from "@/components/scan/scan-image-input";
+import {
+  PHOTO_READING,
+  useImageBarcode,
+} from "@/components/scan/scan-image-input";
 import { ScanManualSheet } from "@/components/scan/scan-manual-sheet";
 import {
   PhotoMissSheet,
@@ -65,6 +68,7 @@ export function ScanStage({
   initialFromUrl = false,
   initialManualOpen = false,
   cameraOff = false,
+  withoutCamera = false,
   onPermissionDenied,
 }: {
   /** 0-3x에서 사진으로 읽은 바코드. 들어오자마자 조회한다 */
@@ -78,6 +82,8 @@ export function ScanStage({
   initialManualOpen?: boolean;
   /** 카메라를 열지 않는다(PC·앱 안 브라우저에서 사진·번호로 찾을 때) */
   cameraOff?: boolean;
+  /** 0-3x · 카메라를 못 여는 곳에서 사진 · 번호로 찾았다. 카메라를 열지 않는 `cameraOff`와 따로다(0-3x 경로는 카메라를 끄지 않는다) */
+  withoutCamera?: boolean;
   /** 카메라 권한이 거부되면 부른다(0-3x로 보내기) */
   onPermissionDenied?: () => void;
 } = {}) {
@@ -164,6 +170,12 @@ export function ScanStage({
   const finding = gtin !== null && lookup.isPending && !offline;
   const foundId =
     lookup.data?.outcome === "RESULT" ? lookup.data.product.id : null;
+  // 카메라 없이(0-3x · 카메라를 못 여는 곳) 찾은 점수 없는 제품은 카메라 위 시트가 아니라 3-6 전체 화면(【최종】 0-3x 메모 ·
+  // 기능명세 SCAN_002). 제품이 없는 바코드(미등록 · 이름만 앎)는 그릴 제품 머리가 없어 시트로 둔다(UI 플랜 「남은 질문」)
+  const unscoredFullId =
+    withoutCamera && lookup.data?.outcome === "NO_SCORE"
+      ? lookup.data.product.id
+      : null;
 
   const showNotice = (text: string) =>
     setNotice((prev) => ({
@@ -205,27 +217,38 @@ export function ScanStage({
   // 주소(`?gtin=`)로 넘어온 바코드는 바꿔 가서 뒤로 가기가 들어오기 전 화면으로 간다
   const replaceOnFound = initialFromUrl && gtin === initialGtin;
   useEffect(() => {
-    if (!foundId) return;
-    const href = `/product/${encodeURIComponent(foundId)}`;
+    const href = foundId
+      ? `/product/${encodeURIComponent(foundId)}`
+      : unscoredFullId
+        ? `/contribute/product/${encodeURIComponent(unscoredFullId)}`
+        : null;
+    if (!href) return;
     if (replaceOnFound) router.replace(href);
     else router.push(href);
-  }, [foundId, replaceOnFound, router]);
+  }, [foundId, unscoredFullId, replaceOnFound, router]);
 
   const renderSheet = () => {
     // 찾는 중 시트는 화면 아래에 따로 그린다(ScanFindingSheet)
     if (gtin === null || lookup.isPending) return null;
     if (lookup.isError) {
       return (
+        // 기능명세 SCAN_002 · SCAN_003: 공통 「불러오지 못했을 때」 문장 + [다시 시도] [이름으로 찾기]
         <ScanMessageSheet
-          title="상품 정보를 불러오지 못했어요"
+          title="제품 정보를 불러오지 못했어요"
+          description="인터넷 연결을 확인하고 다시 시도해 주세요."
           action={
-            <Button
-              kind="secondary"
-              className="w-full"
-              onClick={() => lookup.refetch()}
-            >
-              다시 시도
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                kind="secondary"
+                className="flex-1"
+                onClick={() => lookup.refetch()}
+              >
+                다시 시도
+              </Button>
+              <Button kind="tertiary" className="flex-1" asChild>
+                <Link href="/search">이름으로 찾기</Link>
+              </Button>
+            </div>
           }
         />
       );
@@ -260,6 +283,7 @@ export function ScanStage({
   const outcome = lookup.data?.outcome;
   const noScore =
     gtin !== null &&
+    unscoredFullId === null &&
     (outcome === "NOT_FOUND" ||
       outcome === "NO_SCORE" ||
       outcome === "NAME_ONLY" ||
@@ -387,7 +411,7 @@ export function ScanStage({
               disabled={state.stage === "manual" || photo.reading}
               onClick={photo.open}
             >
-              {photo.reading ? "읽는 중…" : "바코드 사진 올리기"}
+              {photo.reading ? PHOTO_READING : "바코드 사진 올리기"}
             </ScanAction>
             {/* 디자인 메모: 이름으로 찾기 → 2-3 검색 */}
             <ScanAction icon={<IconSearch />} href="/search">
@@ -473,6 +497,7 @@ export function ScanStage({
       />
 
       <PhotoMissSheet
+        formatError={photo.formatError}
         open={photoMissOpen}
         onOpenChange={(open) => {
           setPhotoMissOpen(open);
