@@ -70,6 +70,8 @@ export function ScanStage({
   cameraOff = false,
   withoutCamera = false,
   onPermissionDenied,
+  onEntryManualDismiss,
+  inApp,
 }: {
   /** 0-3x에서 사진으로 읽은 바코드. 들어오자마자 조회한다 */
   initialGtin?: Gtin | null;
@@ -86,6 +88,16 @@ export function ScanStage({
   withoutCamera?: boolean;
   /** 카메라 권한이 거부되면 부른다(0-3x로 보내기) */
   onPermissionDenied?: () => void;
+  /**
+   * 들어올 때 연 「바코드 번호로 찾기」를 ✕ · 덮개로 닫았을 때. 메모: ✕ → 시트를 연 화면(0-3x · 카메라를 못 여는 곳).
+   * 이 화면의 「바코드 번호 입력」으로 다시 연 시트는 3-1에 머문다
+   */
+  onEntryManualDismiss?: () => void;
+  /**
+   * 앱 안 브라우저(카카오톡 등). 기능명세 SCAN_005(11-23): 막지 않고 카메라를 열어 보고, 열리면 카메라 위에
+   * 「이 앱 안에서는 카메라가 열리지 않을 수 있어요」 + [다른 브라우저로 열기], 안 열리면 `onCameraFail`(홈 위 시트)
+   */
+  inApp?: { externalUrl: string | null; onCameraFail: () => void };
 } = {}) {
   const router = useRouter();
   // 사진으로 읽어 넘어온 바코드도 체크 디지트가 틀리면 조회하지 않는다
@@ -130,6 +142,12 @@ export function ScanStage({
   const [source, setSource] = useState<ScanSource>("photo");
   const [photoMissOpen, setPhotoMissOpen] = useState(false);
   const [manualOpen, setManualOpen] = useState(initialManualOpen);
+  // 지금 열린 번호 입력이 들어올 때 연 것인지(닫으면 그 화면으로 돌아간다)
+  const manualFromEntry = useRef(initialManualOpen);
+  const openManual = () => {
+    manualFromEntry.current = false;
+    setManualOpen(true);
+  };
   const goBack = useGoBack("/home");
   const [slow, setSlow] = useState(false);
   const [missOpen, setMissOpen] = useState(false);
@@ -337,6 +355,10 @@ export function ScanStage({
               state.reason === "permission-denied" && (
                 <OnMount run={onPermissionDenied} />
               )}
+            {inApp && state.stage === "photo" && (
+              // 앱 안 브라우저에서 카메라가 열리지 않았다 → 홈 위 「카메라를 못 여는 곳」 시트(SCAN_005)
+              <OnMount run={inApp.onCameraFail} />
+            )}
             {/* 【최종】 메모: ✕ → 카메라를 열기 전 화면 */}
             <TopBar
               tone="dark"
@@ -347,6 +369,21 @@ export function ScanStage({
                 </TopBarButton>
               }
             />
+            {inApp && state.stage === "camera" && (
+              // 【최종】 3-1(앱 안에서 카메라가 열렸을 때 9846:19814): 카메라 위 안내 줄 + [다른 브라우저로 열기]
+              <div className="absolute inset-x-0 top-[calc(var(--safe-top)+52px)] z-10 flex items-center gap-2 bg-black/60 py-2 pr-2 pl-4">
+                <p className="min-w-0 flex-1 text-body2 text-white">
+                  이 앱 안에서는 카메라가 열리지 않을 수 있어요
+                </p>
+                {inApp.externalUrl && (
+                  <Button kind="text" size="S" asChild>
+                    <a href={inApp.externalUrl} className="text-brand-primary">
+                      다른 브라우저로 열기
+                    </a>
+                  </Button>
+                )}
+              </div>
+            )}
             {state.stage === "camera" && (
               // 조준 틀(세로 160) 아래 20
               <p
@@ -401,7 +438,7 @@ export function ScanStage({
             <ScanAction
               ref={manualButton}
               icon={<IconHash />}
-              onClick={() => setManualOpen(true)}
+              onClick={() => openManual()}
             >
               바코드 번호 입력
             </ScanAction>
@@ -482,7 +519,7 @@ export function ScanStage({
         }}
         onManual={() => {
           setMissOpen(false);
-          setManualOpen(true);
+          openManual();
         }}
       />
 
@@ -491,9 +528,18 @@ export function ScanStage({
         open={manualOpen}
         onOpenChange={(open) => {
           setManualOpen(open);
-          if (!open) restartReading();
+          if (open) return;
+          if (manualFromEntry.current && onEntryManualDismiss) {
+            onEntryManualDismiss();
+            return;
+          }
+          restartReading();
         }}
-        onSubmit={(value) => handleGtin(value, "manual")}
+        onSubmit={(value) => {
+          // 번호로 찾았으면 이 화면의 결과로 이어 가므로 닫아도 들어온 화면으로 돌아가지 않는다
+          manualFromEntry.current = false;
+          handleGtin(value, "manual");
+        }}
       />
 
       <PhotoMissSheet
@@ -505,7 +551,7 @@ export function ScanStage({
         }}
         onManual={() => {
           setPhotoMissOpen(false);
-          setManualOpen(true);
+          openManual();
         }}
         onPickAgain={() => {
           setPhotoMissOpen(false);

@@ -11,6 +11,8 @@ import {
   useImageBarcode,
 } from "@/components/scan/scan-image-input";
 import { PhotoMissSheet } from "@/components/scan/scan-miss-sheet";
+import { scanHandoffUrl } from "@/components/scan/scan-handoff";
+import { readDeviceGoal } from "@/lib/goal/device";
 import { useCameraPlace } from "@/components/scan/use-camera-place";
 import { cn } from "@/lib/utils";
 import { logScanEvent } from "@/lib/logging/track";
@@ -18,7 +20,7 @@ import { logScanEvent } from "@/lib/logging/track";
 /**
  * 3-1 스캔(카메라를 못 여는 곳). 카카오톡 같은 앱 안 브라우저나 PC에서 스캔을 누르면 2-1 홈 위에 뜬다.
  * 디자인 메모: 다른 브라우저로 열기 → 바깥 브라우저의 0-3 · 바코드 사진 올리기 → 3-2 · ✕ → 2-1 홈
- * 사진·번호로 찾으면 카메라 없이 쓰는 스캔 화면(/scan?gtin= · ?manual=1)에서 결과를 보인다.
+ * 사진·번호로 찾으면 카메라 없이 쓰는 스캔 화면(/scan?gtin= · ?manual=sheet — 번호 입력을 닫으면 뒤로 가 이 시트로 돌아온다)에서 결과를 보인다.
  */
 
 export function NoCameraSheet({ closeHref }: { closeHref: string }) {
@@ -51,7 +53,7 @@ export function NoCameraSheet({ closeHref }: { closeHref: string }) {
         open={open && miss}
         // ✕로 닫으면 처음 안내로 돌아간다
         onOpenChange={(next) => setMiss(next)}
-        onManual={pc ? undefined : () => router.push("/scan?manual=1")}
+        onManual={pc ? undefined : () => router.push("/scan?manual=sheet")}
         onPickAgain={() => {
           setMiss(false);
           photo.open();
@@ -88,8 +90,9 @@ export function NoCameraSheet({ closeHref }: { closeHref: string }) {
             <Button
               type="button"
               onClick={() => {
+                // 목표 · 갈 곳은 「#」 뒤에만 실어 새 브라우저에서 0-3을 바로 연다(SCAN_005 12-14)
                 window.location.href = openExternal(
-                  `${window.location.origin}/scan`,
+                  scanHandoffUrl(window.location.origin, readDeviceGoal()),
                 );
               }}
             >
@@ -99,7 +102,7 @@ export function NoCameraSheet({ closeHref }: { closeHref: string }) {
           {/* 【최종】 메모: 다른 브라우저 → 바코드 번호 입력 → 바코드 사진 올리기 → 이름으로 찾기 */}
           {!pc && (
             <Button kind="secondary" asChild>
-              <Link href="/scan?manual=1">바코드 번호 입력</Link>
+              <Link href="/scan?manual=sheet">바코드 번호 입력</Link>
             </Button>
           )}
           <Button
