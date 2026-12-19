@@ -5,6 +5,7 @@ import {
   fetchCompare,
   fetchProductByBarcode,
   fetchProductDetail,
+  postBarcodePick,
 } from "@/lib/product/api";
 import { mockAdapter, success } from "@/test/http";
 import { productCardDto, productResultDto } from "@/test/product";
@@ -15,6 +16,27 @@ function http(data: unknown) {
 }
 
 describe("상품 API", () => {
+  it("바코드 고르기는 숫자 제품 번호와 종류를 보낸다", async () => {
+    const { http: client, requests } = http({
+      barcode: "8801062633029",
+      productId: 7,
+      linked: false,
+      message: "알려 줘서 고마워요. 확인되면 다음부터 바로 나와요.",
+    });
+
+    await expect(
+      postBarcodePick(client, "08801062633029", {
+        productId: "7",
+        kind: "CONFIRM",
+      }),
+    ).resolves.toMatchObject({ productId: 7, linked: false });
+    expect(requests[0].url).toBe("/products/barcode/08801062633029/picks");
+    expect(JSON.parse(requests[0].data)).toEqual({
+      productId: 7,
+      kind: "CONFIRM",
+    });
+  });
+
   it("바코드 조회는 경로에 바코드를 넣고 화면 모델로 바꾼다", async () => {
     const { http: client, requests } = http({
       outcome: "RESULT",

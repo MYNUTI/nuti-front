@@ -14,6 +14,7 @@ import {
 import type { Goal } from "../model";
 import { ProductError } from "../product-error";
 import { ProductLoading } from "../product-loading";
+import { PickMarksCleanup } from "../pick-notice";
 import { ProductViewLog } from "../product-view-log";
 import { API_GOAL, SCREEN_GOAL, toScore } from "../to-screen";
 import { ExcludedResultView } from "./excluded-result";
@@ -88,6 +89,8 @@ export default async function ProductPage({
           product={detail}
           goal={(await readServerDeviceGoal()) ?? "WEIGHT_LOSS"}
         />
+        {/* 「이 제품인가요?」에서 점수 없는 제품을 골라 왔으면 표식만 지운다(3-6에서 알릴지는 남은 질문 110) */}
+        <PickMarksCleanup />
         {viewLog}
       </>
     );

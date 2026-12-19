@@ -62,6 +62,17 @@ export function stubLocalStorage(initial: Record<string, string> = {}) {
   return store;
 }
 
+/** 테스트 환경(node)에 없는 `sessionStorage`를 흉내 낸다 */
+export function stubSessionStorage(initial: Record<string, string> = {}) {
+  const store = new Map(Object.entries(initial));
+  vi.stubGlobal("sessionStorage", {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => store.set(key, String(value)),
+    removeItem: (key: string) => store.delete(key),
+  });
+  return store;
+}
+
 const channels = new Map<string, Set<FakeBroadcastChannel>>();
 const posted: { name: string; data: unknown }[] = [];
 

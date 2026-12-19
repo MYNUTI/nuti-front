@@ -14,6 +14,7 @@ import {
   SaveButton,
   ShareButton,
 } from "../product-actions";
+import { PickNotice } from "../pick-notice";
 import { ProductTopBar } from "../product-loading";
 import { ProductPhoto } from "../product-photo";
 import { ReportButton } from "../report-sheet";
@@ -50,6 +51,8 @@ export function ExcludedResultView({
       saved={product.saved}
       previewing={false}
     >
+      {/* 「이 제품인가요?」에서 왔으면 바코드를 이 제품으로 알리고 알림(3-2 바코드를 이 제품으로 이었을 때) */}
+      <PickNotice productId={product.id} />
       <div className="flex min-h-dvh flex-col bg-bg-page pt-safe">
         <ProductTopBar />
         <main

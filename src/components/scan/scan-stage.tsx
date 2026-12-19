@@ -7,6 +7,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useGoBack } from "@/components/common/back-button";
@@ -37,9 +38,16 @@ import {
 import { isValidGtinChecksum } from "@/lib/scan/gtin";
 import { notInDataBarcode } from "@/lib/logging/mapper";
 import { logScanEvent } from "@/lib/logging/track";
-import { useProductByBarcode } from "@/lib/product/queries";
+import {
+  usePickBarcodeProduct,
+  useProductByBarcode,
+} from "@/lib/product/queries";
+import { productKeys } from "@/lib/product/keys";
+import { PICKED_PARAM, rememberPickFor } from "@/lib/scan/pick";
 import type { Gtin, ScanSource } from "@/lib/scan/types";
 import { cn } from "@/lib/utils";
+
+import { ScanConfirmSheet, ScanMultipleSheet } from "./scan-pick-sheets";
 
 /*
  * 못 읽을 때의 시간 규칙(디자인 메모). 스캐너(lib/scan)의 15초 안내 대신 화면이 직접 센다.
@@ -162,8 +170,11 @@ export function ScanStage({
   const lookup = useProductByBarcode(gtin);
 
   const handleGtin = (value: Gtin, source: ScanSource) => {
-    // 정보가 틀렸어요 시트를 쓰는 동안 카메라가 다른 바코드를 잡아 대상이 바뀌거나 3-2로 떠나지 않게 한다
-    if (reportOpen && source === "camera") return;
+    // 정보가 틀렸어요 · 후보 시트(모달)를 쓰는 동안 카메라가 다른 바코드를 잡아 대상이 바뀌거나 3-2로 떠나지 않게 한다
+    const pickSheetOpen =
+      lookup.data?.outcome === "CANDIDATE" ||
+      lookup.data?.outcome === "MULTIPLE";
+    if ((reportOpen || pickSheetOpen) && source === "camera") return;
     // 【최종】 3-1 메모: 체크 디지트가 틀리면 조회하지 않는다. 직접 입력은 입력 칸에서 이미 거른다
     if (source !== "manual" && !isValidGtinChecksum(value)) {
       showNotice(CHECKSUM_NOTICE);
@@ -245,6 +256,21 @@ export function ScanStage({
     else router.push(href);
   }, [foundId, unscoredFullId, replaceOnFound, router]);
 
+  const pick = usePickBarcodeProduct();
+  // 「맞아요」를 보낸 후보. 응답을 기다리는 사이 시트를 닫으면 비운다
+  const confirmTarget = useRef<string | null>(null);
+  // 고르기를 받은 바코드. 서버는 다음 조회부터 바로 결과를 주는데 조회 캐시(staleTime Infinity)가 옛 후보 시트를 가려서,
+  // 3-1을 떠날 때 버린다(머무는 동안 버리면 지금 화면이 다시 조회해 이동이 겹친다)
+  const pickedGtins = useRef(new Set<Gtin>());
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    const picked = pickedGtins.current;
+    return () => {
+      for (const value of picked)
+        queryClient.removeQueries({ queryKey: productKeys.barcode(value) });
+    };
+  }, [queryClient]);
+
   const renderSheet = () => {
     // 찾는 중 시트는 화면 아래에 따로 그린다(ScanFindingSheet)
     if (gtin === null || lookup.isPending) return null;
@@ -281,11 +307,61 @@ export function ScanStage({
       );
     }
     if (lookup.data.outcome === "MULTIPLE") {
-      // TODO: 3-1 「바코드에 제품이 여러 개일 때」 시트가 정해지면 후보(candidates)를 보인다(UI 플랜 「남은 질문」 4)
+      // 고르면 서버에 쌓고(기기마다 기억해 다음 스캔부터 바로 결과) 그 제품 결과로 간다. 점수가 없는 제품은 3-2 주소가 3-6을 그린다
+      const { barcode } = lookup.data;
       return (
-        <ScanMessageSheet
-          title="이 바코드에 제품이 여러 개예요"
-          description="이름으로 찾아 주세요"
+        <ScanMultipleSheet
+          barcode={barcode}
+          candidates={lookup.data.candidates}
+          onPick={(candidate) => {
+            // 이동하기 전에 다시 눌러도 한 번만 보내고 한 번만 간다
+            if (pick.isPending || pick.isSuccess) return;
+            pick.mutate(
+              { barcode: gtin, productId: candidate.id, kind: "MULTIPLE" },
+              { onSuccess: () => pickedGtins.current.add(gtin) },
+            );
+            router.push(`/product/${encodeURIComponent(candidate.id)}`);
+          }}
+          onRequest={() =>
+            router.push(
+              `/contribute/request?gtin=${encodeURIComponent(barcode)}`,
+            )
+          }
+          onClose={later}
+        />
+      );
+    }
+    if (lookup.data.outcome === "CANDIDATE") {
+      const { barcode, candidate, knownName: name } = lookup.data;
+      return (
+        <ScanConfirmSheet
+          barcode={barcode}
+          knownName={name}
+          candidate={candidate}
+          busy={pick.isPending}
+          // 맞아요 → 서버에 알리고 3-2(바코드를 이 제품으로 이었을 때)에서 알림. 알리지 못했으면 알림 없이 결과만
+          onYes={() => {
+            confirmTarget.current = candidate.id;
+            pick.mutate(
+              { barcode: gtin, productId: candidate.id, kind: "CONFIRM" },
+              {
+                onSuccess: () => pickedGtins.current.add(gtin),
+                onSettled: (data) => {
+                  // 그사이 시트를 닫았으면(다른 바코드 · ✕) 옛 후보로 가지 않는다
+                  if (confirmTarget.current !== candidate.id) return;
+                  router.push(
+                    `/product/${encodeURIComponent(candidate.id)}${data ? `?${PICKED_PARAM}=1` : ""}`,
+                  );
+                },
+              },
+            );
+          }}
+          // 아니에요 → 2-3 검색. 이 탭에 바코드를 두고, 검색에서 고른 제품의 3-2가 이 바코드로 알린다(`lib/scan/pick.ts`)
+          onNo={() => {
+            rememberPickFor(gtin);
+            router.push("/search");
+          }}
+          onClose={later}
         />
       );
     }
@@ -296,7 +372,7 @@ export function ScanStage({
   // 3-6 아직 점수가 없는 제품
   // 점수만 없는 제품(NO_SCORE)은 서버에 제품이 있어 이름 · 회사를 보이고 제보할 수 있다(이름을 아는 바코드).
   // 이름만 아는 바코드(NAME_ONLY)는 바코드 이름 · 회사를 보이고, 제품이 없어 제보 대신 제품 요청하기다.
-  // 「이 제품인가요?」(CANDIDATE)는 그림이 보류(UI 플랜 「남은 질문」 4)라 그때까지 이름만 아는 바코드와 같게 보인다.
+  // 「이 제품인가요?」(CANDIDATE) · 여러 개(MULTIPLE)는 위 후보 시트가 맡는다.
   // 미등록(NOT_FOUND)은 응답에 이름이 없어 기본 시트다
   const outcome = lookup.data?.outcome;
   const noScore =
@@ -304,16 +380,13 @@ export function ScanStage({
     unscoredFullId === null &&
     (outcome === "NOT_FOUND" ||
       outcome === "NO_SCORE" ||
-      outcome === "NAME_ONLY" ||
-      outcome === "CANDIDATE")
+      outcome === "NAME_ONLY")
       ? gtin
       : null;
   const unscored =
     lookup.data?.outcome === "NO_SCORE" ? lookup.data.product : null;
   const knownName =
-    lookup.data?.outcome === "NAME_ONLY" || lookup.data?.outcome === "CANDIDATE"
-      ? lookup.data.knownName
-      : null;
+    lookup.data?.outcome === "NAME_ONLY" ? lookup.data.knownName : null;
   const named = unscored
     ? { brand: unscored.brandLine, name: unscored.name }
     : knownName
@@ -325,6 +398,8 @@ export function ScanStage({
     : "bottom-[calc(186px+12px+var(--safe-bottom))]";
   // 「나중에 할게요」 → 3-1 스캔(결과를 치우고 다시 비춘다)
   const later = () => {
+    // 「맞아요」를 보내는 중에 닫았으면 응답이 와도 이동하지 않는다
+    confirmTarget.current = null;
     setGtin(null);
     setPendingDismissed(true);
     restartReading();

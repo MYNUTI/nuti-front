@@ -13,10 +13,12 @@ import { IconChevronRight, IconClose } from "@/components/icons";
 import type { Goal } from "@/lib/goal/types";
 import { searchQueries, usePopularKeywords } from "@/lib/search/queries";
 import type { SearchSuggestion } from "@/lib/search/types";
+import { withPickMark } from "@/lib/scan/pick";
 import { cn } from "@/lib/utils";
 import { ProductLink } from "@/components/common/product-link";
 
 import { DEFAULT_SEARCH_SORT, type SearchSort } from "./sorts";
+import { usePicking } from "./pick-for";
 import { particleRo } from "./hangul";
 import { MAX_QUERY_LENGTH, PAGE_SIZE } from "./result-params";
 import { markSearchLog } from "./search-log";
@@ -396,9 +398,13 @@ function SuggestionRow({
 }: {
   item: Extract<SearchSuggestion, { type: "PRODUCT" }>;
 }) {
+  const picking = usePicking();
   return (
     <ProductLink
-      href={`/product/${encodeURIComponent(item.productId)}`}
+      href={withPickMark(
+        `/product/${encodeURIComponent(item.productId)}`,
+        picking,
+      )}
       className="flex items-center gap-3 px-5 py-2.5"
     >
       <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-bg-tint">

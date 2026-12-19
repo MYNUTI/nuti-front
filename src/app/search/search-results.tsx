@@ -17,10 +17,12 @@ import { useDeviceGoal } from "@/lib/goal/device";
 import type { Goal } from "@/lib/goal/types";
 import { logSearch } from "@/lib/logging/track";
 import type { ProductCardData } from "@/lib/product/types";
+import { withPickMark } from "@/lib/scan/pick";
 import { searchQueries } from "@/lib/search/queries";
 import { cn } from "@/lib/utils";
 
 import { particleWa } from "./hangul";
+import { usePicking } from "./pick-for";
 import {
   isSearchable,
   onlyScoreExcluded,
@@ -320,6 +322,7 @@ function ResultGrid({
   goal: Goal;
   className?: string;
 }) {
+  const picking = usePicking();
   return (
     <ul
       className={cn(
@@ -329,7 +332,11 @@ function ResultGrid({
     >
       {items.map((item) => (
         <li key={item.id} className="min-w-0">
-          <ProductCard product={toCardInput(item, goal)} fluid />
+          <ProductCard
+            product={toCardInput(item, goal)}
+            fluid
+            href={withPickMark(`/product/${item.id}`, picking)}
+          />
         </li>
       ))}
     </ul>
