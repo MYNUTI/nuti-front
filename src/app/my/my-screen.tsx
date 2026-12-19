@@ -22,6 +22,7 @@ import { usePickGoal } from "./goal/use-pick-goal";
 import { GOAL_LABEL, SCREEN_GOAL } from "./goals";
 import { PROVIDER_LABEL } from "./providers";
 import { toAccount } from "./to-account";
+import { DELETE_REQUEST_EMAIL } from "@/app/privacy/_fixtures";
 
 /** 들어올 때 띄울 알림 띠. body = 5-7b에서 맞춘 뒤, goal = 5-2에서 목표를 바꾼 뒤(previous로 되돌린다) */
 export type MyNotice = { kind: "body" } | { kind: "goal"; previous: Goal };
@@ -66,8 +67,10 @@ export function MyScreen({
     info.account ?? (summary.data ? toAccount(summary.data) : null);
   // 로그인 후 배치(알림 스위치 · 알림 문장). 미리 보기 계정이 있어도 로그인 후다
   const signedIn = loggedIn || info.account !== null;
-  // 문의하기 주소는 서버 설정값(`supportUrl`)이다. 비어 있으면(운영 서버는 2026-12-08 기준 비어 있다) 줄을 뺀다
-  const inquiryUrl = useMeSettings().data?.supportUrl ?? null;
+  // 문의하기 주소는 서버 설정값(`supportUrl`)이다. 비어 있으면(운영 서버는 2026-12-08 기준 비어 있다) 【최종】 5-1 메모 ·
+  // ACCT_003의 메일 앱 새 메일로 연다(받는 주소는 5-10b 보낼 곳과 같은 대표 메일 — 2026-12-14 대표 결정)
+  const inquiryUrl =
+    useMeSettings().data?.supportUrl || `mailto:${DELETE_REQUEST_EMAIL}`;
   // 뒤로 가기로 캐시된 5-1이 다시 보여도 지금 기기 목표를 보인다(서버 값은 그린 때의 쿠키)
   const deviceGoal = useDeviceGoal();
   const goal = deviceGoal ? SCREEN_GOAL[deviceGoal] : info.goal;
@@ -223,12 +226,8 @@ export function MyScreen({
             onClick={showNotifyToast}
           />
         )}
-        {inquiryUrl && (
-          <>
-            <Divider />
-            <ListRow title="문의하기" href={inquiryUrl} />
-          </>
-        )}
+        <Divider />
+        <ListRow title="문의하기" href={inquiryUrl} />
         <Divider />
         {/* 로그인하지 않아도 열린다 */}
         <ListRow title="이용 통계" href="/my/analytics" />

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { EMPTY_BODY_INPUT, type BodyInput, validateBody } from "./body-input";
+import {
+  EMPTY_BODY_INPUT,
+  type BodyInput,
+  validateBody,
+  suggestHeightCm,
+} from "./body-input";
 
 const NOW = new Date(2026, 10, 25);
 const VALID: BodyInput = {
@@ -29,17 +34,17 @@ describe("validateBody", () => {
     expect(validateBody(EMPTY_BODY_INPUT, NOW)).toEqual({
       ok: false,
       errors: {
-        gender: "성별을 골라 주세요",
-        birthYear: "출생 연도를 적어 주세요",
-        heightCm: "키를 적어 주세요",
-        weightKg: "체중을 적어 주세요",
+        gender: "성별을 골라 주세요.",
+        birthYear: "출생 연도를 적어 주세요.",
+        heightCm: "키를 적어 주세요.",
+        weightKg: "체중을 적어 주세요.",
       },
     });
   });
 
   it("공백만 있으면 빈 칸으로 본다", () => {
     const result = validateBody({ ...VALID, heightCm: "  " }, NOW);
-    expect(result.ok || result.errors.heightCm).toBe("키를 적어 주세요");
+    expect(result.ok || result.errors.heightCm).toBe("키를 적어 주세요.");
   });
 
   it("출생 연도는 1900부터 만 14세가 되는 해까지", () => {
@@ -52,7 +57,7 @@ describe("validateBody", () => {
     expect(year("1998.5")).toBe(false);
     const result = validateBody({ ...VALID, birthYear: "2013" }, NOW);
     expect(result.ok || result.errors.birthYear).toBe(
-      "1900~2012년 사이로 적어 주세요",
+      "출생 연도를 다시 확인해 주세요.",
     );
   });
 
@@ -68,6 +73,22 @@ describe("validateBody", () => {
     expect(ok({ weightKg: "250" })).toBe(true);
     expect(ok({ weightKg: "24" })).toBe(false);
     expect(ok({ weightKg: "abc" })).toBe(false);
+  });
+
+  it("키를 m로 적었으면(3 미만) cm로 바꿀지 묻는다", () => {
+    expect(suggestHeightCm("1.75")).toBe(175);
+    expect(suggestHeightCm("1.755")).toBe(176);
+    expect(suggestHeightCm("175")).toBeNull();
+    expect(suggestHeightCm("0")).toBeNull();
+    expect(suggestHeightCm("")).toBeNull();
+    const result = validateBody({ ...VALID, heightCm: "1.75" }, NOW);
+    expect(result.ok || result.errors.heightCm).toBe(
+      "cm 로 적어 주세요. 175cm 로 바꿀까요?",
+    );
+    const range = validateBody({ ...VALID, heightCm: "260" }, NOW);
+    expect(range.ok || range.errors.heightCm).toBe(
+      "키는 100~250cm 사이로 적어 주세요.",
+    );
   });
 
   it("숫자 · 소수점만 받는다(지수 · 16진수 · 2진수 · 소수점 여럿 · 음수 · 0은 범위 오류)", () => {

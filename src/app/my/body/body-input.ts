@@ -1,7 +1,7 @@
 /*
  * 5-7 내 몸에 맞추기 입력 값과 검사. 값 이름 · 범위는 백엔드 `PUT /me/body-profile`(BodyProfileRequest · BodyProfileService)과 같다.
  * 범위: 출생 연도 1900 ~ 만 14세가 되는 해, 키 100~250cm, 체중 25~250kg.
- * 범위 밖 문장은 【최종】 메모가 「ACCT_010 표대로」인데 그 표를 열지 못해 임시 문장이다(UI 플랜 남은 질문 82).
+ * 오류 문장은 기능명세 ACCT_010(빈 칸 · 범위 밖 · 키를 m로 적었을 때, UI 플랜 남은 질문 82에서 풀림).
  */
 
 import type { ActivityLevel, BodyValues, Gender } from "@/lib/body/types";
@@ -61,15 +61,18 @@ const DECIMAL = /^\d+(\.\d+)?$/;
  * 칸 글자를 숫자로. 빈 칸은 null, 형식이 틀리면 NaN(범위 검사에서 걸린다).
  * `Number()`는 0x64 · 1e2 같은 표기도 받아서 숫자 · 소수점만 받는다. 전각 숫자(１７５)는 NFKC로 보통 숫자로 바꾼다
  */
-function parseNumber(raw: string, pattern: RegExp) {
+function parseNumber(
+  raw: string,
+  pattern: RegExp,
+  // 키 · 체중은 소수 한 자리에서 반올림한다. 키를 m로 적었는지 볼 때는 반올림하지 않는다(1.75 → 1.8 → 180cm가 되지 않게)
+  round = pattern === DECIMAL,
+) {
   const text = raw.normalize("NFKC").trim();
   if (text === "") return null;
   if (!pattern.test(text)) return Number.NaN;
   // 백엔드 저장 칸(height_cm · weight_kg)이 소수 한 자리라 그 자리에서 반올림한다. 5-7b 계산도 이 값을 쓴다.
   // 172.55 * 10은 1725.4999…라 글자에 e1을 붙여 10배를 정확히 만든다
-  return pattern === DECIMAL
-    ? Math.round(Number(`${text}e1`)) / 10
-    : Number(text);
+  return round ? Math.round(Number(`${text}e1`)) / 10 : Number(text);
 }
 
 /** 백엔드가 「올해」를 한국 시간으로 정해(`LocalDate.now(KST)`) 같은 기준으로 맞춘다 */
@@ -82,6 +85,15 @@ export function koreanYear(now: Date) {
   );
 }
 
+/**
+ * 키를 m로 적은 것 같으면(0보다 크고 3 미만, 예: 1.75) 바꿀 cm 값(175). 아니면 null. 5-7 칸 아래 [바꾸기]가 이 값으로 바꾼다
+ */
+export function suggestHeightCm(raw: string): number | null {
+  const meters = parseNumber(raw, DECIMAL, false);
+  if (meters === null || !(meters > 0 && meters < 3)) return null;
+  return Math.round(meters * 100);
+}
+
 export function validateBody(
   input: BodyInput,
   now = new Date(),
@@ -89,22 +101,26 @@ export function validateBody(
   const errors: BodyErrors = {};
   const maxBirthYear = koreanYear(now) - MIN_AGE;
 
-  if (!input.gender) errors.gender = "성별을 골라 주세요";
+  // 문장은 기능명세 ACCT_010(빈 칸 · 범위 밖 11-22 대표 확정 · 키를 m로 적었을 때)
+  if (!input.gender) errors.gender = "성별을 골라 주세요.";
 
   const birthYear = parseNumber(input.birthYear, YEAR);
-  if (birthYear === null) errors.birthYear = "출생 연도를 적어 주세요";
+  if (birthYear === null) errors.birthYear = "출생 연도를 적어 주세요.";
   else if (!(birthYear >= MIN_BIRTH_YEAR && birthYear <= maxBirthYear))
-    errors.birthYear = `${MIN_BIRTH_YEAR}~${maxBirthYear}년 사이로 적어 주세요`;
+    errors.birthYear = "출생 연도를 다시 확인해 주세요.";
 
   const heightCm = parseNumber(input.heightCm, DECIMAL);
-  if (heightCm === null) errors.heightCm = "키를 적어 주세요";
+  const meters = suggestHeightCm(input.heightCm);
+  if (heightCm === null) errors.heightCm = "키를 적어 주세요.";
+  else if (meters !== null)
+    errors.heightCm = `cm 로 적어 주세요. ${meters}cm 로 바꿀까요?`;
   else if (!(heightCm >= HEIGHT.min && heightCm <= HEIGHT.max))
-    errors.heightCm = `${HEIGHT.min}~${HEIGHT.max}cm 사이로 적어 주세요`;
+    errors.heightCm = `키는 ${HEIGHT.min}~${HEIGHT.max}cm 사이로 적어 주세요.`;
 
   const weightKg = parseNumber(input.weightKg, DECIMAL);
-  if (weightKg === null) errors.weightKg = "체중을 적어 주세요";
+  if (weightKg === null) errors.weightKg = "체중을 적어 주세요.";
   else if (!(weightKg >= WEIGHT.min && weightKg <= WEIGHT.max))
-    errors.weightKg = `${WEIGHT.min}~${WEIGHT.max}kg 사이로 적어 주세요`;
+    errors.weightKg = `체중은 ${WEIGHT.min}~${WEIGHT.max}kg 사이로 적어 주세요.`;
 
   if (
     Object.keys(errors).length > 0 ||
