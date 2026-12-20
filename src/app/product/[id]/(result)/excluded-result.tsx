@@ -82,7 +82,7 @@ export function ExcludedResultView({
                 <p className="text-[16px] leading-[26px] font-medium text-text-strong">
                   점수를 매기지 않는 종류예요
                 </p>
-                {/* 【최종】 메모: → 5-4 점수는 어떻게 매기나(「점수를 매기지 않는 종류」 줄) */}
+                {/* 【최종】 메모: → 5-4 점수는 어떻게 매기나(「점수를 매기지 않는 카테고리」 줄 — 5-4 그림의 제목) */}
                 <Link
                   href="/grade-guide#score-excluded"
                   className="flex items-center text-[13px] leading-5 font-medium text-text-sub"
