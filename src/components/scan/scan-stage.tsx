@@ -17,6 +17,7 @@ import { Toast } from "@/components/common/toast";
 import { TopBar, TopBarButton } from "@/components/common/top-bar";
 import { IconClose, IconHash, IconImage, IconSearch } from "@/components/icons";
 import { BarcodeScan } from "@/components/scan/barcode-scan";
+import { InAppCameraNotice } from "@/components/scan/in-app-camera-notice";
 import {
   PHOTO_READING,
   useImageBarcode,
@@ -445,19 +446,7 @@ export function ScanStage({
               }
             />
             {inApp && state.stage === "camera" && (
-              // 【최종】 3-1(앱 안에서 카메라가 열렸을 때 9846:19814): 카메라 위 안내 줄 + [다른 브라우저로 열기]
-              <div className="absolute inset-x-0 top-[calc(var(--safe-top)+52px)] z-10 flex items-center gap-2 bg-black/60 py-2 pr-2 pl-4">
-                <p className="min-w-0 flex-1 text-body2 text-white">
-                  이 앱 안에서는 카메라가 열리지 않을 수 있어요
-                </p>
-                {inApp.externalUrl && (
-                  <Button kind="text" size="S" asChild>
-                    <a href={inApp.externalUrl} className="text-brand-primary">
-                      다른 브라우저로 열기
-                    </a>
-                  </Button>
-                )}
-              </div>
+              <InAppCameraNotice externalUrl={inApp.externalUrl} />
             )}
             {state.stage === "camera" && (
               // 조준 틀(세로 160) 아래 20

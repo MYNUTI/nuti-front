@@ -17,7 +17,13 @@ import {
   type CameraPlace,
   detectCameraPlace,
 } from "@/components/scan/camera-place";
+import { InAppCameraNotice } from "@/components/scan/in-app-camera-notice";
+import {
+  consumeHandoff,
+  labelHandoffUrl,
+} from "@/components/scan/scan-handoff";
 import { useCameraPlace } from "@/components/scan/use-camera-place";
+import { readDeviceGoal } from "@/lib/goal/device";
 
 import { setLabelPhoto } from "../label-photo";
 import { fitLongEdge, PHOTO_BYTES_MAX, PHOTO_TYPES } from "./photo-size";
@@ -66,6 +72,23 @@ export function LabelCamera({
   const [helpOpen, setHelpOpen] = useState(false);
   const [reading, setReading] = useState(false);
   const [error, setError] = useState(0);
+  // 앱 안 브라우저의 「다른 브라우저로 열기」 주소. 목표 · 갈 곳은 「#」 뒤에만, 찍던 제품은 「?」에(`labelHandoffUrl`)
+  const externalUrl =
+    place?.kind === "in-app" && place.openExternal
+      ? place.openExternal(
+          labelHandoffUrl(
+            window.location.origin,
+            readDeviceGoal(),
+            new URLSearchParams(nextQuery),
+          ),
+        )
+      : null;
+
+  // 다른 브라우저로 열려 왔으면 「#」 뒤의 목표를 기기에 저장하고 지운다(찍던 제품은 「?」로 이미 와 있다)
+  useEffect(() => {
+    const cleaned = consumeHandoff(window.location);
+    if (cleaned) window.history.replaceState(window.history.state, "", cleaned);
+  }, []);
 
   // 뒤 카메라를 연다. 화면을 떠나면 끈다
   useEffect(() => {
@@ -255,7 +278,7 @@ export function LabelCamera({
             onRetry={retry}
           />
         ) : (
-          <CannotOpen place={place} />
+          <CannotOpen place={place} externalUrl={externalUrl} />
         )}
         <div aria-hidden className="h-2 bg-bg-band" />
         <section className="flex flex-col gap-3 px-5 py-6">
@@ -303,6 +326,10 @@ export function LabelCamera({
             </TopBarButton>
           }
         />
+        {/* 앱 안 브라우저에서 카메라가 열렸으면 카메라 위 안내 줄(3-1과 같다, CTRB_003 11-23) */}
+        {camera === "live" && place?.kind === "in-app" && (
+          <InAppCameraNotice externalUrl={externalUrl} />
+        )}
         <p className="absolute inset-x-0 bottom-[30px] px-6 text-center text-body1 text-white">
           영양성분표가 틀 안에
           <br />다 들어오게 찍어 주세요
@@ -407,9 +434,15 @@ const TIPS = [
  * (바깥으로 열 방법이 없는 앱은 버튼을 뺀다). PC: 「PC에서는 카메라를 쓰기 어려워요」만(메모).
  * 그 밖에 카메라가 없거나 다른 앱이 쓰는 중이라 못 연 경우는 그림이 없어 PC와 같은 틀에 임시 제목(남은 질문 45)
  */
-function CannotOpen({ place }: { place: CameraPlace | null }) {
+function CannotOpen({
+  place,
+  externalUrl,
+}: {
+  place: CameraPlace | null;
+  /** 바깥으로 열 방법이 없는 앱이면 null(버튼을 뺀다) */
+  externalUrl: string | null;
+}) {
   if (place?.kind === "in-app") {
-    const { openExternal } = place;
     return (
       <div className="flex flex-col px-5 pt-2 pb-6">
         <h1 className="text-title1 text-text-strong">
@@ -420,15 +453,9 @@ function CannotOpen({ place }: { place: CameraPlace | null }) {
         <p className="pt-2 text-body2 text-text-sub">
           다른 브라우저에서 열면 바로 찍을 수 있어요.
         </p>
-        {openExternal && (
-          <Button
-            type="button"
-            className="mt-6"
-            onClick={() => {
-              window.location.href = openExternal(window.location.href);
-            }}
-          >
-            다른 브라우저로 열기
+        {externalUrl && (
+          <Button type="button" className="mt-6" asChild>
+            <a href={externalUrl}>다른 브라우저로 열기</a>
           </Button>
         )}
       </div>
