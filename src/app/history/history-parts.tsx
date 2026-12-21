@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 
+import { useIsLoggedIn } from "@/lib/auth/session";
+
 import { useCompare } from "@/components/compare/compare-store";
 
 /* 4-1 · 4-4 위 비교함 줄. 비교함에 담긴 게 있을 때만(→ 3-5 제품 비교) */
@@ -25,7 +27,9 @@ export function CompareStrip() {
 
 /* 4-1e · 4-4e 빈 상태 아래 「다른 폰에서 쓰던 기록이 있다면 로그인 ›」(→ 5-6a 로그인) */
 export function EmptyLoginLink() {
-  // 로그인했는지에 따라 숨기는 건 로그인 상태를 잇는 API 작업 때(남은 질문 48)
+  // 로그인 권유라 로그인했으면 숨긴다(4-4 로그인 줄과 같다, COMP_006 12-13)
+  const loggedIn = useIsLoggedIn();
+  if (loggedIn) return null;
   return (
     <Link
       href="/login"

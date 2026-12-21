@@ -12,6 +12,7 @@ import { Toast } from "@/components/common/toast";
 import { IconCheck } from "@/components/icons";
 
 import type { MovedRecords } from "./_fixtures";
+import { doneSections } from "./to-done";
 
 /** moved: 처음 가입하며 이 기기 기록을 옮김 · returning: 이미 가입한 계정이라 합침 · empty: 옮길 기록 없음 · move-failed: 옮기기 실패 */
 export type DoneState = "moved" | "returning" | "empty" | "move-failed";
@@ -39,7 +40,9 @@ export function DoneScreen({
   fromBody: boolean;
 }) {
   const [toastId, setToastId] = useState(0);
-  const showRecords = state === "moved" || state === "returning";
+  // 이미 가입한 계정도 합친 기록이 없으면 줄 · 부제를 숨긴다(제목은 그대로 「다시 로그인했어요」)
+  const sections = doneSections(state, records);
+  const showRecords = sections.records;
 
   return (
     <div className="flex min-h-dvh flex-col bg-bg-page pt-safe">
@@ -55,7 +58,7 @@ export function DoneScreen({
             {PROVIDER_LABEL[provider]} 계정으로{" "}
             {state === "returning" ? "다시 로그인했어요" : "연결했어요"}
           </h1>
-          {SUBTITLE[state] && (
+          {sections.subtitle && SUBTITLE[state] && (
             <p className="text-body1 break-keep text-text-sub">
               {SUBTITLE[state]}
             </p>

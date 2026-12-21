@@ -70,11 +70,14 @@ export function RequestForm({
     // 성공 뒤에도 4-3으로 바꿔 가기(화면 이동)가 끝날 때까지 폼이 남아 있어, 그동안 다시 보내지 않게 한다
     if (request.isPending || request.isSuccess) return;
     request.mutate(toRequestInput({ name, brand, gtin, originKeyword }), {
-      onSuccess: () => {
+      onSuccess: (result) => {
         if (gtin) addRequestedHere(gtin);
-        // 「보냈어요…」 알림은 4-3이 `sent`를 보고 띄운다
+        // 「보냈어요…」 알림은 4-3이 `sent`를 보고 띄우고, 그 요청 줄(`id`)의 날짜 자리에 「방금」을 쓴다.
+        // 서버가 같은 요청을 이미 받았으면 기존 요청 번호가 와서 그 줄에 붙는다
         // 바꿔 가서 뒤로 가기에 다 적은 폼이 다시 열려 한 번 더 보내지 않게 한다
-        router.replace("/history?tab=requests&sent=request");
+        router.replace(
+          `/history?tab=requests&sent=request&id=${encodeURIComponent(result.requestId)}`,
+        );
       },
       onError: (error) => setFailed(requestFailMessage(error)),
     });

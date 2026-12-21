@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  checkGtinInput,
+  checkManualGtin,
   gtinCheckDigit,
   isValidGtinChecksum,
   toGtin14,
@@ -66,20 +66,20 @@ describe("toGtin14", () => {
   });
 });
 
-describe("checkGtinInput", () => {
-  it("빈 값만 제출 불가로 본다 — toGtin14가 0 열네 개를 만들기 때문이다", () => {
-    expect(checkGtinInput("")).toBe("empty");
+describe("checkManualGtin", () => {
+  it("8 · 13자리이고 체크 숫자가 맞으면 valid", () => {
+    expect(checkManualGtin("8801062633029")).toBe("valid");
+    expect(checkManualGtin("96385074")).toBe("valid");
   });
 
-  it.each(VALID)("%s (%s)는 valid", (code) => {
-    expect(checkGtinInput(code)).toBe("valid");
+  it("체크 숫자가 틀리면 checksum-mismatch", () => {
+    expect(checkManualGtin("8801062633028")).toBe("checksum-mismatch");
   });
 
-  it("체크디짓이 틀리면 경고 대상이다", () => {
-    expect(checkGtinInput("8801062633028")).toBe("checksum-mismatch");
-  });
-
-  it("표준 자릿수가 아니면 체크섬보다 먼저 알린다", () => {
-    expect(checkGtinInput("880106")).toBe("nonstandard-length");
+  it("비어 있거나 8 · 13자리가 아니면 조회하지 않는다(12 · 14자리 포함, SCAN_003)", () => {
+    expect(checkManualGtin("")).toBe("wrong-length");
+    expect(checkManualGtin("880106")).toBe("wrong-length");
+    expect(checkManualGtin("012345678905")).toBe("wrong-length");
+    expect(checkManualGtin("00012345678905")).toBe("wrong-length");
   });
 });

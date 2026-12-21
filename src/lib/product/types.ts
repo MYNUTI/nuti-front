@@ -340,6 +340,25 @@ export type ScanResultDto =
       knownName: null;
     };
 
+/**
+ * `POST /products/barcode/{barcode}/picks` 입력. `CONFIRM`: 「이 제품인가요?」에 맞아요(또는 아니에요 → 검색에서 고른 제품),
+ * `MULTIPLE`: 바코드에 제품이 여러 개일 때 고른 제품. 서버가 기기(계정)마다 기억해 다음 스캔부터 바로 결과를 연다.
+ * 서로 다른 2명이 같은 제품을 고르면 운영 확인 대기에 올리고, `CONFIRM`이면 바코드를 그 제품에 바로 잇는다(`linked`).
+ * 비로그인 가능. 기준: 백엔드 `origin/main` `2bcd4f4` `BarcodePickController` · 배포 Swagger(2026-12-19)
+ */
+export type BarcodePickRequestDto = {
+  productId: number;
+  kind: "CONFIRM" | "MULTIPLE";
+};
+
+export type BarcodePickDto = {
+  barcode: string;
+  productId: number;
+  linked: boolean;
+  /** 알림 문장(「알려 줘서 고마워요. 확인되면 다음부터 바로 나와요.」) */
+  message: string;
+};
+
 // ── 화면 모델 ────────────────────────────────────────────────────────────────
 
 export type Amount = AmountDto;

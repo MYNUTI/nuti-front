@@ -6,25 +6,29 @@ import { BottomCta } from "@/components/common/bottom-cta";
 import { Button } from "@/components/common/button";
 import { BottomSheet } from "@/components/common/sheet";
 import { TextField } from "@/components/common/text-field";
-import { checkGtinInput, toGtin14 } from "@/lib/scan/gtin";
+import { logScanEvent } from "@/lib/logging/track";
+import { checkManualGtin, toGtin14 } from "@/lib/scan/gtin";
 import type { Gtin } from "@/lib/scan/types";
 
 /**
  * 3-1 스캔(숫자로 입력). 카메라 위 바텀시트에서 바코드 아래 번호를 받는다.
  *
- * 디자인 메모: 체크 숫자가 틀리면 입력칸 오류 + 도움말 자리에 문장, 입력값은 그대로 두고
- * 「찾기」는 계속 누를 수 있다. 그래서 틀린 번호로는 조회하지 않고 오류만 다시 보인다.
- * 빈 값만 막고 자릿수가 표준이 아닌 번호는 그대로 조회한다(사내 코드·비표준 바코드일 수 있음, `checkGtinInput`).
+ * 디자인 메모 · 기능명세 SCAN_003: 체크 숫자가 틀림 · 8 · 13자리가 아님 · 비어 있음이면 조회하지 않고 입력칸 오류 +
+ * 도움말 자리에 문장, 입력값은 그대로 두고 「찾기」는 회색으로 막지 않는다(`checkManualGtin`).
+ * 화면에서 거른 체크섬 오류는 스캔 실패 로그를 남긴다(API 플랜 12-18).
  * 숫자 외 문자는 입력 즉시 버려서 하이픈이 섞인 번호를 붙여넣어도 받는다.
  */
 export function ScanManualSheet({
   open,
   onOpenChange,
   onSubmit,
+  surface = "3-1",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (gtin: Gtin) => void;
+  /** 스캔 실패 로그의 화면 코드(이 시트를 연 화면) */
+  surface?: string;
 }) {
   const formId = useId();
   // 예전 폼처럼 열자마자 입력칸에 초점을 둔다. iOS는 사용자가 직접 누르지 않으면 키보드를 띄우지 않을 수 있다
@@ -47,12 +51,7 @@ export function ScanManualSheet({
       initialFocus={inputRef}
       footer={
         <BottomCta>
-          <Button
-            type="submit"
-            form={formId}
-            className="flex-1"
-            disabled={digits === ""}
-          >
+          <Button type="submit" form={formId} className="flex-1">
             찾기
           </Button>
         </BottomCta>
@@ -62,10 +61,18 @@ export function ScanManualSheet({
         id={formId}
         onSubmit={(event) => {
           event.preventDefault();
-          const check = checkGtinInput(digits);
-          if (check === "empty") return;
-          if (check === "checksum-mismatch") {
+          const check = checkManualGtin(digits);
+          if (check !== "valid") {
             setMismatch(true);
+            if (check === "checksum-mismatch")
+              logScanEvent({
+                result: "CHECKSUM_FAIL",
+                // 카메라 · 사진 경로와 같은 14자리로 남긴다
+                barcode: toGtin14(digits),
+                surface,
+              });
+            // 「찾기」 버튼을 눌렀을 때 칸으로 돌려 오류 문장을 읽게 한다(칸에서 「이동」으로 보내면 이미 칸이라 다시 읽히지 않는다 — UI 남은 질문 45)
+            inputRef.current?.focus();
             return;
           }
           onSubmit(toGtin14(digits));

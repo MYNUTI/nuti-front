@@ -43,9 +43,6 @@ export function ScanNoScoreSheet({
       : requested === "mine"
         ? "이미 요청하셨어요. 분석이 끝나면 바로 볼 수 있어요."
         : null;
-  // 기본 모양의 설명. 이름을 아는 바코드는 그 자리에 제품 줄이 온다(그림)
-  const description =
-    status ?? (named ? null : "찾는 분이 많으면 먼저 분석해요.");
   const textButton =
     "flex h-11 items-center px-4 text-body2-bold text-brand-link";
   const title = useRef<HTMLHeadingElement>(null);
@@ -100,9 +97,10 @@ export function ScanNoScoreSheet({
         </div>
       )}
       <p className="text-body2 text-text-sub">
-        {description && (
+        {/* 【최종】 3-6(카메라 위 시트): 기본 모양은 제목 + 바코드뿐이다. 요청 상태가 있을 때만 그 문장 */}
+        {status && (
           <>
-            {description}
+            {status}
             <br />
           </>
         )}

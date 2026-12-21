@@ -239,3 +239,20 @@ export function toExcludedProduct(product: ApiProductResult): ExcludedProduct {
     saved: product.saved,
   };
 }
+
+/**
+ * 더 맞는 제품 페이지들을 하나로 잇는다. 서버는 offset 페이지라(`LIMIT · OFFSET`, 스냅샷 없음) 내려 보는 사이 새로 분석되거나
+ * 점수가 바뀌면 같은 제품이 다음 페이지에 또 온다. 처음 받은 것만 둔다(4-1 · 4-4와 같다)
+ */
+export function joinAlternativePages(
+  pages: readonly { items: readonly Alternative[] }[],
+): Alternative[] {
+  const seen = new Set<string>();
+  return pages
+    .flatMap((page) => page.items)
+    .filter(({ product }) => {
+      if (seen.has(product.id)) return false;
+      seen.add(product.id);
+      return true;
+    });
+}

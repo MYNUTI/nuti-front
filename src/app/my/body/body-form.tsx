@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useRef } from "react";
 
 import { SelectCard } from "@/components/common/select-card";
 import { TextField } from "@/components/common/text-field";
@@ -12,6 +12,7 @@ import type {
   BodyInput,
   Gender,
 } from "./body-input";
+import { suggestHeightCm } from "./body-input";
 
 export const GENDERS: { value: Gender; label: string }[] = [
   { value: "MALE", label: "남성" },
@@ -92,6 +93,9 @@ export function BodyForm({
   errors: BodyErrors;
   onChange: (patch: Partial<BodyInput>) => void;
 }) {
+  const suggested = suggestHeightCm(value.heightCm);
+  // [바꾸기]는 누르면 사라져 포커스를 잃으니 키 칸으로 옮긴다
+  const heightInput = useRef<HTMLInputElement>(null);
   const genderErrorId = useId();
 
   return (
@@ -127,6 +131,7 @@ export function BodyForm({
             <TextField
               // 칸이 좁아 오류 문장이 여러 줄이 된다. 낱말 중간에서 끊기지 않게 한다
               className="min-w-0 flex-1 [&_p]:break-keep"
+              ref={item.field === "heightCm" ? heightInput : undefined}
               label={item.label}
               name={fieldName(item.field)}
               inputMode={item.inputMode}
@@ -137,7 +142,28 @@ export function BodyForm({
                 onChange({ [item.field]: event.target.value })
               }
               status={errors[item.field] ? "error" : undefined}
-              message={errors[item.field]}
+              message={
+                // 키를 m로 적었으면 문장 아래 [바꾸기](→ cm 값으로 바꿈, ACCT_010)
+                item.field === "heightCm" &&
+                errors.heightCm &&
+                suggested !== null ? (
+                  <>
+                    {errors.heightCm}{" "}
+                    <button
+                      type="button"
+                      className="font-bold text-brand-link underline"
+                      onClick={() => {
+                        onChange({ heightCm: String(suggested) });
+                        heightInput.current?.focus();
+                      }}
+                    >
+                      바꾸기
+                    </button>
+                  </>
+                ) : (
+                  errors[item.field]
+                )
+              }
             />
             {/* 단위는 칸 가운데 높이에 둔다(이름 20 + 간격 8 + 칸 52의 가운데) */}
             <span

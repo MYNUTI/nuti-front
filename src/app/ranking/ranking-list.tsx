@@ -15,6 +15,7 @@ import { Toast } from "@/components/common/toast";
 import { CompareBar } from "@/components/compare/compare-bar";
 import { useCompare } from "@/components/compare/compare-store";
 import { IconChevronDown } from "@/components/icons";
+import { LoadingText } from "@/components/common/loading-line";
 import { useDeviceGoal } from "@/lib/goal/device";
 import { logFilter } from "@/lib/logging/track";
 import { rankingQueries } from "@/lib/ranking/queries";
@@ -210,7 +211,13 @@ export function RankingList({
           )}
         </div>
 
-        <div className="flex-1 bg-white px-5 pt-1 pb-5">
+        {/* 【최종】 2-2 필터 0건(9306:27714): 빈 결과 자리는 회색 바탕 */}
+        <div
+          className={cn(
+            "flex-1 px-5 pt-1 pb-5",
+            noResult ? "bg-bg-band" : "bg-white",
+          )}
+        >
           {failed || (ranking.isError && !page) ? (
             <ErrorState
               title="순위를 불러오지 못했어요"
@@ -225,7 +232,7 @@ export function RankingList({
               role="status"
               className="py-3 text-center text-[13px] leading-4 text-text-sub"
             >
-              불러오는 중
+              <LoadingText />
             </p>
           ) : items.length === 0 ? (
             filtered ? (

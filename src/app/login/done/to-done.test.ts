@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { maskEmail, toDoneView } from "./to-done";
+import { doneSections, maskEmail, toDoneView } from "./to-done";
 
 const base = {
   status: "SIGNED_IN" as const,
@@ -41,7 +41,7 @@ describe("toDoneView", () => {
     });
   });
 
-  it("이미 가입한 계정은 합침, 옮긴 기록이 없으면 empty", () => {
+  it("이미 가입한 계정은 합친 기록이 없어도 다시 로그인(returning)", () => {
     expect(toDoneView({ ...base, newUser: false }).state).toBe("returning");
     expect(
       toDoneView({
@@ -50,7 +50,7 @@ describe("toDoneView", () => {
         mergedRecordCount: 0,
         merged: null,
       }).state,
-    ).toBe("empty");
+    ).toBe("returning");
   });
 
   it("목표 · 제보만 옮겼으면 세 줄이 모두 0이라 empty", () => {
@@ -73,6 +73,37 @@ describe("toDoneView", () => {
     expect(toDoneView({ ...base, user: null })).toMatchObject({
       nickname: null,
       maskedEmail: null,
+    });
+  });
+});
+
+describe("doneSections", () => {
+  const none = { recent: 0, saved: 0, requests: 0 };
+  const some = { recent: 2, saved: 0, requests: 0 };
+  it("기록이 있으면 줄과 부제를 보인다", () => {
+    expect(doneSections("returning", some)).toEqual({
+      records: true,
+      subtitle: true,
+    });
+    expect(doneSections("moved", some)).toEqual({
+      records: true,
+      subtitle: true,
+    });
+  });
+  it("이미 가입한 계정도 합친 기록이 없으면 「합쳤어요」 부제까지 숨긴다", () => {
+    expect(doneSections("returning", none)).toEqual({
+      records: false,
+      subtitle: false,
+    });
+    expect(doneSections("empty", none)).toEqual({
+      records: false,
+      subtitle: false,
+    });
+  });
+  it("옮기기 실패는 부제(실패 문장)만", () => {
+    expect(doneSections("move-failed", some)).toEqual({
+      records: false,
+      subtitle: true,
     });
   });
 });

@@ -7,7 +7,10 @@ import { Button } from "@/components/common/button";
 import { CameraOffGuide } from "@/components/common/camera-off-guide";
 import { TopBar, TopBarButton } from "@/components/common/top-bar";
 import { IconClose } from "@/components/icons";
-import { useImageBarcode } from "@/components/scan/scan-image-input";
+import {
+  PHOTO_READING,
+  useImageBarcode,
+} from "@/components/scan/scan-image-input";
 import { PhotoMissSheet } from "@/components/scan/scan-miss-sheet";
 import type { Gtin } from "@/lib/scan/types";
 import { logScanEvent } from "@/lib/logging/track";
@@ -70,7 +73,7 @@ export function CameraOff({
             disabled={photo.reading}
             onClick={photo.open}
           >
-            {photo.reading ? "읽는 중…" : "바코드 사진 올리기"}
+            {photo.reading ? PHOTO_READING : "바코드 사진 올리기"}
           </Button>
           <Button kind="secondary" asChild>
             <Link href="/search">이름으로 찾기</Link>
@@ -81,6 +84,7 @@ export function CameraOff({
         </section>
       </main>
       <PhotoMissSheet
+        formatError={photo.formatError}
         open={missOpen}
         onOpenChange={setMissOpen}
         onManual={() => {

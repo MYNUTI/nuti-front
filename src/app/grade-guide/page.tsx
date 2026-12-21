@@ -13,6 +13,8 @@ import { TopBar, TopBarButton } from "@/components/common/top-bar";
 import { IconSearch } from "@/components/icons";
 import { publicPage } from "@/lib/seo";
 
+import { DataDate } from "./data-date";
+
 export const metadata: Metadata = publicPage("/grade-guide", {
   title: "점수 기준",
   description:
@@ -142,7 +144,8 @@ export default function GradeGuidePage() {
           {/* 3-2 제품 결과(점수를 매기지 않는 종류)의 「점수 기준 보기 ›」가 이 줄로 온다 */}
           <div id="score-excluded" className="scroll-mt-14">
             <ListRow
-              title="점수를 매기지 않는 종류"
+              // 【최종】 5-4 그림 · 메모: 「점수를 매기지 않는 카테고리」
+              title="점수를 매기지 않는 카테고리"
               description={
                 <span className="break-keep">
                   술, 영유아식, 환자용 식품은 점수를 매기지 않아요. 마시는
@@ -160,6 +163,7 @@ export default function GradeGuidePage() {
             광고비와 수수료는 점수 계산에 반영되지 않습니다.
           </p>
           <p>영양 정보가 있는 제품만 순위에 올라요.</p>
+          <DataDate />
         </div>
       </main>
     </div>

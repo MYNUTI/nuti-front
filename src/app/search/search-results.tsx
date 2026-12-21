@@ -11,16 +11,19 @@ import { ErrorState } from "@/components/common/empty-state";
 import { ProductCard } from "@/components/common/product-card";
 import { SortSheet } from "@/components/common/sort-sheet";
 import { IconChevronDown } from "@/components/icons";
+import { LoadingText } from "@/components/common/loading-line";
 import { toCardInput } from "@/app/to-card";
 import { SCREEN_GOAL } from "@/app/my/goals";
 import { useDeviceGoal } from "@/lib/goal/device";
 import type { Goal } from "@/lib/goal/types";
 import { logSearch } from "@/lib/logging/track";
 import type { ProductCardData } from "@/lib/product/types";
+import { withPickMark } from "@/lib/scan/pick";
 import { searchQueries } from "@/lib/search/queries";
 import { cn } from "@/lib/utils";
 
 import { particleWa } from "./hangul";
+import { usePicking } from "./pick-for";
 import {
   isSearchable,
   onlyScoreExcluded,
@@ -187,7 +190,7 @@ export function SearchResults({
     return (
       <div className="flex h-12 items-center justify-center pt-5">
         <p role="status" className="text-body2 text-text-sub">
-          불러오는 중
+          <LoadingText />
         </p>
       </div>
     );
@@ -320,6 +323,7 @@ function ResultGrid({
   goal: Goal;
   className?: string;
 }) {
+  const picking = usePicking();
   return (
     <ul
       className={cn(
@@ -329,7 +333,11 @@ function ResultGrid({
     >
       {items.map((item) => (
         <li key={item.id} className="min-w-0">
-          <ProductCard product={toCardInput(item, goal)} fluid />
+          <ProductCard
+            product={toCardInput(item, goal)}
+            fluid
+            href={withPickMark(`/product/${item.id}`, picking)}
+          />
         </li>
       ))}
     </ul>

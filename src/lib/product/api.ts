@@ -10,6 +10,8 @@ import {
 } from "@/lib/product/mapper";
 import type {
   AlternativesDto,
+  BarcodePickDto,
+  BarcodePickRequestDto,
   CompareDto,
   ProductResultDto,
   ProductViewSource,
@@ -89,4 +91,25 @@ export function fetchCompare(
     })
     .then(unwrap)
     .then(toCompareResult);
+}
+
+/**
+ * 바코드에 이 제품을 고른다(「이 제품인가요?」 맞아요 · 아니에요 뒤 검색에서 고름 · 여러 개 중 고름). 바코드는 체크섬이 맞아야
+ * 하고(400), 없는 제품은 404, `MULTIPLE`인데 그 바코드에 붙은 제품이 아니면 400
+ */
+export function postBarcodePick(
+  http: AxiosInstance,
+  barcode: string,
+  body: { productId: string; kind: "CONFIRM" | "MULTIPLE" },
+) {
+  const request: BarcodePickRequestDto = {
+    productId: Number(body.productId),
+    kind: body.kind,
+  };
+  return http
+    .post<ApiSuccess<BarcodePickDto>>(
+      `/products/barcode/${encodeURIComponent(barcode)}/picks`,
+      request,
+    )
+    .then(unwrap);
 }
