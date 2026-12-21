@@ -10,6 +10,7 @@ import { Button } from "@/components/common/button";
 import { EmptyState, ErrorState } from "@/components/common/empty-state";
 import { TabBar } from "@/components/common/tab-bar";
 import { Toast } from "@/components/common/toast";
+import { LoadingText } from "@/components/common/loading-line";
 import { useDeviceGoal } from "@/lib/goal/device";
 import { rankingQueries } from "@/lib/ranking/queries";
 
@@ -138,7 +139,7 @@ export function RankingMajorAll({
               role="status"
               className="py-3 text-center text-[13px] leading-4 text-text-sub"
             >
-              불러오는 중
+              <LoadingText />
             </p>
           ) : groups.length === 0 && summary && major.chips.length > 0 ? (
             <EmptyState

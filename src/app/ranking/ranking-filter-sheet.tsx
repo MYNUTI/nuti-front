@@ -8,6 +8,7 @@ import { BottomCta } from "@/components/common/bottom-cta";
 import { Button } from "@/components/common/button";
 import { Chip } from "@/components/common/chip";
 import { IconClose } from "@/components/icons";
+import { LoadingText } from "@/components/common/loading-line";
 import { rankingQueries } from "@/lib/ranking/queries";
 
 import {
@@ -262,9 +263,11 @@ export function RankingFilterSheet({
                     // 실패 문장 · 다시 시도는 그림이 없다(API 플랜 「남은 질문」)
                     <div className="flex items-center gap-1 px-5 pt-4">
                       <p role="status" className="text-body2 text-text-sub">
-                        {sheetQuery.isError
-                          ? "브랜드를 불러오지 못했어요"
-                          : "불러오는 중"}
+                        {sheetQuery.isError ? (
+                          "브랜드를 불러오지 못했어요"
+                        ) : (
+                          <LoadingText />
+                        )}
                       </p>
                       {sheetQuery.isError && (
                         <Button

@@ -35,6 +35,7 @@ import type { Goal } from "@/lib/goal/types";
 import { productQueries } from "@/lib/product/queries";
 import { cn } from "@/lib/utils";
 import { ProductLink } from "@/components/common/product-link";
+import { LoadingText } from "@/components/common/loading-line";
 
 import {
   bestIds,
@@ -280,7 +281,7 @@ export function CompareTable({
       <main className="flex min-h-0 flex-1 flex-col">
         <div className="flex h-12 items-center justify-center pt-5">
           <p role="status" className="text-body2 text-text-sub">
-            불러오는 중
+            <LoadingText />
           </p>
         </div>
       </main>

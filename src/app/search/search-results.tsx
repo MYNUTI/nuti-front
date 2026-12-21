@@ -11,6 +11,7 @@ import { ErrorState } from "@/components/common/empty-state";
 import { ProductCard } from "@/components/common/product-card";
 import { SortSheet } from "@/components/common/sort-sheet";
 import { IconChevronDown } from "@/components/icons";
+import { LoadingText } from "@/components/common/loading-line";
 import { toCardInput } from "@/app/to-card";
 import { SCREEN_GOAL } from "@/app/my/goals";
 import { useDeviceGoal } from "@/lib/goal/device";
@@ -189,7 +190,7 @@ export function SearchResults({
     return (
       <div className="flex h-12 items-center justify-center pt-5">
         <p role="status" className="text-body2 text-text-sub">
-          불러오는 중
+          <LoadingText />
         </p>
       </div>
     );

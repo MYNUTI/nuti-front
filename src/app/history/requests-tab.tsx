@@ -15,6 +15,7 @@ import { StatusTag } from "@/components/common/status-tag";
 import { Thumb } from "@/components/common/thumb";
 import { Toast } from "@/components/common/toast";
 import { ProductLink } from "@/components/common/product-link";
+import { LoadingText } from "@/components/common/loading-line";
 
 import type { RequestItem } from "./requests";
 import {
@@ -154,7 +155,7 @@ function RequestsBody({
     return (
       <div className="flex h-12 items-center justify-center pt-5">
         <p role="status" className="text-body2 text-text-sub">
-          불러오는 중
+          <LoadingText />
         </p>
       </div>
     );

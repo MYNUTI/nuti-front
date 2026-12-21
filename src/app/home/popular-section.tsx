@@ -10,6 +10,7 @@ import {
   type ProductCardItem,
 } from "@/components/common/product-card";
 import { SectionHeader } from "@/components/common/section-header";
+import { LoadingText } from "@/components/common/loading-line";
 import { useDeviceGoal } from "@/lib/goal/device";
 import type { Goal } from "@/lib/goal/types";
 import { rankingQueries } from "@/lib/ranking/queries";
@@ -85,7 +86,7 @@ export function PopularSection({ goal: serverGoal }: { goal: Goal }) {
           role="status"
           className="px-5 pt-1 pb-8 text-center text-[13px] leading-4 text-text-sub"
         >
-          불러오는 중
+          <LoadingText />
         </p>
       )}
     </section>

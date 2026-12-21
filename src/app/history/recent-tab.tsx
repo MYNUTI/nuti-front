@@ -36,6 +36,7 @@ import {
 } from "@/components/product/save-messages";
 import { cn, isRemoteImage } from "@/lib/utils";
 import { ProductLink } from "@/components/common/product-link";
+import { LoadingText } from "@/components/common/loading-line";
 
 import { groupByDay } from "./history-days";
 import { CompareStrip, EmptyLoginLink } from "./history-parts";
@@ -206,7 +207,7 @@ export function RecentTab({
     return (
       <div className="flex h-12 items-center justify-center pt-5">
         <p role="status" className="text-body2 text-text-sub">
-          불러오는 중
+          <LoadingText />
         </p>
       </div>
     );

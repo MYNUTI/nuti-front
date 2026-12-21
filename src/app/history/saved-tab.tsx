@@ -31,6 +31,7 @@ import {
   SAVE_REMOVED,
   saveFailure,
 } from "@/components/product/save-messages";
+import { LoadingText } from "@/components/common/loading-line";
 
 /*
  * 4-4 내 기록 — 즐겨찾기(【최종】 ⑧ 9306:22412 · 아직 없을 때 22493).
@@ -191,7 +192,7 @@ export function SavedTab({
     return (
       <div className="flex h-12 items-center justify-center pt-5">
         <p role="status" className="text-body2 text-text-sub">
-          불러오는 중
+          <LoadingText />
         </p>
       </div>
     );
