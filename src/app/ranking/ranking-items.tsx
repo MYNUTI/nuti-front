@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ScoreRing } from "@/components/common/score-ring";
 import { cn } from "@/lib/utils";
 import { ProductLink } from "@/components/common/product-link";
+import { SortedTags } from "@/components/common/sorted-tags";
 
 import type { RankedProduct } from "./model";
 
@@ -62,7 +63,7 @@ function Score({
 
 /*
  * 2열 사진 카드. 사진 칸(정사각 · 안쪽 5px에 원본 비율) 왼쪽 위에 순위 숫자(검은 동그라미 20),
- * 브랜드 + 점수 링, 이름 두 줄, 태그. 영양소로 정렬했을 때는 태그 자리에 그 값 한 줄만 보인다.
+ * 브랜드 + 점수 링, 이름 두 줄, 태그. 영양소로 정렬했을 때는 태그 칸이 두 줄 — 정렬 값 + 원래 태그 한 줄(`SortedTags`).
  */
 export function RankCard({ product }: { product: RankedProduct }) {
   const photo = !!product.imageUrl;
@@ -111,17 +112,17 @@ export function RankCard({ product }: { product: RankedProduct }) {
       <span className="line-clamp-2 h-9 text-[13px] leading-[18px] font-medium break-keep text-text-strong">
         {product.name}
       </span>
-      <span className="flex min-h-5 flex-wrap content-start gap-1">
-        {product.sortText ? (
-          <Tag>{product.sortText}</Tag>
-        ) : (
-          product.tags.map((tag) => (
+      {product.sortText ? (
+        <SortedTags sortText={product.sortText} tags={product.tags} size={12} />
+      ) : (
+        <span className="flex min-h-5 flex-wrap content-start gap-1">
+          {product.tags.map((tag) => (
             <Tag key={tag.label} warn={tag.warn}>
               {tag.label}
             </Tag>
-          ))
-        )}
-      </span>
+          ))}
+        </span>
+      )}
     </ProductLink>
   );
 }
