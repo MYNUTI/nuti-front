@@ -10,8 +10,8 @@ import { fetchHistory } from "@/lib/history/api";
 import { historyKeys } from "@/lib/history/keys";
 import type { HistoryGrade, HistoryPage } from "@/lib/history/types";
 
-// 서버 기본값과 같다
-const HISTORY_PAGE_SIZE = 20;
+// 【최종】 4-1 메모 · 기능명세 RTN_001: 12개씩(서버 기본값은 20)
+const HISTORY_PAGE_SIZE = 12;
 
 export const historyQueries = {
   /** 4-1 최근 본 제품. `goal`은 화면의 내 목표(`useDeviceGoal`, 없으면 WEIGHT_LOSS) */

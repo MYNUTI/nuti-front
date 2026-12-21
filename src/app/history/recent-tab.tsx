@@ -27,8 +27,16 @@ import { useDeviceGoal } from "@/lib/goal/device";
 import type { Goal } from "@/lib/goal/types";
 import { historyQueries } from "@/lib/history/queries";
 import { useRemoveSavedProduct, useSaveProduct } from "@/lib/saved/queries";
+import { Toast } from "@/components/common/toast";
+import {
+  REMOVE_FAILED,
+  SAVE_FAILED,
+  SAVE_REMOVED,
+  saveFailure,
+} from "@/components/product/save-messages";
 import { cn, isRemoteImage } from "@/lib/utils";
 import { ProductLink } from "@/components/common/product-link";
+import { LoadingText } from "@/components/common/loading-line";
 
 import { groupByDay } from "./history-days";
 import { CompareStrip, EmptyLoginLink } from "./history-parts";
@@ -72,7 +80,7 @@ const BAND_OPTIONS = [
  *   「영양성분표 찍고 점수 보기 ›」(→ 3-7)
  * - 구간을 고르면 그 구간만(점수 없음은 빠짐), 버튼이 「점수: 중간 ✕」 — 글자는 시트, ✕는 전체로
  * - 거른 결과가 0개면 「점수가 중간인 제품 0개」와 「전체 보기」(메모, 그림 없음)
- * 목록은 `GET /me/history`(제품별 마지막으로 본 순, 20개씩)다. 구간은 서버 등급 거르기(`grade`)로 보내 아직 받지 않은
+ * 목록은 `GET /me/history`(제품별 마지막으로 본 순, 12개씩)다. 구간은 서버 등급 거르기(`grade`)로 보내 아직 받지 않은
  * 페이지까지 거른다. ♡는 즐겨찾기 API로 넣고 뺀다.
  * 처음 불러오는 동안 · 다음 페이지 실패는 그린 화면이 없어 2-4 검색과 같은 한 줄(API 플랜 「남은 질문」).
  */
@@ -93,6 +101,27 @@ export function RecentTab({
   const [sheetOpen, setSheetOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
+
+  // ♡ 알림(기능명세 RTN_001 「풀면 되돌리기 알림」 · COMP_006 실패 문장). 저장 성공은 이미 기록 탭이라 알리지 않는다
+  const [toast, setToast] = useState<{
+    key: number;
+    message: string;
+    undoId?: string;
+  } | null>(null);
+  const hearts = useRef(new Map<string, HTMLButtonElement>());
+  const resave = useSaveProduct({ screenNotice: true });
+  const showToast = (message: string, undoId?: string) =>
+    setToast((prev) => ({ key: (prev?.key ?? 0) + 1, message, undoId }));
+  const showFailure = (error: unknown, fallback: string) => {
+    const message = saveFailure(error, fallback);
+    if (message) showToast(message);
+  };
+  const undo = (id: string) => {
+    // 알림 띠가 누른 버튼째 사라지니 포커스를 그 줄 ♡로 돌려놓는다(4-1은 줄이 빠지지 않는다)
+    hearts.current.get(id)?.focus();
+    setToast(null);
+    resave.mutate(id, { onError: (error) => showFailure(error, SAVE_FAILED) });
+  };
 
   const goal = useDeviceGoal() ?? serverGoal;
   const history = useInfiniteQuery({
@@ -178,7 +207,7 @@ export function RecentTab({
     return (
       <div className="flex h-12 items-center justify-center pt-5">
         <p role="status" className="text-body2 text-text-sub">
-          불러오는 중
+          <LoadingText />
         </p>
       </div>
     );
@@ -270,7 +299,15 @@ export function RecentTab({
                 {i > 0 && (
                   <div aria-hidden className="mx-5 h-px bg-line-default" />
                 )}
-                <HistoryRow item={item} />
+                <HistoryRow
+                  item={item}
+                  heartRef={(el) => {
+                    if (el) hearts.current.set(item.id, el);
+                    else hearts.current.delete(item.id);
+                  }}
+                  onRemoved={() => showToast(SAVE_REMOVED, item.id)}
+                  onFailure={showFailure}
+                />
               </li>
             ))}
           </ul>
@@ -306,6 +343,17 @@ export function RecentTab({
         value={band ? String(band) : "all"}
         onSelect={selectBand}
       />
+      {toast && (
+        <Toast
+          key={toast.key}
+          message={toast.message}
+          action={
+            toast.undoId
+              ? { label: "되돌리기", onClick: () => undo(toast.undoId!) }
+              : undefined
+          }
+        />
+      )}
     </>
   );
 }
@@ -314,15 +362,35 @@ export function RecentTab({
  * 기록 한 줄. 줄 전체가 3-2 링크이고, 아래 글자 링크 · ♡는 그 위에 얹는다(링크 안에 링크를 둘 수 없어 줄 링크를
  * 줄 전체로 늘린다). ♡는 서버가 받은 뒤 기록 캐시(`setHistoryItemSaved`)를 따라 바뀐다(3-2 ♡와 같다)
  */
-function HistoryRow({ item }: { item: HistoryRowItem }) {
-  const save = useSaveProduct();
-  const remove = useRemoveSavedProduct();
+function HistoryRow({
+  item,
+  heartRef,
+  onRemoved,
+  onFailure,
+}: {
+  item: HistoryRowItem;
+  heartRef: (el: HTMLButtonElement | null) => void;
+  /** ♥를 풀었을 때(「저장을 풀었어요」 + 되돌리기) */
+  onRemoved: () => void;
+  onFailure: (error: unknown, fallback: string) => void;
+}) {
+  // 실패 문장은 이 화면이 띄운다(3-2 · 4-4와 같다, 공통 알림 띠는 끈다)
+  const save = useSaveProduct({ screenNotice: true });
+  const remove = useRemoveSavedProduct({ screenNotice: true });
   const pending = save.isPending || remove.isPending;
   const saved = item.saved;
   // 보내는 동안은 여기서 막는다. disabled로 막으면 키보드 포커스가 빠진다
   const onToggleSave = () => {
     if (pending) return;
-    (saved ? remove : save).mutate(item.id);
+    if (saved)
+      remove.mutate(item.id, {
+        onSuccess: onRemoved,
+        onError: (error) => onFailure(error, REMOVE_FAILED),
+      });
+    else
+      save.mutate(item.id, {
+        onError: (error) => onFailure(error, SAVE_FAILED),
+      });
   };
   return (
     <div className="relative flex items-center pr-3">
@@ -369,6 +437,7 @@ function HistoryRow({ item }: { item: HistoryRowItem }) {
         )}
       </div>
       <button
+        ref={heartRef}
         type="button"
         aria-pressed={saved}
         aria-disabled={pending}

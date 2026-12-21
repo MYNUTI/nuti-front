@@ -16,7 +16,8 @@ export const metadata: Metadata = { title: "제품 비교" };
  */
 export default async function ComparePage() {
   return (
-    <div className="flex min-h-dvh flex-col bg-bg-page pt-safe pb-safe">
+    // 화면 높이에 맞춘다. 표가 넘치면 표 안에서 세로로도 내려 보고 제품 이름 줄은 위에 남는다(CompareTable)
+    <div className="flex h-dvh flex-col bg-bg-page pt-safe pb-safe">
       <TopBar
         title="제품 비교"
         left={<BackButton fallbackHref="/home" />}

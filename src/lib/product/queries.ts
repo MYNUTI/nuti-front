@@ -3,7 +3,9 @@ import {
   queryOptions,
   skipToken,
   useInfiniteQuery,
+  useMutation,
   useQuery,
+  useQueryClient,
 } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import type { Goal } from "@/lib/goal/types";
@@ -11,6 +13,7 @@ import {
   fetchAlternatives,
   fetchCompare,
   fetchProductDetail,
+  postBarcodePick,
 } from "@/lib/product/api";
 import { productKeys } from "@/lib/product/keys";
 import { lookupBarcode } from "@/lib/scan/lookup";
@@ -84,4 +87,31 @@ export function useProductDetail(productId: string) {
 
 export function useAlternatives(productId: string, goal: Goal) {
   return useInfiniteQuery(productQueries.alternatives(productId, goal));
+}
+
+/**
+ * 바코드에 제품을 고른다(`postBarcodePick`). 결과를 기다려 알림을 띄울지 정하는 쪽이 실패를 다루고, 실패해도 결과 화면으로는
+ * 가므로 공통 알림 띠는 끈다
+ */
+export function usePickBarcodeProduct() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      barcode: string;
+      productId: string;
+      kind: "CONFIRM" | "MULTIPLE";
+    }) =>
+      postBarcodePick(api, input.barcode, {
+        productId: input.productId,
+        kind: input.kind,
+      }),
+    meta: { notifyError: false },
+    // 「아니에요」 뒤 3-2에서 고르면 3-1은 이미 떠나 있다. 서버가 다음 조회부터 바로 결과를 주도록 남은 조회 캐시를 버린다
+    // (3-1이 떠 있는 동안은 그 화면이 떠날 때 버린다 — 지금 버리면 다시 조회해 이동이 겹친다)
+    onSuccess: (_data, input) =>
+      queryClient.removeQueries({
+        queryKey: productKeys.barcode(input.barcode),
+        type: "inactive",
+      }),
+  });
 }

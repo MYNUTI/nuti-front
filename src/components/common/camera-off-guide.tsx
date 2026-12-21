@@ -1,13 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { Button } from "@/components/common/button";
 import { Chip } from "@/components/common/chip";
 import { StepList } from "@/components/common/step-list";
 import { cn } from "@/lib/utils";
 
-type Browser = "chrome" | "safari" | "samsung";
+import {
+  type GuideBrowser as Browser,
+  guessGuideBrowser,
+} from "./guess-browser";
+
+const noSubscribe = () => () => {};
 
 const BROWSER_LABEL: Record<Browser, string> = {
   chrome: "크롬",
@@ -53,7 +58,14 @@ export function CameraOffGuide({
   stillOff: boolean;
   onRetry: () => void;
 }) {
-  const [browser, setBrowser] = useState<Browser>("chrome");
+  // 처음에는 쓰는 브라우저의 칩(ONB_007). 서버 렌더는 사용자 에이전트를 모르니 크롬으로 그리고 브라우저에서 바꾼다
+  const guessed = useSyncExternalStore(
+    noSubscribe,
+    () => guessGuideBrowser(navigator.userAgent),
+    (): Browser => "chrome",
+  );
+  const [picked, setBrowser] = useState<Browser | null>(null);
+  const browser = picked ?? guessed;
 
   return (
     <>

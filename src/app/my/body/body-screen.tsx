@@ -27,6 +27,10 @@ import {
 import { estimateDailyKcal, toKcalBand, toSavedDailyKcal } from "./body-kcal";
 import { BodyResult } from "./body-result";
 import { resultCopy } from "./result-copy";
+import {
+  forgetSignupFromBody,
+  rememberSignupFromBody,
+} from "@/app/login/signup-origin";
 
 /*
  * 5-7 내 몸에 맞추기의 모양(【최종】 6장 중 시트를 뺀 5장):
@@ -306,7 +310,9 @@ export function BodyScreen({
         <BottomCta className="sticky bottom-0">
           {/* 가입 흐름(5-6a → 5-6 → 5-6c)을 거쳐 몸 정보에 동의했으면 가입 중 5-7로 돌아온다 */}
           <Button asChild className="flex-1">
-            <Link href="/login">가입하고 맞추기</Link>
+            <Link href="/login" onClick={rememberSignupFromBody}>
+              가입하고 맞추기
+            </Link>
           </Button>
         </BottomCta>
       )}
@@ -364,7 +370,13 @@ export function BodyScreen({
             className="flex-1"
             aria-disabled={busy}
             onClick={() =>
-              submit((profile) => save(profile, () => router.push(doneHref)))
+              submit((profile) =>
+                save(profile, () => {
+                  // 몸 정보를 넣었으니 5-6b는 기본 모양(「내 몸에 맞추기」를 다시 권하지 않는다)
+                  forgetSignupFromBody();
+                  router.push(doneHref);
+                }),
+              )
             }
           >
             저장하고 시작하기

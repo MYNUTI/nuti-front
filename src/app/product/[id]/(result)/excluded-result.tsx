@@ -14,6 +14,7 @@ import {
   SaveButton,
   ShareButton,
 } from "../product-actions";
+import { PickNotice } from "../pick-notice";
 import { ProductTopBar } from "../product-loading";
 import { ProductPhoto } from "../product-photo";
 import { ReportButton } from "../report-sheet";
@@ -50,6 +51,8 @@ export function ExcludedResultView({
       saved={product.saved}
       previewing={false}
     >
+      {/* 「이 제품인가요?」에서 왔으면 바코드를 이 제품으로 알리고 알림(3-2 바코드를 이 제품으로 이었을 때) */}
+      <PickNotice productId={product.id} />
       <div className="flex min-h-dvh flex-col bg-bg-page pt-safe">
         <ProductTopBar />
         <main
@@ -79,7 +82,7 @@ export function ExcludedResultView({
                 <p className="text-[16px] leading-[26px] font-medium text-text-strong">
                   점수를 매기지 않는 종류예요
                 </p>
-                {/* 【최종】 메모: → 5-4 점수는 어떻게 매기나(「점수를 매기지 않는 종류」 줄) */}
+                {/* 【최종】 메모: → 5-4 점수는 어떻게 매기나(「점수를 매기지 않는 카테고리」 줄 — 5-4 그림의 제목) */}
                 <Link
                   href="/grade-guide#score-excluded"
                   className="flex items-center text-[13px] leading-5 font-medium text-text-sub"

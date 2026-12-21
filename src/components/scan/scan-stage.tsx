@@ -7,6 +7,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useGoBack } from "@/components/common/back-button";
@@ -16,7 +17,11 @@ import { Toast } from "@/components/common/toast";
 import { TopBar, TopBarButton } from "@/components/common/top-bar";
 import { IconClose, IconHash, IconImage, IconSearch } from "@/components/icons";
 import { BarcodeScan } from "@/components/scan/barcode-scan";
-import { useImageBarcode } from "@/components/scan/scan-image-input";
+import { InAppCameraNotice } from "@/components/scan/in-app-camera-notice";
+import {
+  PHOTO_READING,
+  useImageBarcode,
+} from "@/components/scan/scan-image-input";
 import { ScanManualSheet } from "@/components/scan/scan-manual-sheet";
 import {
   PhotoMissSheet,
@@ -34,9 +39,16 @@ import {
 import { isValidGtinChecksum } from "@/lib/scan/gtin";
 import { notInDataBarcode } from "@/lib/logging/mapper";
 import { logScanEvent } from "@/lib/logging/track";
-import { useProductByBarcode } from "@/lib/product/queries";
+import {
+  usePickBarcodeProduct,
+  useProductByBarcode,
+} from "@/lib/product/queries";
+import { productKeys } from "@/lib/product/keys";
+import { PICKED_PARAM, rememberPickFor } from "@/lib/scan/pick";
 import type { Gtin, ScanSource } from "@/lib/scan/types";
 import { cn } from "@/lib/utils";
+
+import { ScanConfirmSheet, ScanMultipleSheet } from "./scan-pick-sheets";
 
 /*
  * 못 읽을 때의 시간 규칙(디자인 메모). 스캐너(lib/scan)의 15초 안내 대신 화면이 직접 센다.
@@ -65,7 +77,10 @@ export function ScanStage({
   initialFromUrl = false,
   initialManualOpen = false,
   cameraOff = false,
+  withoutCamera = false,
   onPermissionDenied,
+  onEntryManualDismiss,
+  inApp,
 }: {
   /** 0-3x에서 사진으로 읽은 바코드. 들어오자마자 조회한다 */
   initialGtin?: Gtin | null;
@@ -78,8 +93,20 @@ export function ScanStage({
   initialManualOpen?: boolean;
   /** 카메라를 열지 않는다(PC·앱 안 브라우저에서 사진·번호로 찾을 때) */
   cameraOff?: boolean;
+  /** 0-3x · 카메라를 못 여는 곳에서 사진 · 번호로 찾았다. 카메라를 열지 않는 `cameraOff`와 따로다(0-3x 경로는 카메라를 끄지 않는다) */
+  withoutCamera?: boolean;
   /** 카메라 권한이 거부되면 부른다(0-3x로 보내기) */
   onPermissionDenied?: () => void;
+  /**
+   * 들어올 때 연 「바코드 번호로 찾기」를 ✕ · 덮개로 닫았을 때. 메모: ✕ → 시트를 연 화면(0-3x · 카메라를 못 여는 곳).
+   * 이 화면의 「바코드 번호 입력」으로 다시 연 시트는 3-1에 머문다
+   */
+  onEntryManualDismiss?: () => void;
+  /**
+   * 앱 안 브라우저(카카오톡 등). 기능명세 SCAN_005(11-23): 막지 않고 카메라를 열어 보고, 열리면 카메라 위에
+   * 「이 앱 안에서는 카메라가 열리지 않을 수 있어요」 + [다른 브라우저로 열기], 안 열리면 `onCameraFail`(홈 위 시트)
+   */
+  inApp?: { externalUrl: string | null; onCameraFail: () => void };
 } = {}) {
   const router = useRouter();
   // 사진으로 읽어 넘어온 바코드도 체크 디지트가 틀리면 조회하지 않는다
@@ -124,6 +151,12 @@ export function ScanStage({
   const [source, setSource] = useState<ScanSource>("photo");
   const [photoMissOpen, setPhotoMissOpen] = useState(false);
   const [manualOpen, setManualOpen] = useState(initialManualOpen);
+  // 지금 열린 번호 입력이 들어올 때 연 것인지(닫으면 그 화면으로 돌아간다)
+  const manualFromEntry = useRef(initialManualOpen);
+  const openManual = () => {
+    manualFromEntry.current = false;
+    setManualOpen(true);
+  };
   const goBack = useGoBack("/home");
   const [slow, setSlow] = useState(false);
   const [missOpen, setMissOpen] = useState(false);
@@ -138,8 +171,11 @@ export function ScanStage({
   const lookup = useProductByBarcode(gtin);
 
   const handleGtin = (value: Gtin, source: ScanSource) => {
-    // 정보가 틀렸어요 시트를 쓰는 동안 카메라가 다른 바코드를 잡아 대상이 바뀌거나 3-2로 떠나지 않게 한다
-    if (reportOpen && source === "camera") return;
+    // 정보가 틀렸어요 · 후보 시트(모달)를 쓰는 동안 카메라가 다른 바코드를 잡아 대상이 바뀌거나 3-2로 떠나지 않게 한다
+    const pickSheetOpen =
+      lookup.data?.outcome === "CANDIDATE" ||
+      lookup.data?.outcome === "MULTIPLE";
+    if ((reportOpen || pickSheetOpen) && source === "camera") return;
     // 【최종】 3-1 메모: 체크 디지트가 틀리면 조회하지 않는다. 직접 입력은 입력 칸에서 이미 거른다
     if (source !== "manual" && !isValidGtinChecksum(value)) {
       showNotice(CHECKSUM_NOTICE);
@@ -164,6 +200,12 @@ export function ScanStage({
   const finding = gtin !== null && lookup.isPending && !offline;
   const foundId =
     lookup.data?.outcome === "RESULT" ? lookup.data.product.id : null;
+  // 카메라 없이(0-3x · 카메라를 못 여는 곳) 찾은 점수 없는 제품은 카메라 위 시트가 아니라 3-6 전체 화면(【최종】 0-3x 메모 ·
+  // 기능명세 SCAN_002). 제품이 없는 바코드(미등록 · 이름만 앎)는 그릴 제품 머리가 없어 시트로 둔다(UI 플랜 「남은 질문」)
+  const unscoredFullId =
+    withoutCamera && lookup.data?.outcome === "NO_SCORE"
+      ? lookup.data.product.id
+      : null;
 
   const showNotice = (text: string) =>
     setNotice((prev) => ({
@@ -205,27 +247,53 @@ export function ScanStage({
   // 주소(`?gtin=`)로 넘어온 바코드는 바꿔 가서 뒤로 가기가 들어오기 전 화면으로 간다
   const replaceOnFound = initialFromUrl && gtin === initialGtin;
   useEffect(() => {
-    if (!foundId) return;
-    const href = `/product/${encodeURIComponent(foundId)}`;
+    const href = foundId
+      ? `/product/${encodeURIComponent(foundId)}`
+      : unscoredFullId
+        ? `/contribute/product/${encodeURIComponent(unscoredFullId)}`
+        : null;
+    if (!href) return;
     if (replaceOnFound) router.replace(href);
     else router.push(href);
-  }, [foundId, replaceOnFound, router]);
+  }, [foundId, unscoredFullId, replaceOnFound, router]);
+
+  const pick = usePickBarcodeProduct();
+  // 「맞아요」를 보낸 후보. 응답을 기다리는 사이 시트를 닫으면 비운다
+  const confirmTarget = useRef<string | null>(null);
+  // 고르기를 받은 바코드. 서버는 다음 조회부터 바로 결과를 주는데 조회 캐시(staleTime Infinity)가 옛 후보 시트를 가려서,
+  // 3-1을 떠날 때 버린다(머무는 동안 버리면 지금 화면이 다시 조회해 이동이 겹친다)
+  const pickedGtins = useRef(new Set<Gtin>());
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    const picked = pickedGtins.current;
+    return () => {
+      for (const value of picked)
+        queryClient.removeQueries({ queryKey: productKeys.barcode(value) });
+    };
+  }, [queryClient]);
 
   const renderSheet = () => {
     // 찾는 중 시트는 화면 아래에 따로 그린다(ScanFindingSheet)
     if (gtin === null || lookup.isPending) return null;
     if (lookup.isError) {
       return (
+        // 기능명세 SCAN_002 · SCAN_003: 공통 「불러오지 못했을 때」 문장 + [다시 시도] [이름으로 찾기]
         <ScanMessageSheet
-          title="상품 정보를 불러오지 못했어요"
+          title="제품 정보를 불러오지 못했어요"
+          description="인터넷 연결을 확인하고 다시 시도해 주세요."
           action={
-            <Button
-              kind="secondary"
-              className="w-full"
-              onClick={() => lookup.refetch()}
-            >
-              다시 시도
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                kind="secondary"
+                className="flex-1"
+                onClick={() => lookup.refetch()}
+              >
+                다시 시도
+              </Button>
+              <Button kind="tertiary" className="flex-1" asChild>
+                <Link href="/search">이름으로 찾기</Link>
+              </Button>
+            </div>
           }
         />
       );
@@ -240,11 +308,61 @@ export function ScanStage({
       );
     }
     if (lookup.data.outcome === "MULTIPLE") {
-      // TODO: 3-1 「바코드에 제품이 여러 개일 때」 시트가 정해지면 후보(candidates)를 보인다(UI 플랜 「남은 질문」 4)
+      // 고르면 서버에 쌓고(기기마다 기억해 다음 스캔부터 바로 결과) 그 제품 결과로 간다. 점수가 없는 제품은 3-2 주소가 3-6을 그린다
+      const { barcode } = lookup.data;
       return (
-        <ScanMessageSheet
-          title="이 바코드에 제품이 여러 개예요"
-          description="이름으로 찾아 주세요"
+        <ScanMultipleSheet
+          barcode={barcode}
+          candidates={lookup.data.candidates}
+          onPick={(candidate) => {
+            // 이동하기 전에 다시 눌러도 한 번만 보내고 한 번만 간다
+            if (pick.isPending || pick.isSuccess) return;
+            pick.mutate(
+              { barcode: gtin, productId: candidate.id, kind: "MULTIPLE" },
+              { onSuccess: () => pickedGtins.current.add(gtin) },
+            );
+            router.push(`/product/${encodeURIComponent(candidate.id)}`);
+          }}
+          onRequest={() =>
+            router.push(
+              `/contribute/request?gtin=${encodeURIComponent(barcode)}`,
+            )
+          }
+          onClose={later}
+        />
+      );
+    }
+    if (lookup.data.outcome === "CANDIDATE") {
+      const { barcode, candidate, knownName: name } = lookup.data;
+      return (
+        <ScanConfirmSheet
+          barcode={barcode}
+          knownName={name}
+          candidate={candidate}
+          busy={pick.isPending}
+          // 맞아요 → 서버에 알리고 3-2(바코드를 이 제품으로 이었을 때)에서 알림. 알리지 못했으면 알림 없이 결과만
+          onYes={() => {
+            confirmTarget.current = candidate.id;
+            pick.mutate(
+              { barcode: gtin, productId: candidate.id, kind: "CONFIRM" },
+              {
+                onSuccess: () => pickedGtins.current.add(gtin),
+                onSettled: (data) => {
+                  // 그사이 시트를 닫았으면(다른 바코드 · ✕) 옛 후보로 가지 않는다
+                  if (confirmTarget.current !== candidate.id) return;
+                  router.push(
+                    `/product/${encodeURIComponent(candidate.id)}${data ? `?${PICKED_PARAM}=1` : ""}`,
+                  );
+                },
+              },
+            );
+          }}
+          // 아니에요 → 2-3 검색. 이 탭에 바코드를 두고, 검색에서 고른 제품의 3-2가 이 바코드로 알린다(`lib/scan/pick.ts`)
+          onNo={() => {
+            rememberPickFor(gtin);
+            router.push("/search");
+          }}
+          onClose={later}
         />
       );
     }
@@ -255,23 +373,21 @@ export function ScanStage({
   // 3-6 아직 점수가 없는 제품
   // 점수만 없는 제품(NO_SCORE)은 서버에 제품이 있어 이름 · 회사를 보이고 제보할 수 있다(이름을 아는 바코드).
   // 이름만 아는 바코드(NAME_ONLY)는 바코드 이름 · 회사를 보이고, 제품이 없어 제보 대신 제품 요청하기다.
-  // 「이 제품인가요?」(CANDIDATE)는 그림이 보류(UI 플랜 「남은 질문」 4)라 그때까지 이름만 아는 바코드와 같게 보인다.
+  // 「이 제품인가요?」(CANDIDATE) · 여러 개(MULTIPLE)는 위 후보 시트가 맡는다.
   // 미등록(NOT_FOUND)은 응답에 이름이 없어 기본 시트다
   const outcome = lookup.data?.outcome;
   const noScore =
     gtin !== null &&
+    unscoredFullId === null &&
     (outcome === "NOT_FOUND" ||
       outcome === "NO_SCORE" ||
-      outcome === "NAME_ONLY" ||
-      outcome === "CANDIDATE")
+      outcome === "NAME_ONLY")
       ? gtin
       : null;
   const unscored =
     lookup.data?.outcome === "NO_SCORE" ? lookup.data.product : null;
   const knownName =
-    lookup.data?.outcome === "NAME_ONLY" || lookup.data?.outcome === "CANDIDATE"
-      ? lookup.data.knownName
-      : null;
+    lookup.data?.outcome === "NAME_ONLY" ? lookup.data.knownName : null;
   const named = unscored
     ? { brand: unscored.brandLine, name: unscored.name }
     : knownName
@@ -283,6 +399,8 @@ export function ScanStage({
     : "bottom-[calc(186px+12px+var(--safe-bottom))]";
   // 「나중에 할게요」 → 3-1 스캔(결과를 치우고 다시 비춘다)
   const later = () => {
+    // 「맞아요」를 보내는 중에 닫았으면 응답이 와도 이동하지 않는다
+    confirmTarget.current = null;
     setGtin(null);
     setPendingDismissed(true);
     restartReading();
@@ -313,6 +431,10 @@ export function ScanStage({
               state.reason === "permission-denied" && (
                 <OnMount run={onPermissionDenied} />
               )}
+            {inApp && state.stage === "photo" && (
+              // 앱 안 브라우저에서 카메라가 열리지 않았다 → 홈 위 「카메라를 못 여는 곳」 시트(SCAN_005)
+              <OnMount run={inApp.onCameraFail} />
+            )}
             {/* 【최종】 메모: ✕ → 카메라를 열기 전 화면 */}
             <TopBar
               tone="dark"
@@ -323,6 +445,9 @@ export function ScanStage({
                 </TopBarButton>
               }
             />
+            {inApp && state.stage === "camera" && (
+              <InAppCameraNotice externalUrl={inApp.externalUrl} />
+            )}
             {state.stage === "camera" && (
               // 조준 틀(세로 160) 아래 20
               <p
@@ -377,7 +502,7 @@ export function ScanStage({
             <ScanAction
               ref={manualButton}
               icon={<IconHash />}
-              onClick={() => setManualOpen(true)}
+              onClick={() => openManual()}
             >
               바코드 번호 입력
             </ScanAction>
@@ -387,7 +512,7 @@ export function ScanStage({
               disabled={state.stage === "manual" || photo.reading}
               onClick={photo.open}
             >
-              {photo.reading ? "읽는 중…" : "바코드 사진 올리기"}
+              {photo.reading ? PHOTO_READING : "바코드 사진 올리기"}
             </ScanAction>
             {/* 디자인 메모: 이름으로 찾기 → 2-3 검색 */}
             <ScanAction icon={<IconSearch />} href="/search">
@@ -458,7 +583,7 @@ export function ScanStage({
         }}
         onManual={() => {
           setMissOpen(false);
-          setManualOpen(true);
+          openManual();
         }}
       />
 
@@ -467,12 +592,22 @@ export function ScanStage({
         open={manualOpen}
         onOpenChange={(open) => {
           setManualOpen(open);
-          if (!open) restartReading();
+          if (open) return;
+          if (manualFromEntry.current && onEntryManualDismiss) {
+            onEntryManualDismiss();
+            return;
+          }
+          restartReading();
         }}
-        onSubmit={(value) => handleGtin(value, "manual")}
+        onSubmit={(value) => {
+          // 번호로 찾았으면 이 화면의 결과로 이어 가므로 닫아도 들어온 화면으로 돌아가지 않는다
+          manualFromEntry.current = false;
+          handleGtin(value, "manual");
+        }}
       />
 
       <PhotoMissSheet
+        formatError={photo.formatError}
         open={photoMissOpen}
         onOpenChange={(open) => {
           setPhotoMissOpen(open);
@@ -480,7 +615,7 @@ export function ScanStage({
         }}
         onManual={() => {
           setPhotoMissOpen(false);
-          setManualOpen(true);
+          openManual();
         }}
         onPickAgain={() => {
           setPhotoMissOpen(false);

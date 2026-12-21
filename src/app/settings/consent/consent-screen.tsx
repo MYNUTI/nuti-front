@@ -19,6 +19,7 @@ import {
   GoalSaveConsentSheet,
 } from "@/components/consent/consent-sheets";
 import { IconSearch } from "@/components/icons";
+import { LoadingText } from "@/components/common/loading-line";
 import { useIsLoggedIn } from "@/lib/auth/session";
 import { useChangeConsent, useMyConsents } from "@/lib/consent/queries";
 
@@ -187,7 +188,7 @@ export function ConsentScreen({
               role="status"
               className="py-3 text-center text-[13px] leading-4 text-text-sub"
             >
-              불러오는 중
+              <LoadingText />
             </p>
           )}
         </main>

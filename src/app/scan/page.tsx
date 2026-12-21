@@ -20,7 +20,8 @@ export default async function ScanPage({ searchParams }: PageProps<"/scan">) {
           ? toGtin14(gtin)
           : undefined
       }
-      manual={manual === "1"}
+      manual={manual === "1" || manual === "sheet"}
+      manualFromSheet={manual === "sheet"}
     />
   );
 }

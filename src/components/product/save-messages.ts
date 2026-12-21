@@ -1,6 +1,6 @@
 import { ApiError, isRejectedByServer } from "@/lib/api/errors";
 
-/** 기능명세 「저장(♡), 즐겨찾기」(11-22 대표 결정) — 3-2 · 4-4가 같이 쓴다 */
+/** 기능명세 「저장(♡), 즐겨찾기」(11-22 대표 결정) — 3-2 · 4-1 · 4-4가 같이 쓴다 */
 export const SAVE_REMOVED = "저장을 풀었어요";
 export const SAVE_FAILED = "저장하지 못했어요. 다시 눌러 주세요.";
 export const REMOVE_FAILED = "저장을 풀지 못했어요. 다시 눌러 주세요.";

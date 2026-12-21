@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 /*
- * 기록 탭. `?tab=` 없음 — 4-1 최근 본 제품 · `saved` — 4-4 즐겨찾기 · `requests` — 4-3 분석 요청(`&sent=request · photo`면 보낸 뒤 알림).
+ * 기록 탭. `?tab=` 없음 — 4-1 최근 본 제품 · `saved` — 4-4 즐겨찾기 · `requests` — 4-3 분석 요청(`&sent=request · photo`면 보낸 뒤 알림, 3-6이 넘긴 `&id=`는 그 요청 줄에 「방금」).
  * 4-1은 `?band=1~5`로 점수 구간을 거른다(점수 고르기 시트). 미리 보기 `?state=empty · error`, 홈 화면에 추가 시트 `?prompt=android · ios · samsung`
  */
 export default async function HistoryPage({
@@ -54,6 +54,8 @@ export default async function HistoryPage({
                 ? query.sent
                 : null
             }
+            // 3-6에서 보낸 요청 번호(「방금」을 붙일 줄)
+            sentId={typeof query.id === "string" ? query.id : null}
           />
         )}
       </HistoryPendingContent>

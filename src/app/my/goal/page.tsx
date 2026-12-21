@@ -7,6 +7,7 @@ import { readServerDeviceGoal } from "@/lib/goal/device.server";
 
 import { SCREEN_GOAL } from "../goals";
 import { GoalPicker } from "./goal-picker";
+import { GoalSaveNote } from "./goal-save-note";
 import { toGoalNextPath } from "./next-path";
 
 export const metadata: Metadata = { title: "목표 바꾸기" };
@@ -36,12 +37,7 @@ export default async function Page({ searchParams }: PageProps<"/my/goal">) {
         <p className="px-5 pt-4 text-body2 text-text-sub">
           단백질, 당류, 나트륨은 두 목표 모두 같은 기준으로 봐요.
         </p>
-        <p className="px-5 pt-4 text-body2 text-text-sub">
-          목표는 {state === "synced" ? "이 기기와 계정에" : "이 기기에"}{" "}
-          저장돼요.
-          <br />
-          바꿔도 기록과 즐겨찾기는 지워지지 않아요.
-        </p>
+        <GoalSaveNote previewSynced={state === "synced"} />
       </main>
     </div>
   );

@@ -3,6 +3,7 @@
 import { BackButton } from "@/components/common/back-button";
 import { ErrorState } from "@/components/common/empty-state";
 import { TopBar } from "@/components/common/top-bar";
+import { LoadingText } from "@/components/common/loading-line";
 import { useIsLoggedIn } from "@/lib/auth/session";
 import { useBodyProfile } from "@/lib/body/queries";
 import { useMyConsents } from "@/lib/consent/queries";
@@ -94,7 +95,7 @@ export function BodyFromAccount({
               role="status"
               className="py-3 text-center text-[13px] leading-4 text-text-sub"
             >
-              불러오는 중
+              <LoadingText />
             </p>
           )}
         </main>

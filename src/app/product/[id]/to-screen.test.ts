@@ -8,6 +8,7 @@ import {
 } from "@/test/product";
 
 import {
+  joinAlternativePages,
   toBetterItems,
   toExcludedProduct,
   toScore,
@@ -476,5 +477,20 @@ describe("toExcludedProduct", () => {
       ),
     );
     expect(screen.unit).toBe("mL");
+  });
+});
+
+describe("joinAlternativePages", () => {
+  it("페이지를 잇고, 밀려 다시 온 제품은 처음 받은 것만 둔다", () => {
+    const alt = (productId: number) => ({
+      product: toProductCard(productCardDto({ productId })),
+      diffs: [],
+    });
+    const joined = joinAlternativePages([
+      { items: [alt(1), alt(2)] },
+      { items: [alt(2), alt(3)] },
+    ]);
+    expect(joined.map((a) => a.product.id)).toEqual(["1", "2", "3"]);
+    expect(joinAlternativePages([])).toEqual([]);
   });
 });

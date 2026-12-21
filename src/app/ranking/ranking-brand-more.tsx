@@ -7,6 +7,7 @@ import { BottomCta } from "@/components/common/bottom-cta";
 import { Button } from "@/components/common/button";
 import { SearchField } from "@/components/common/search-field";
 import { IconBack } from "@/components/icons";
+import { LoadingText } from "@/components/common/loading-line";
 
 import { matchRange } from "../search/hangul";
 import { groupBrandsByLetter } from "./format";
@@ -100,7 +101,7 @@ export function BrandMore({
           // 그린 화면이 없어 2-4와 같은 「불러오는 중」 한 줄, 실패하면 다시 시도(API 플랜 「남은 질문」)
           <div className="flex flex-col items-center gap-1 px-5 pt-12 text-center">
             <p role="status" className="text-body2 text-text-sub">
-              {failed ? "브랜드를 불러오지 못했어요" : "불러오는 중"}
+              {failed ? "브랜드를 불러오지 못했어요" : <LoadingText />}
             </p>
             {failed && (
               <Button kind="text" size="S" onClick={onRetry}>
