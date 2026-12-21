@@ -64,7 +64,7 @@ function isSessionGone(error: unknown) {
 
 export const authMutations = {
   /**
-   * `code`·`provider`는 백엔드 OAuth 콜백이 프론트 경로로 넘긴 값이다. 처음 로그인이면 토큰이 없어 저장하지
+   * `code`·`state`·`provider`는 백엔드 OAuth 콜백이 프론트 경로로 넘긴 값이다(`state`는 콜백이 확인한 뒤 함께 보낸다). 처음 로그인이면 토큰이 없어 저장하지
    * 않고 `SIGNUP_REQUIRED`(가입 토큰·회사 계정 정보)를 돌려준다. 화면은 5-6 가입 동의로 보낸다
    */
   login: (queryClient: QueryClient) =>

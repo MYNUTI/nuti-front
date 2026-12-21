@@ -12,11 +12,12 @@ describe("authorizeUrl", () => {
         client_id: "k",
         redirect_uri: "https://api.nutriuniv.co.kr/auth/oauth/kakao",
         response_type: "code",
+        state: "s",
       },
     );
   });
 
-  it("네이버는 state를, 구글은 scope를 붙인다", () => {
+  it("세 소셜 모두 state를 싣고, 구글은 scope를 붙인다", () => {
     expect(
       query(authorizeUrl("NAVER", { clientId: "n", state: "abc" })),
     ).toMatchObject({
@@ -27,7 +28,7 @@ describe("authorizeUrl", () => {
     expect(
       google.startsWith("https://accounts.google.com/o/oauth2/v2/auth?"),
     ).toBe(true);
-    expect(query(google)).toMatchObject({ scope: "email profile" });
+    expect(query(google)).toMatchObject({ scope: "email profile", state: "s" });
   });
 
   it("앱 ID가 없으면 null", () => {

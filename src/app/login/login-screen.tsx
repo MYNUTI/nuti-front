@@ -13,18 +13,19 @@ import { authorizeUrl, type OAuthProvider } from "@/lib/auth/oauth";
 import { beginLogin } from "@/lib/auth/progress";
 
 /*
- * 소셜 인가 화면으로 보낸다. 로그인을 마치면 백엔드가 루트(`?code&provider`) → 로그인 처리(`/login/callback`)로 돌아온다.
- * 콜백이 이 브라우저에서 시작한 로그인인지 확인하게 표식을 남긴다(`beginLogin`).
- * 네이버 `state`는 누를 때마다 새로 만들어(그려 둔 주소에 박으면 서버 · 브라우저 값이 달라진다) 링크 대신 버튼으로 이동한다.
+ * 소셜 인가 화면으로 보낸다. 로그인을 마치면 백엔드가 루트(`?code&state&provider`) → 로그인 처리(`/login/callback`)로
+ * 돌아온다. 콜백이 이 브라우저에서 시작한 로그인인지 확인하게 `state`를 남긴다(`beginLogin`).
+ * `state`는 누를 때마다 새로 만들어(그려 둔 주소에 박으면 서버 · 브라우저 값이 달라진다) 링크 대신 버튼으로 이동한다.
  * 앱 ID가 설정되지 않았으면 「로그인하지 못했어요」를 띄운다
  */
 function startLogin(provider: OAuthProvider, onUnavailable: () => void) {
-  const url = authorizeUrl(provider, { state: crypto.randomUUID() });
+  const state = crypto.randomUUID();
+  const url = authorizeUrl(provider, { state });
   if (!url) {
     onUnavailable();
     return;
   }
-  beginLogin(provider);
+  beginLogin(provider, state);
   window.location.assign(url);
 }
 
