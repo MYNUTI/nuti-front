@@ -285,6 +285,8 @@ export type CompareDto = {
   kcalBand: number;
   items: {
     product: ProductCardDto;
+    /** 중분류. 분류가 없으면 null(백엔드 #103 `4862929`). 배포 전 서버는 필드가 없다 */
+    category?: { code: string; name: string } | null;
     /** 1회 제공량이 없으면 null */
     serving: ProductResultDto["serving"];
     basis: "100g" | "100mL";
@@ -462,6 +464,7 @@ export type BarcodeScan =
 /** 비교 한 제품 */
 export type CompareItem = {
   product: ProductCardData;
+  category: { code: string; name: string } | null;
   serving: ProductResult["serving"];
   basis: "100g" | "100mL";
   nutrients: NutrientRow[];

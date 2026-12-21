@@ -14,11 +14,13 @@ import {
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { SCREEN_GOAL } from "@/app/my/goals";
+import { DEFAULT_RANKING_SORT, rankingHref } from "@/app/ranking/format";
 import { Button } from "@/components/common/button";
 import { EmptyState } from "@/components/common/empty-state";
+import { LoadingState } from "@/components/common/loading-state";
 import { SCORE_BAND_LABEL, ScoreRing } from "@/components/common/score-ring";
+import { Skeleton } from "@/components/common/skeleton";
 import { ConfirmSheet } from "@/components/common/sheet";
-import { StatusTag } from "@/components/common/status-tag";
 import { Thumb } from "@/components/common/thumb";
 import { Toast } from "@/components/common/toast";
 import { Toggle } from "@/components/common/toggle";
@@ -35,13 +37,13 @@ import type { Goal } from "@/lib/goal/types";
 import { productQueries } from "@/lib/product/queries";
 import { cn } from "@/lib/utils";
 import { ProductLink } from "@/components/common/product-link";
-import { LoadingText } from "@/components/common/loading-line";
 
 import {
   bestIds,
   betterDirection,
   formatValue,
   roundValue,
+  majorityCategory,
 } from "./compare-rules";
 import {
   toCompareColumns,
@@ -98,7 +100,12 @@ export function CompareTable({
     placeholderData: keepPreviousData,
   });
   // 없어진 제품은 서버가 빼고 알려 준다. 비교함에서 그 제품만 지운다(남은 조합으로 다시 받는다)
+  // 담은 제품이 모두 없어졌으면 홈으로 보내지 않고 「담아 둔 제품을 비교할 수 없어요」(【최종】 10149:21534)
+  // 비교함을 지우면 응답이 바뀌어 다시 셀 수 없어, 처음 알았을 때 남겨 둔다(렌더 중에 맞춘다)
+  const [allGone, setAllGone] = useState(false);
   const missingIds = query.data?.missingIds;
+  if (!allGone && missingIds?.length && query.data?.items.length === 0)
+    setAllGone(true);
   useEffect(() => {
     missingIds?.forEach(removeFromCompare);
   }, [missingIds]);
@@ -145,8 +152,8 @@ export function CompareTable({
   const leaving = useRef(false);
   useEffect(() => {
     // 빈 비교함은 디자인에 없다. 담은 게 없으면 홈으로 보낸다(UI 플랜 「남은 질문」 20)
-    if (empty && !leaving.current) router.replace("/home");
-  }, [empty, router]);
+    if (empty && !leaving.current && !allGone) router.replace("/home");
+  }, [empty, router, allGone]);
 
   // 「제외하기」를 누르면 그 버튼이 열과 함께 사라진다. 옆 열의 「제외하기」로 포커스를 옮긴다
   const removeRefs = useRef(new Map<string, HTMLButtonElement>());
@@ -242,13 +249,28 @@ export function CompareTable({
     />
   );
 
-  // 처음 받는 동안 · 받지 못했을 때(앞 결과가 없을 때만). 둘 다 그린 화면이 없다(API 플랜 「남은 질문」)
+  // 처음 받는 동안 · 받지 못했을 때(앞 결과가 없을 때만). 【최종】 ⑤ 「불러오기 · 비었을 때」(10149:21303 · 21425)
+  if (allGone)
+    return (
+      <main className="flex min-h-0 flex-1 flex-col pt-40">
+        <EmptyState
+          title="담아 둔 제품을 비교할 수 없어요"
+          description="판매가 끝나 정보가 사라진 제품이라 비교함에서 뺐어요."
+          actions={
+            <Button size="M" asChild>
+              <Link href="/search">제품 찾아 담기</Link>
+            </Button>
+          }
+        />
+      </main>
+    );
+
   if (compare.length >= 2 && !query.data) {
     if (query.isError)
       return (
-        <main className="flex min-h-0 flex-1 flex-col">
+        <main className="flex min-h-0 flex-1 flex-col pt-40">
           <EmptyState
-            title="제품 정보를 불러오지 못했어요"
+            title="비교할 제품을 불러오지 못했어요"
             // 서버가 거절했으면(4xx) 다시 해도 같아 연결 문장을 빼고, 비교함 비우기로 빠져나가게 한다. 없어진 제품은 거절하지 않고 `missingIds`로 알려 준다
             description={
               isRejectedByServer(query.error)
@@ -257,11 +279,7 @@ export function CompareTable({
             }
             actions={
               <>
-                <Button
-                  kind="secondary"
-                  size="M"
-                  onClick={() => void query.refetch()}
-                >
+                <Button size="M" onClick={() => void query.refetch()}>
                   다시 시도
                 </Button>
                 <Button
@@ -277,15 +295,7 @@ export function CompareTable({
           {clearSheet}
         </main>
       );
-    return (
-      <main className="flex min-h-0 flex-1 flex-col">
-        <div className="flex h-12 items-center justify-center pt-5">
-          <p role="status" className="text-body2 text-text-sub">
-            <LoadingText />
-          </p>
-        </div>
-      </main>
-    );
+    return <CompareSkeleton />;
   }
 
   return (
@@ -405,9 +415,17 @@ export function CompareTable({
                       {SCORE_BAND_LABEL[p.band]}
                     </span>
                   </>
+                ) : p.excluded ? (
+                  <span className="text-center text-[12px] leading-[18px] font-semibold text-text-sub">
+                    점수를 매기지 않는
+                    <br />
+                    카테고리
+                  </span>
                 ) : (
-                  // 담은 뒤 점수가 빠진 제품. 그린 모양이 없어 목록 카드와 같은 「점수 없음」(API 플랜 「남은 질문」)
-                  <StatusTag status="noScore" />
+                  // 담은 뒤 점수가 빠진 제품(【최종】 10162:17862)
+                  <span className="flex h-6 items-center rounded-full bg-line-default px-2 text-[12px] leading-4 font-bold text-text-sub">
+                    점수 없음
+                  </span>
                 )}
               </div>
               {ROWS.map((row) => {
@@ -472,6 +490,10 @@ export function CompareTable({
             // 1개만 담았으면 서버가 비교하지 않아 열이 없거나(처음부터 1개) 앞 결과의 1개다
             needMore={compare.length === 1}
             headerHeight={headerHeight}
+            // 점수를 매기지 않는 분류는 랭킹에서 숨긴 분류라(백엔드 `CategorySeeder`) 2-2를 열 수 없다. 개수에는 넣는다
+            category={majorityCategory(
+              products.map((p) => (p.excluded ? null : p.category)),
+            )}
             onFull={() =>
               showToast({
                 message: "4개가 다 찼어요. 하나를 제외하면 더 담을 수 있어요",
@@ -524,18 +546,20 @@ export function CompareTable({
 }
 
 /*
- * 「+ 제품 추가」 열. 【최종】 메모: 담긴 제품의 과반 중분류로 연 2-2, 과반이 없으면 하단 탭 「랭킹」과 같은 화면(마지막에 본 중분류).
- * 비교 응답에 분류가 없어(백엔드 확인 요청) 늘 하단 탭과 같은 화면(`?from=tab`)으로 간다.
- * 4개가 찼으면 이동하지 않고 알림만.
+ * 「+ 제품 추가」 열. 【최종】 메모: 담긴 제품의 과반 중분류로 연 2-2(`majorityCategory`, 기본 정렬), 과반이 없으면
+ * 하단 탭 「랭킹」과 같은 화면(`?from=tab`, 마지막에 본 중분류). 4개가 찼으면 이동하지 않고 알림만.
  */
 function AddColumn({
   className,
   full,
   needMore,
   headerHeight,
+  category,
   onFull,
 }: {
   className: string;
+  /** 담긴 제품의 과반 중분류 코드. 없으면 null */
+  category: string | null;
   full: boolean;
   /** 제품이 1개면 「비교하려면 하나 더 담아 주세요」를 함께(디자인 메모 1개 남았을 때) */
   needMore: boolean;
@@ -574,7 +598,14 @@ function AddColumn({
       {layout}
     </button>
   ) : (
-    <Link href="/ranking?from=tab" className={columnClass}>
+    <Link
+      href={
+        category
+          ? rankingHref(category, { sort: DEFAULT_RANKING_SORT })
+          : "/ranking?from=tab"
+      }
+      className={columnClass}
+    >
       {layout}
     </Link>
   );
@@ -597,5 +628,43 @@ function ComparePhoto({ src }: { src: string | null }) {
     // 서버 사진 주소라 next/image 허용 도메인을 정하기 전까지 img로 둔다
     // eslint-disable-next-line @next/next/no-img-element
     <img src={src} alt="" onError={() => setBroken(true)} />
+  );
+}
+
+/*
+ * 처음 받는 동안 회색 뼈대(【최종】 10149:21303, 3-2 불러오는 중과 같은 색). 제품 열 2개(사진 56 · 글 두 줄)와 성분 7줄.
+ * 1초 미만은 아무것도 띄우지 않는다(공통 LoadingState)
+ */
+function CompareSkeleton() {
+  return (
+    <main className="flex min-h-0 flex-1 flex-col">
+      <LoadingState
+        skeleton={
+          <>
+            <div className="flex pl-[90px]">
+              {[0, 1].map((i) => (
+                <div
+                  key={i}
+                  className="flex w-[148px] flex-col items-center pt-3"
+                >
+                  <Skeleton className="size-14 rounded-lg" />
+                  <Skeleton className="mt-2.5 h-2.5 w-20 rounded-[4px]" />
+                  <Skeleton className="mt-2 h-3 w-[92px] rounded-[4px]" />
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-col gap-[38px] pt-[30px]">
+              {Array.from({ length: 7 }, (_, i) => (
+                <div key={i} className="flex items-center">
+                  <Skeleton className="ml-4 h-3 w-[52px] rounded-[4px]" />
+                  <Skeleton className="ml-[62px] h-3 w-[68px] rounded-[4px]" />
+                  <Skeleton className="ml-20 h-3 w-[68px] rounded-[4px]" />
+                </div>
+              ))}
+            </div>
+          </>
+        }
+      />
+    </main>
   );
 }

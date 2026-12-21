@@ -4,6 +4,7 @@ import {
   bestIds,
   betterDirection,
   formatValue,
+  majorityCategory,
   roundValue,
   byScore,
 } from "./compare-rules";
@@ -99,5 +100,21 @@ describe("formatValue", () => {
     expect(formatValue(2150, "mg")).toBe("2,150mg");
     expect(formatValue(1234.56, "g")).toBe("1,234.6g");
     expect(formatValue(0, "g")).toBe("0g");
+  });
+});
+
+describe("majorityCategory", () => {
+  it("절반을 넘는 중분류가 있으면 그 코드", () => {
+    expect(majorityCategory(["0101", "0101", "0202"])).toBe("0101");
+    expect(majorityCategory(["0101", "0101", "0101", "0202"])).toBe("0101");
+  });
+
+  it("절반이면 과반이 아니라 null(분류가 없는 제품도 개수에 넣는다)", () => {
+    expect(majorityCategory(["0101", "0202"])).toBeNull();
+    expect(majorityCategory(["0101", "0101", "0202", "0303"])).toBeNull();
+    expect(majorityCategory(["0101", null])).toBeNull();
+    // 점수를 매기지 않는 제품(화면이 null로 넘김) 2개 + 일반 1개
+    expect(majorityCategory([null, null, "0101"])).toBeNull();
+    expect(majorityCategory([])).toBeNull();
   });
 });

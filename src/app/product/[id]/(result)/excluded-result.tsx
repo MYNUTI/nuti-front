@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 
+import { Button } from "@/components/common/button";
+import { EmptyState } from "@/components/common/empty-state";
 import { ProductHero } from "@/components/common/product-hero";
 import { SectionHeader } from "@/components/common/section-header";
 import { IconChevronRight } from "@/components/icons";
@@ -24,9 +26,12 @@ import { Band, CoupangPriceLine } from "./product-result";
 /*
  * 3-2 제품 결과(점수를 매기지 않는 종류, 【최종】 9846:19469 · 메모 9846:19880). 술 · 영유아식 · 환자용 식품.
  * 문구는 「…카테고리예요」(12-18 기획 · DATA_004 · RSLT_008, 링크 미리보기도 같다).
- * 「3-2 제품 결과(영양성분 펼침)」에서 점수 자리를 한 줄로 바꾼 모양: 점수 링 · 순위 · 목표 칩 · 이유 · 더 맞는 제품 · 「비교함 담기」가 없다.
+ * 「3-2 제품 결과(영양성분 펼침)」에서 점수 자리를 한 줄로 바꾼 모양: 점수 링 · 순위 · 목표 칩 · 이유 · 더 맞는 제품이 없다.
  * 영양성분은 처음부터 8줄을 100g(100mL)당 값만 보인다(평가 말 · 막대 · 전환 칩 · 접기 없음).
- * 쿠팡 상품이 이어져 있으면 가격 줄 · 「쿠팡에서 보기」 · 고지가 다른 결과 화면과 같다(가격 줄은 그림에 숨긴 레이어라 디자이너 확인, UI 플랜 「남은 질문」)
+ * 아래 고정 줄은 일반 3-2처럼 [비교함 담기] [쿠팡에서 보기](【최종】 10149:21911, 12-18 RSLT_009 — 옛 메모 9846:19880의
+ * 「비교함 담기 없음」을 뒤집음). 쿠팡 상품이 이어져 있으면 가격 줄 · 고지도 다른 결과 화면과 같다(가격 줄은 그림에 숨긴
+ * 레이어라 디자이너 확인, UI 플랜 「남은 질문」). 성분 값이 하나도 없으면 8줄 대신 빈 상태와 [영양성분표 찍어 보내기] → 3-7
+ * (【최종】 10149:22152, CTRB_003 — 「100g당」 · 「정보가 틀렸어요」도 뺀다)
  */
 export function ExcludedResultView({
   id,
@@ -41,6 +46,7 @@ export function ExcludedResultView({
   if (!data) return null;
   const product = toExcludedProduct(data);
   const { coupangUrl } = product;
+  const noNutrients = product.nutrients.every((n) => n.value === null);
 
   return (
     <ProductActions
@@ -56,13 +62,7 @@ export function ExcludedResultView({
       <PickNotice productId={product.id} />
       <div className="flex min-h-dvh flex-col bg-bg-page pt-safe">
         <ProductTopBar />
-        <main
-          className={
-            coupangUrl
-              ? "pb-[calc(76px+max(var(--safe-bottom),12px))]"
-              : "pb-[calc(24px+var(--safe-bottom))]"
-          }
-        >
+        <main className="pb-[calc(76px+max(var(--safe-bottom),12px))]">
           <ProductHero
             meta={[product.brand, product.category].filter(Boolean).join(" · ")}
             name={product.name}
@@ -86,7 +86,7 @@ export function ExcludedResultView({
                 {/* 【최종】 메모: → 5-4 점수는 어떻게 매기나(「점수를 매기지 않는 카테고리」 줄 — 5-4 그림의 제목) */}
                 <Link
                   href="/grade-guide#score-excluded"
-                  className="flex items-center text-[13px] leading-5 font-medium text-text-sub"
+                  className="flex items-center text-[14px] leading-5 font-medium text-text-sub"
                 >
                   점수 기준 보기
                   <IconChevronRight className="size-4" />
@@ -107,29 +107,47 @@ export function ExcludedResultView({
           <section aria-label="영양성분">
             <SectionHeader
               title="영양성분"
-              description={`100${product.unit}당`}
+              description={noNutrients ? undefined : `100${product.unit}당`}
             />
-            <dl className="pt-1 pb-2">
-              {product.nutrients.map((n) => (
-                <div
-                  key={n.key}
-                  className="flex h-10 items-center justify-between px-5"
-                >
-                  <dt className="text-body1-medium text-text-strong">
-                    {n.label}
-                  </dt>
-                  <dd className="text-body1-medium text-text-strong">
-                    {/* 값이 없는 성분만 「표시 없음」(술은 영양 표시 의무가 없어 대부분 이렇다) */}
-                    {n.value === null
-                      ? "표시 없음"
-                      : formatNutrient(n.value, n.unit)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            {noNutrients ? (
+              <EmptyState
+                title="영양성분 정보가 아직 없어요"
+                description="포장의 영양성분표를 보내 주시면 운영팀이 확인해 채워요."
+                actions={
+                  <Button size="M" asChild>
+                    <Link
+                      href={`/contribute/label?product=${encodeURIComponent(product.id)}`}
+                    >
+                      영양성분표 찍어 보내기
+                    </Link>
+                  </Button>
+                }
+              />
+            ) : (
+              <dl className="pt-1 pb-2">
+                {product.nutrients.map((n) => (
+                  <div
+                    key={n.key}
+                    className="flex h-10 items-center justify-between px-5"
+                  >
+                    <dt className="text-body1-medium text-text-strong">
+                      {n.label}
+                    </dt>
+                    <dd className="text-body1-medium text-text-strong">
+                      {/* 값이 없는 성분만 「표시 없음」(술은 영양 표시 의무가 없어 대부분 이렇다) */}
+                      {n.value === null
+                        ? "표시 없음"
+                        : formatNutrient(n.value, n.unit)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
           </section>
 
-          <ReportButton productId={product.id} failPreview={failPreview} />
+          {!noNutrients && (
+            <ReportButton productId={product.id} failPreview={failPreview} />
+          )}
 
           {coupangUrl && (
             <p className="px-5 py-6 text-center text-caption text-text-sub">
@@ -143,7 +161,6 @@ export function ExcludedResultView({
         <ProductBottomBar
           coupangUrl={coupangUrl}
           soldOut={product.coupangSoldOut === true}
-          comparable={false}
         />
       </div>
     </ProductActions>

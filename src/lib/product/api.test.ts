@@ -96,6 +96,7 @@ describe("제품 비교 API", () => {
       items: [
         {
           product: productCardDto({ productId: 3 }),
+          category: { code: "0101", name: "단백질바" },
           serving: { text: "1개(40g)", amount: 40, unit: "g" },
           basis: "100g",
           nutrients: [],
@@ -114,8 +115,14 @@ describe("제품 비교 API", () => {
       fetchCompare(client, { ids: ["3", "7", "9"], goal: "MUSCLE_GAIN" }),
     ).resolves.toMatchObject({
       items: [
-        { product: { id: "3" }, serving: { amount: 40 }, basis: "100g" },
-        { product: { id: "7" }, serving: null, basis: "100mL" },
+        {
+          product: { id: "3" },
+          category: { code: "0101" },
+          serving: { amount: 40 },
+          basis: "100g",
+        },
+        // 분류 필드가 없는 응답(배포 전 서버)은 null
+        { product: { id: "7" }, category: null, serving: null, basis: "100mL" },
       ],
       // 없어진 제품은 비교함 ID(글자)로 바꿔 알려 준다
       missingIds: ["9"],

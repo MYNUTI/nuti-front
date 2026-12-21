@@ -154,6 +154,8 @@ export function toCompareResult(dto: CompareDto): CompareResult {
   return {
     items: dto.items.map((item): CompareItem => ({
       product: toProductCard(item.product),
+      // 배포 전 서버는 이 필드가 없다
+      category: item.category ?? null,
       serving: item.serving,
       basis: item.basis,
       nutrients: item.nutrients,
