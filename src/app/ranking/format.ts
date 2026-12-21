@@ -24,7 +24,7 @@ export const RANKING_GOAL_LABEL: Record<RankingGoal, string> = {
 };
 
 /**
- * 정렬 시트의 줄(【최종】 2-2 정렬 고르기 · SRCH_007 12-06). 2-4 검색과 같은 6줄 · 같은 순서이고 2-2 기본은 점수 높은 순.
+ * 정렬 시트의 줄(【최종】 2-2 정렬 고르기 · SRCH_007 12-06). 2-4 검색과 같은 6줄 · 같은 순서이고 2-2 기본은 인기순(12-20 대표 결정, SRCH_007 · SRCH_010).
  * 추천순 · 인기순 규칙은 서버(SRCH_010)가 정한다
  */
 export const RANKING_SORT_OPTIONS: { value: RankingSort; label: string }[] = [
@@ -66,7 +66,11 @@ export const MAJOR_ICON: Record<string, string> = {
   "15": "fruit-veg",
 };
 
-export const DEFAULT_RANKING_SORT: RankingSort = "SCORE";
+/**
+ * 2-2 기본 정렬. 서버 기본값(점수 높은 순)은 그대로라 화면이 늘 실어 보낸다(SRCH_010). 「○○ 순위 보기」처럼 점수가 더 높은
+ * 제품을 보러 가는 링크는 `scoreRankingHref`로 점수 높은 순을 연다
+ */
+export const DEFAULT_RANKING_SORT: RankingSort = "POPULAR";
 
 /** 【최종】 메모: 목록 끝에 닿을 때마다 다음 12개 */
 export { RANKING_PAGE_SIZE };
@@ -279,6 +283,11 @@ export function rankingHref(
   writeFilterParams(params, filters);
   const query = params.toString();
   return `/ranking/${encodeURIComponent(code)}${query ? `?${query}` : ""}`;
+}
+
+/** 그 종류의 점수 높은 순 순위(3-9 · 2-4 「○○ 순위 보기」, 3-2 「같은 종류 순위 보기」 — UI 플랜 결정 기록 2026-12-22) */
+export function scoreRankingHref(code: string): string {
+  return rankingHref(code, { sort: "SCORE" });
 }
 
 /**

@@ -15,7 +15,7 @@ import type { ProductCardDto } from "@/lib/product/types";
 /** 요청에서 빼면 서버가 감량(`WEIGHT_LOSS`)으로 계산한다. 화면은 늘 기기 목표를 보낸다 */
 export type RankingGoal = Goal;
 
-/** 정렬 6가지(백엔드 `ListSort` · SRCH_007 · SRCH_010 12-06). 2-2 기본은 점수 높은 순, 2-4 기본은 추천순 */
+/** 정렬 6가지(백엔드 `ListSort` · SRCH_007 · SRCH_010 12-06). 2-2 기본은 인기순(12-20), 2-4 기본은 추천순 */
 export type RankingSort =
   | "RECOMMENDED"
   | "POPULAR"

@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 
 import type { RankingGoal, RankingMajor, RankingSort } from "./model";
 import {
+  DEFAULT_RANKING_SORT,
   hasFilters,
   noResultTitle,
   parseRankingShown,
@@ -121,7 +122,7 @@ export function RankingList({
   // 기록은 쌓지 않고, 다른 주소 값(목표 · 미리 보기)은 그대로 둔다
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (sort !== "SCORE") params.set("sort", sort);
+    if (sort !== DEFAULT_RANKING_SORT) params.set("sort", sort);
     else params.delete("sort");
     writeFilterParams(params, filters);
     if (loaded > PAGE_SIZE) params.set("n", String(loaded));

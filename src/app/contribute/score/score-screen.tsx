@@ -12,6 +12,7 @@ import { Notice } from "@/components/common/notice";
 import { ScoreRing } from "@/components/common/score-ring";
 import { TopBar, TopBarButton } from "@/components/common/top-bar";
 import { IconClose, IconSearch } from "@/components/icons";
+import { scoreRankingHref } from "@/app/ranking/format";
 
 import type { MyScore } from "../_fixtures";
 import { clearLabelPhoto, getLabelDraft } from "../label-photo";
@@ -144,7 +145,7 @@ export function ScoreScreen({
         <ListRow
           title={`${result.category.name} 순위 보기`}
           description="같은 종류에서 점수가 높은 제품을 볼 수 있어요"
-          href={`/ranking/${result.category.code}`}
+          href={scoreRankingHref(result.category.code)}
         />
       )}
 

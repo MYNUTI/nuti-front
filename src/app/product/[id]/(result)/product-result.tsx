@@ -14,6 +14,7 @@ import { IconChevronRight } from "@/components/icons";
 import { useProductDetail } from "@/lib/product/queries";
 import type { Alternative } from "@/lib/product/types";
 import { cn } from "@/lib/utils";
+import { scoreRankingHref } from "@/app/ranking/format";
 
 import type { CoupangPrice, Goal, GoalView } from "../model";
 import { NutritionSection } from "../nutrition-section";
@@ -379,7 +380,7 @@ export function ProductResultView({
                   <Link
                     href={
                       product.categoryCode
-                        ? `/ranking/${encodeURIComponent(product.categoryCode)}`
+                        ? scoreRankingHref(product.categoryCode)
                         : "/ranking"
                     }
                     className="self-start font-medium text-brand-link"

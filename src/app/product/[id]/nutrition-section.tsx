@@ -141,10 +141,13 @@ function Nutrient({
 
   const note =
     value === null
-      ? // 표시가 없으면 0으로 계산하는 성분은 식이섬유뿐이다. 다른 성분의 문구는 디자인에 없어 임시(UI 플랜 「남은 질문」 9)
-        key === "DIETARY_FIBER"
-        ? "표시가 없어 0으로 계산했어요"
-        : "표시가 없는 성분이에요"
+      ? // 1회 제공량 기준에서 그 성분만 값이 없으면 100g당 값을 섞지 않고 알린다(CORE_003 · RSLT_005 12-18)
+        basis === "serving" && nutrient.per100?.value != null
+        ? "1회 제공량 값이 없어요"
+        : // 표시가 없으면 0으로 계산하는 성분은 식이섬유뿐이다. 다른 성분의 문구는 디자인에 없어 임시(UI 플랜 「남은 질문」 9)
+          key === "DIETARY_FIBER"
+          ? "표시가 없어 0으로 계산했어요"
+          : "표시가 없는 성분이에요"
       : percent === null
         ? "1일 기준치가 없는 성분이에요"
         : amount?.levelLabel

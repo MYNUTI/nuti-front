@@ -31,7 +31,9 @@ export async function generateMetadata({
   const diet = detail.goals?.WEIGHT_LOSS;
   const description = diet
     ? `다이어트 기준 ${toScore(diet.score)}점 · ${diet.label}`
-    : `${detail.name}의 영양성분 정보를 확인해 보세요.`;
+    : detail.state === "SCORE_EXCLUDED"
+      ? "점수를 매기지 않는 카테고리예요"
+      : `${detail.name}의 영양성분 정보를 확인해 보세요.`;
   return publicPage(`/product/${encodeURIComponent(id)}`, {
     title: detail.name,
     description,

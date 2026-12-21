@@ -21,6 +21,7 @@ import type { ProductCardData } from "@/lib/product/types";
 import { withPickMark } from "@/lib/scan/pick";
 import { searchQueries } from "@/lib/search/queries";
 import { cn } from "@/lib/utils";
+import { scoreRankingHref } from "@/app/ranking/format";
 
 import { particleWa } from "./hangul";
 import { usePicking } from "./pick-for";
@@ -226,9 +227,9 @@ export function SearchResults({
           검색 결과 {result.total}개
         </h2>
         {result.category && (
-          // 2-2 점수 순위(그 중분류)
+          // 2-2 점수 순위(그 중분류, 점수 높은 순)
           <Link
-            href={`/ranking/${encodeURIComponent(result.category.code)}`}
+            href={scoreRankingHref(result.category.code)}
             className="shrink-0 text-[12px] font-medium text-brand-link"
           >
             {result.category.name} 순위 보기 <span aria-hidden>›</span>

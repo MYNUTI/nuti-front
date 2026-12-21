@@ -57,13 +57,29 @@ describe("reportSentMessage", () => {
 describe("reportFailMessage", () => {
   const network = /^보내지 못했어요\. 인터넷 연결을 확인하고/;
 
-  it("서버가 거절했으면(4xx) 서버 문구를 보인다", () => {
+  it("서버가 거절했으면(4xx) 서버 문구 대신 명세 문장을 보인다", () => {
     const notFound = new ApiError({
       status: 404,
       code: "PRODUCT_NOT_FOUND",
       message: "제품을 찾을 수 없습니다.",
     });
-    expect(reportFailMessage(notFound)).toBe("제품을 찾을 수 없습니다.");
+    expect(reportFailMessage(notFound)).toBe(
+      "이 제품을 찾지 못했어요. 목록에서 다시 골라 주세요.",
+    );
+    const tooLong = new ApiError({
+      status: 400,
+      code: "BAD_REQUEST",
+      message: "content는 1000자 이하여야 합니다.",
+    });
+    expect(reportFailMessage(tooLong)).toBe(
+      "자세한 내용은 1,000자까지 쓸 수 있어요.",
+    );
+    const other = new ApiError({
+      status: 429,
+      code: "TOO_MANY_REQUESTS",
+      message: "잠시 뒤에 다시 보내 주세요.",
+    });
+    expect(reportFailMessage(other)).toBe("잠시 뒤에 다시 보내 주세요.");
   });
 
   it("응답이 없거나 서버 오류(5xx)면 다시 보내 보라는 디자인 문장이다", () => {

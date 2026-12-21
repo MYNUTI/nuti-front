@@ -23,6 +23,7 @@ import { Band, CoupangPriceLine } from "./product-result";
 
 /*
  * 3-2 제품 결과(점수를 매기지 않는 종류, 【최종】 9846:19469 · 메모 9846:19880). 술 · 영유아식 · 환자용 식품.
+ * 문구는 「…카테고리예요」(12-18 기획 · DATA_004 · RSLT_008, 링크 미리보기도 같다).
  * 「3-2 제품 결과(영양성분 펼침)」에서 점수 자리를 한 줄로 바꾼 모양: 점수 링 · 순위 · 목표 칩 · 이유 · 더 맞는 제품 · 「비교함 담기」가 없다.
  * 영양성분은 처음부터 8줄을 100g(100mL)당 값만 보인다(평가 말 · 막대 · 전환 칩 · 접기 없음).
  * 쿠팡 상품이 이어져 있으면 가격 줄 · 「쿠팡에서 보기」 · 고지가 다른 결과 화면과 같다(가격 줄은 그림에 숨긴 레이어라 디자이너 확인, UI 플랜 「남은 질문」)
@@ -80,7 +81,7 @@ export function ExcludedResultView({
             <div className="flex items-center gap-3.5">
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <p className="text-[16px] leading-[26px] font-medium text-text-strong">
-                  점수를 매기지 않는 종류예요
+                  점수를 매기지 않는 카테고리예요
                 </p>
                 {/* 【최종】 메모: → 5-4 점수는 어떻게 매기나(「점수를 매기지 않는 카테고리」 줄 — 5-4 그림의 제목) */}
                 <Link

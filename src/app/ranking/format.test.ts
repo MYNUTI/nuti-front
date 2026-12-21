@@ -15,19 +15,21 @@ import {
   parseRankingShown,
   parseRankingSort,
   rankingHref,
+  scoreRankingHref,
   sellerChipLabel,
   writeFilterParams,
 } from "./format";
 
 // `review/v3-rankings`의 `src/lib/ranking/format.test.ts`를 옮겼다
 describe("랭킹 화면 글자", () => {
-  it("주소의 정렬 값: 시트 6줄(추천순 · 인기순 포함)만 받고 나머지는 기본(점수 높은 순)", () => {
+  it("주소의 정렬 값: 시트 6줄(추천순 · 인기순 포함)만 받고 나머지는 기본(인기순)", () => {
     expect(parseRankingSort("PROTEIN_HIGH")).toBe("PROTEIN_HIGH");
     expect(parseRankingSort("POPULAR")).toBe("POPULAR");
     expect(parseRankingSort("RECOMMENDED")).toBe("RECOMMENDED");
-    expect(parseRankingSort("popular")).toBe("SCORE");
-    expect(parseRankingSort(undefined)).toBe("SCORE");
-    expect(parseRankingSort(["SUGAR_LOW"])).toBe("SCORE");
+    expect(parseRankingSort("SCORE")).toBe("SCORE");
+    expect(parseRankingSort("popular")).toBe("POPULAR");
+    expect(parseRankingSort(undefined)).toBe("POPULAR");
+    expect(parseRankingSort(["SUGAR_LOW"])).toBe("POPULAR");
   });
 });
 
@@ -43,7 +45,11 @@ describe("랭킹 주소 값 · 칩 글자", () => {
   });
 
   it("순위 주소는 기본 정렬을 적지 않고, 목표는 기기에 있어 적지 않는다", () => {
-    expect(rankingHref("01S4", { sort: "SCORE" })).toBe("/ranking/01S4");
+    expect(rankingHref("01S4", { sort: "POPULAR" })).toBe("/ranking/01S4");
+    expect(rankingHref("01S4", { sort: "SCORE" })).toBe(
+      "/ranking/01S4?sort=SCORE",
+    );
+    expect(scoreRankingHref("01S4")).toBe("/ranking/01S4?sort=SCORE");
     expect(rankingHref("01", { sort: "PROTEIN_HIGH" })).toBe(
       "/ranking/01?sort=PROTEIN_HIGH",
     );
@@ -64,7 +70,7 @@ describe("랭킹 주소 값 · 칩 글자", () => {
   it("순위 주소에 판매처를 여러 번 적는다", () => {
     expect(
       rankingHref("01S4", {
-        sort: "SCORE",
+        sort: "POPULAR",
         filters: { sellers: ["CU", "GS25"], brands: [], nutrients: [] },
       }),
     ).toBe("/ranking/01S4?seller=CU&seller=GS25");
@@ -83,7 +89,7 @@ describe("랭킹 주소 값 · 칩 글자", () => {
   it("순위 주소에 판매처 · 브랜드를 함께 적는다", () => {
     expect(
       rankingHref("01S4", {
-        sort: "SCORE",
+        sort: "POPULAR",
         filters: { sellers: ["CU"], brands: ["마이프로틴"], nutrients: [] },
       }),
     ).toBe(
@@ -130,7 +136,7 @@ describe("랭킹 주소 값 · 칩 글자", () => {
   it("순위 주소에 영양성분을 칩 순서로 적는다", () => {
     expect(
       rankingHref("01S4", {
-        sort: "SCORE",
+        sort: "POPULAR",
         filters: {
           sellers: [],
           brands: [],
