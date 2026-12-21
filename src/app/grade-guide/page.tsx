@@ -11,10 +11,15 @@ import {
 } from "@/components/common/score-ring";
 import { TopBar, TopBarButton } from "@/components/common/top-bar";
 import { IconSearch } from "@/components/icons";
+import { publicPage } from "@/lib/seo";
 
 import { DataDate } from "./data-date";
 
-export const metadata: Metadata = { title: "점수 기준" };
+export const metadata: Metadata = publicPage("/grade-guide", {
+  title: "점수 기준",
+  description:
+    "마이뉴티가 가공식품의 영양성분 점수를 어떤 자료와 기준으로 매기는지 알려 드려요.",
+});
 
 const STEPS = [
   {

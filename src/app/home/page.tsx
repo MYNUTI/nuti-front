@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { TabBar } from "@/components/common/tab-bar";
 import { NoCameraSheet } from "@/components/scan/no-camera-sheet";
 import { readServerDeviceGoal } from "@/lib/goal/device.server";
+import { publicPage } from "@/lib/seo";
 
 import { FIXTURE_COMPARE_NOTICE } from "./_fixtures";
 import { CompareNotice, CompareNoticePreview } from "./compare-notice";
@@ -16,7 +17,11 @@ import {
   SellerSection,
 } from "./home-sections";
 
-export const metadata: Metadata = { title: "홈" };
+export const metadata: Metadata = publicPage("/home", {
+  title: { absolute: "마이뉴티 - 내 목표에 맞춘 식품 영양성분 점수" },
+  description:
+    "가공식품을 검색하거나 종류별로 골라, 다이어트 · 근육 증가 목표에 맞춘 영양성분 점수를 확인해 보세요.",
+});
 
 function Band() {
   return <div aria-hidden className="h-2 bg-bg-band" />;

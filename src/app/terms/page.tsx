@@ -3,10 +3,14 @@ import type { Metadata } from "next";
 import { BackButton } from "@/components/common/back-button";
 import { TopBar } from "@/components/common/top-bar";
 import { PolicyHeader, PolicySections } from "@/components/policy/policy-doc";
+import { publicPage } from "@/lib/seo";
 
 import { TERMS_EFFECTIVE_DATE, TERMS_SECTIONS } from "./_fixtures";
 
-export const metadata: Metadata = { title: "이용약관" };
+export const metadata: Metadata = publicPage("/terms", {
+  title: "이용약관",
+  description: "마이뉴티 이용약관이에요.",
+});
 
 /*
  * 5-9 이용약관(【최종】). 5-5 설정의 「이용약관」, 5-6 가입 동의의 「보기」에서 온다.

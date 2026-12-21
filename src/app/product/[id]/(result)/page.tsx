@@ -10,6 +10,7 @@ import {
   getAlternativesFirstPage,
   getProductDetail,
 } from "@/lib/product/server";
+import { BASE_OPEN_GRAPH, publicPage } from "@/lib/seo";
 
 import type { Goal } from "../model";
 import { ProductError } from "../product-error";
@@ -30,16 +31,17 @@ export async function generateMetadata({
   const diet = detail.goals?.WEIGHT_LOSS;
   const description = diet
     ? `다이어트 기준 ${toScore(diet.score)}점 · ${diet.label}`
-    : undefined;
-  return {
+    : `${detail.name}의 영양성분 정보를 확인해 보세요.`;
+  return publicPage(`/product/${encodeURIComponent(id)}`, {
     title: detail.name,
     description,
     openGraph: {
+      ...BASE_OPEN_GRAPH,
       title: detail.name,
       description,
-      images: detail.imageUrl ? [detail.imageUrl] : undefined,
+      images: detail.imageUrl ? [detail.imageUrl] : BASE_OPEN_GRAPH.images,
     },
-  };
+  });
 }
 
 /*

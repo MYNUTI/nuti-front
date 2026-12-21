@@ -3,12 +3,16 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { Button } from "@/components/common/button";
+import { SITE_DESCRIPTION, publicPage } from "@/lib/seo";
 
 import { InAppBrowserSheet } from "./in-app-sheet";
 import { IntroLayout } from "./intro-layout";
 import { LeaveIfGoal } from "./leave-if-goal";
 
-export const metadata: Metadata = { title: "서비스 소개" };
+export const metadata: Metadata = publicPage("/intro", {
+  title: "서비스 소개",
+  description: SITE_DESCRIPTION,
+});
 
 // 0-4 서비스 소개 1/2
 export default function Page() {

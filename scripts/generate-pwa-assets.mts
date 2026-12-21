@@ -1,7 +1,8 @@
 /**
- * PWA 아이콘과 iOS 스플래시 이미지를 만든다.
+ * PWA 아이콘과 iOS 스플래시, 링크 공유(Open Graph) 기본 이미지를 만든다.
  * - 아이콘: 초록 바탕 + public/common/logo.png(투명 배경 흰 로고)
  * - 스플래시: 흰 바탕(SPLASH_COLOR) + public/common/splash-wordmark.png(디자인 0-1처럼 「마이뉴티」 글자만)
+ * - 공유 이미지: 아이콘과 같은 초록 바탕 + 흰 로고
  * 실행: pnpm pwa:assets
  */
 import { mkdir } from "node:fs/promises";
@@ -14,6 +15,7 @@ import {
   PWA_ICONS,
   iosSplashPath,
 } from "../src/lib/pwa.ts";
+import { OG_IMAGE } from "../src/lib/seo.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const LOGO = path.join(ROOT, "public/common/logo.png");
@@ -32,6 +34,7 @@ const ICON_COLOR = "#2f6758";
 const ICON_LOGO_RATIO = 0.6;
 // Android 12+ 스플래시는 maskable 아이콘을 240dp로 그린다. 로고가 시안의 104dp가 되도록 맞춘 값
 const MASKABLE_LOGO_RATIO = 0.43;
+const OG_LOGO_WIDTH = 360;
 
 async function render(
   width: number,
@@ -66,6 +69,15 @@ await render(
   LOGO,
   APPLE_ICON.size * ICON_LOGO_RATIO,
   APPLE_ICON.path,
+  ICON_COLOR,
+);
+
+await render(
+  OG_IMAGE.width,
+  OG_IMAGE.height,
+  LOGO,
+  OG_LOGO_WIDTH,
+  OG_IMAGE.url,
   ICON_COLOR,
 );
 
