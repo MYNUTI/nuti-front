@@ -103,10 +103,11 @@ export default async function ProductPage({
   const deviceGoal = await readServerDeviceGoal();
   const noGoal = state === "no-goal" || deviceGoal === null;
   const goal: Goal = noGoal || !deviceGoal ? "diet" : SCREEN_GOAL[deviceGoal];
-  // 더 맞는 제품은 내 목표 기준이다. 서버가 있다고 할 때만 목록을 부른다.
+  // 더 맞는 제품은 내 목표 기준이다. 서버가 있다고 할 때만 목록을 부른다(단종 1위면 다음 순위 제품, RSLT_010).
   // 보조 구역이라 실패해도 3-2를 깨뜨리지 않고 빈 목록으로 그린다(「아직 찾지 못했어요」) — 다시 시도하면 상세 조회수가 또 오른다
+  const betterStatus = detail.goals[API_GOAL[goal]].better.status;
   const alternatives =
-    detail.goals[API_GOAL[goal]].better.status === "AVAILABLE"
+    betterStatus === "AVAILABLE" || betterStatus === "NEXT_RANK"
       ? ((await getAlternativesFirstPage(id, API_GOAL[goal]).catch(() => null))
           ?.items ?? [])
       : [];

@@ -271,7 +271,43 @@ describe("toProductCard", () => {
   });
 });
 
+describe("toProductResult · 성분 % 기준", () => {
+  it("서버 기준(dailyBasis)을 그대로 담고, 없으면(배포 전 서버) 1일 기준치로 채운다", () => {
+    const mine = {
+      type: "MY_DAILY" as const,
+      kcal: 2500,
+      percentLabel: "내 하루 기준",
+      compareNote: "내 하루 기준(2,500kcal)과 비교했어요",
+    };
+    expect(
+      toProductResult(productResultDto({ dailyBasis: mine })).dailyBasis,
+    ).toEqual(mine);
+    expect(toProductResult(productResultDto()).dailyBasis).toEqual({
+      type: "DAILY_VALUE",
+      kcal: 2000,
+      percentLabel: "1일 기준치",
+      compareNote: "1일 영양성분 기준치와 비교했어요",
+    });
+  });
+});
+
 describe("toAlternativesPage", () => {
+  it("단종 1위면 nextRank를 옮긴다", () => {
+    expect(
+      toAlternativesPage({
+        current: productCardDto(),
+        goal: "WEIGHT_LOSS",
+        kcalBand: 2000,
+        total: 0,
+        page: 0,
+        size: 20,
+        hasNext: false,
+        nextRank: true,
+        items: [],
+      }).nextRank,
+    ).toBe(true);
+  });
+
   it("지금 제품과 후보 카드를 바꾸고 성분 차이는 그대로 둔다", () => {
     const diff = {
       nutrient: "CALORIES",
@@ -296,6 +332,8 @@ describe("toAlternativesPage", () => {
       goal: "WEIGHT_LOSS",
       total: 1,
       hasNext: false,
+      // 배포 전 서버는 필드가 없다
+      nextRank: false,
       items: [{ product: { id: "8" }, diffs: [diff] }],
     });
   });

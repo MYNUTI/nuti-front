@@ -50,6 +50,7 @@ export function toGoalView(result: GoalResult): GoalView {
       good: result.goods.map((p) => p.text),
       bad: result.bads.map((p) => p.text),
     },
+    badsNote: result.badsNote ?? null,
   };
 }
 
@@ -168,6 +169,11 @@ export function toScreenProduct(
     ...mine,
     goal,
     bodyFitKcal: product.bodyApplied ? product.kcalBand : null,
+    daily: {
+      percentLabel: product.dailyBasis.percentLabel,
+      compareNote: product.dailyBasis.compareNote,
+      mine: product.dailyBasis.type === "MY_DAILY",
+    },
     patientFood: product.patientFoodNote !== null,
     preview: { [other]: toGoalView(product.goals[API_GOAL[other]]) },
     nutrition: {

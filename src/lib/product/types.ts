@@ -45,8 +45,11 @@ export type NutrientLevel = "LOW" | "MEDIUM" | "HIGH";
 /** 목표에서 이 성분이 좋은지 나쁜지. 등급에 쓰는 8종에만 온다 */
 export type NutrientTone = "GOOD" | "BAD" | "NEUTRAL";
 
-/** 더 맞는 제품: 이미 A·B / 같은 중분류에 더 높은 점수 `count`개 / C~E인데 후보 없음 */
-export type BetterChoiceStatus = "TOP" | "AVAILABLE" | "NONE";
+/**
+ * 더 맞는 제품: 이미 A·B / 같은 중분류에 더 높은 점수 `count`개 / C~E인데 후보 없음 / 단종 · 생산 중단 제품이 같은 종류
+ * 1위라 다음 순위 제품 `count`개(RSLT_010, 백엔드 #103)
+ */
+export type BetterChoiceStatus = "TOP" | "AVAILABLE" | "NONE" | "NEXT_RANK";
 
 /**
  * 구매 줄 문구를 정한다. EXACT 같은 용량(판매가), OTHER_SIZE 다른 용량(묶음이면 1개당 값, 판매가 없음),
@@ -76,7 +79,7 @@ export type ProductViewSource =
 export type AmountDto = {
   /** 값이 없으면 null(0과 구분) */
   value: number | null;
-  /** 1일 기준치 %. 기준치가 없는 성분(트랜스지방 등)은 null */
+  /** `dailyBasis` 기준 %(내 몸에 맞춘 사람은 내 하루 기준). 1일 기준치가 없는 트랜스지방은 1일 기준치일 때만 null */
   dvPercent: number | null;
   level: NutrientLevel | null;
   levelLabel: string | null;
@@ -131,6 +134,11 @@ export type GoalResultDto = {
   bads: PointDto[];
   /** 아쉬운 점이 없을 때만 「이 목표에서 아쉬운 점이 없어요」 */
   badsEmptyText: string | null;
+  /**
+   * 아쉬운 점 칩 아래 작은 글. 내 몸에 맞춘 사람인데 점수가 낮음 이하이고 내 하루 기준 아쉬운 점이 없어 1일 기준치로 다시
+   * 골랐을 때만 「1일 영양성분 기준치로 본 아쉬운 점이에요」(CORE_008, 백엔드 #103 `4862929`). 배포 전 서버는 필드가 없다
+   */
+  badsNote?: string | null;
   better: BetterChoiceDto;
   /** 순위가 닫힌 종류(분석 완료 300개 미만)이거나 순위 대상이 아니면 null */
   rank: RankDto | null;
@@ -162,6 +170,20 @@ export type PurchaseLinkDto = {
   adNotice?: string;
 };
 
+/**
+ * 성분 %(`dvPercent`) · 평가 말 · 아쉬운 점의 기준(RSLT_005 · CORE_008 11-30). 내 몸에 맞춘 사람은 내 하루 기준, 그 밖은
+ * 1일 기준치. 점수와는 상관없다
+ */
+export type DailyBasisDto = {
+  type: "DAILY_VALUE" | "MY_DAILY";
+  /** 1일 기준치는 2,000, 내 하루 기준은 칼로리 구간 */
+  kcal: number;
+  /** 성분 줄 「(○○의 n%)」의 ○○ — 「1일 기준치」 | 「내 하루 기준」 */
+  percentLabel: string;
+  /** 펼친 영양성분 아래 줄 — 「1일 영양성분 기준치와 비교했어요」 | 「내 하루 기준(2,500kcal)과 비교했어요」 */
+  compareNote: string;
+};
+
 /** `GET /products/{productId}`, 바코드 조회의 `result` */
 export type ProductResultDto = {
   productId: number;
@@ -185,6 +207,8 @@ export type ProductResultDto = {
   kcalBand: number;
   /** 저장한 몸 정보로 구간을 정했는가 — 「내 몸에 맞춤」(구간이 2,000이어도 몸 정보로 정했으면 true, 백엔드 PR #100) */
   bodyApplied: boolean;
+  /** 성분 % · 평가 말 · 아쉬운 점의 기준(백엔드 #103). 배포 전 서버는 필드가 없다 */
+  dailyBasis?: DailyBasisDto;
   /** 점수가 없으면 null */
   gradeVersion: string | null;
   /** 두 목표. 점수가 없으면 빈 배열 */
@@ -269,6 +293,8 @@ export type AlternativesDto = {
   page: number;
   size: number;
   hasNext: boolean;
+  /** 지금 제품이 단종 · 생산 중단이고 같은 종류 1위라 더 높은 제품 대신 다음 순위 제품을 준다(백엔드 #103). 배포 전 서버는 필드가 없다 */
+  nextRank?: boolean;
   items: { product: ProductCardDto; diffs: AlternativeDiffDto[] }[];
 };
 
@@ -398,6 +424,8 @@ export type ProductResult = {
   basis: "100g" | "100mL";
   kcalBand: number;
   bodyApplied: boolean;
+  /** 배포 전 서버는 필드가 없어 1일 기준치로 채운다 */
+  dailyBasis: DailyBasisDto;
   /** 목표별 결과. 점수가 없는 제품은 null이라, 점수를 꺼내려면 null 처리를 거쳐야 한다 */
   goals: Record<Goal, GoalResult> | null;
   nutrients: NutrientRow[];
@@ -446,6 +474,8 @@ export type AlternativesPage = {
   kcalBand: number;
   total: number;
   hasNext: boolean;
+  /** 더 높은 제품 대신 다음 순위 제품이다(단종 1위) */
+  nextRank: boolean;
   items: Alternative[];
 };
 

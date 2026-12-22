@@ -8,11 +8,11 @@ import type { NutrientCode } from "@/lib/product/types";
 
 export type Goal = "diet" | "muscle";
 
-/** 한 기준(100g당 · 1회 제공량)의 값. 1일 기준치 % · 적은 편/보통/많은 편은 서버가 계산한다 */
+/** 한 기준(100g당 · 1회 제공량)의 값. % · 적은 편/보통/많은 편은 서버가 `dailyBasis` 기준으로 계산한다 */
 export type NutrientAmount = {
   /** 표시가 없으면 null */
   value: number | null;
-  /** 1일 기준치가 없는 성분(트랜스지방 등)은 null */
+  /** `dailyBasis` 기준 %(내 몸에 맞춘 사람은 내 하루 기준). 1일 기준치가 없는 트랜스지방은 1일 기준치일 때만 null */
   dvPercent: number | null;
   levelLabel: string | null;
 };
@@ -36,6 +36,8 @@ export type GoalView = {
   /** 같은 종류 중 순위. 순위가 닫힌 종류 · 순위 대상이 아니면 null */
   rank: Rank | null;
   reasons: { good: string[]; bad: string[] };
+  /** 아쉬운 점 칩 아래 작은 글(「1일 영양성분 기준치로 본 아쉬운 점이에요」). 없으면 null */
+  badsNote: string | null;
 };
 
 export type ProductResult = {
@@ -54,9 +56,15 @@ export type ProductResult = {
   goal: Goal;
   /** 내 몸에 맞추기(5-7)를 켰으면 그 하루 칼로리. 다이어트 등급만 이 칼로리로 계산한다(3-2 내 몸에 맞춤) */
   bodyFitKcal: number | null;
+  /**
+   * 성분 %의 기준(서버 `dailyBasis`). 내 몸에 맞춘 사람은 「내 하루 기준」, 그 밖은 「1일 기준치」.
+   * `mine`이면 아래 줄의 칼로리가 몸 정보에서 나온 값이다
+   */
+  daily: { percentLabel: string; compareNote: string; mine: boolean };
   /** 환자용 균형영양식(이름 아래 「환자용 식품이에요」) */
   patientFood?: boolean;
   reasons: { good: string[]; bad: string[] };
+  badsNote: string | null;
   /** 다른 목표로 미리 볼 때의 점수·순위·이유(3-2 다른 목표로 보기) */
   preview: Partial<Record<Goal, GoalView>>;
   nutrition: {

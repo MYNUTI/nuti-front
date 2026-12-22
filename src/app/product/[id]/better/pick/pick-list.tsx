@@ -47,6 +47,8 @@ export function PickList({
   basis: string;
 }) {
   const { items, query } = useBetterPages(productId, goal);
+  // 단종 1위면 더 높은 제품이 아니라 다음 순위 제품이다(RSLT_010, 3-4 전체와 같은 문구)
+  const nextRank = query.data?.pages[0]?.nextRank ?? false;
   const compare = useCompare();
   const [toast, setToast] = useState<{ key: number; message: string } | null>(
     null,
@@ -97,7 +99,11 @@ export function PickList({
         </div>
 
         <SectionHeader
-          title="같은 종류에서 점수가 더 높아요"
+          title={
+            nextRank
+              ? "같은 종류의 다음 순위 제품이에요"
+              : "같은 종류에서 점수가 더 높아요"
+          }
           description={
             <>
               {basis}

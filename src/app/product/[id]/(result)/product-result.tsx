@@ -139,7 +139,7 @@ export function ProductResultView({
     return `/product/${product.id}${query ? `?${query}` : ""}`;
   };
   // 미리 보는 중이면 점수·순위·이유를 그 목표 값으로 보인다
-  const { score, band, rank, reasons } = previewView ?? mine;
+  const { score, band, rank, reasons, badsNote } = previewView ?? mine;
   const { nutrition } = product;
   // 내 몸에 맞추기는 다이어트 등급에만 쓴다. 지금 보이는 등급이 다이어트 기준일 때만 맞춘 값이다
   const shownGoal = previewView ? otherGoal : goal;
@@ -149,9 +149,14 @@ export function ProductResultView({
     !fresh && product.bodyFitKcal !== null && shownGoal === "diet";
 
   // 디자인 「다른 목표로 보기」 화면에는 더 맞는 제품 칸이 없다(더 맞는 제품은 내 목표 기준이라).
-  // 【최종】 메모: 점수가 중간 이하일 때만 보인다. 높음 이상이면 이 구역이 없다
+  // 디자인 메모(생산 중단): 더 맞는 제품 칸이 점수 바로 아래로 올라온다. 단종이면(쿠팡 링크 없음) 쿠팡 버튼·고지가 없다
+  const stopped = product.production !== null;
+  // 【최종】 메모: 점수가 중간 이하일 때만 보인다. 높음 이상이면 이 구역이 없다. 단종 · 생산 중단이면 점수와 상관없이
+  // 더 맞는 제품(서버 AVAILABLE) · 같은 종류 1위면 다음 순위 제품(NEXT_RANK)을 보인다(RSLT_010, 백엔드 #103 —
+  // 칸 이름 · 안내 상자 문장은 그대로). 단종이 아닌 A · B는 서버가 TOP이라 목록을 부르지 않는다
   const lowScore = mine.band >= 3;
-  const showBetter = !previewView && lowScore && product.better.length > 0;
+  const showBetter =
+    !previewView && (lowScore || stopped) && product.better.length > 0;
   const betterSection = showBetter && (
     <>
       <Band />
@@ -171,8 +176,6 @@ export function ProductResultView({
       </section>
     </>
   );
-  // 디자인 메모(생산 중단): 더 맞는 제품 칸이 점수 바로 아래로 올라온다. 단종이면(쿠팡 링크 없음) 쿠팡 버튼·고지가 없다
-  const stopped = product.production !== null;
   const coupangUrl = product.coupangUrl;
   // 【최종】 메모: 같은 종류에서 가장 높으면(높음 이상 · 더 맞는 제품 없음) ✓ 줄, 중간 이하인데 못 찾았으면 「아직 찾지 못했어요」.
   // 구간만 높고 더 높은 제품이 있으면 이 줄을 뺀다
@@ -342,14 +345,17 @@ export function ProductResultView({
                 items={reasons.bad}
                 empty="이 목표에서 아쉬운 점이 없어요"
               />
+              {/* CORE_008(11-30): 내 하루 기준 아쉬운 점이 없어 1일 기준치로 다시 골랐을 때만 */}
+              {badsNote && reasons.bad.length > 0 && (
+                <p className="px-5 pt-0.5 pb-1.5 text-caption text-text-sub">
+                  {badsNote}
+                </p>
+              )}
             </div>
           </section>
 
           <Band />
-          <NutritionSection
-            nutrition={nutrition}
-            bodyFitKcal={bodyFit ? product.bodyFitKcal : null}
-          />
+          <NutritionSection nutrition={nutrition} daily={product.daily} />
           <ReportButton productId={product.id} failPreview={failPreview} />
           {(noBetter || noCoupang) && (
             <div className="flex flex-col gap-1.5 px-5 pb-3 text-body2">
