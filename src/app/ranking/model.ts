@@ -1,14 +1,16 @@
 /*
  * 2-2 점수 순위 · 2-5 필터의 화면 모델. 순위 제품 · 분류 · 개수는 랭킹 API(`@/lib/ranking`)의 화면 모델을 그대로 쓰고,
- * 필터는 화면이 주소와 시트에서 늘 세 탭을 다 다루도록 빈 배열을 채운 모양으로 둔다.
+ * 필터는 화면이 주소와 시트에서 늘 네 탭을 다 다루도록 빈 배열을 채운 모양으로 둔다.
  */
 import type {
+  IngredientChip,
   NutrientFilter,
   RankingSort as ApiRankingSort,
   Seller,
 } from "@/lib/ranking/types";
 
 export type {
+  IngredientChip,
   NutrientFilter,
   RankedProduct,
   RankingChip,
@@ -26,13 +28,51 @@ export type RankingFilters = {
   /** 브랜드 줄 이름 그대로(「제조 ○○」 포함) */
   brands: string[];
   nutrients: NutrientFilter[];
+  /** 원재료 칩(백엔드 #106). 「무○○」끼리는 AND, 「포함」 칩은 같은 칸 안에서만 OR이고 칸끼리는 AND — 서버가 거른다 */
+  ingredients: IngredientChip[];
 };
 
 export const NO_FILTERS: RankingFilters = {
   sellers: [],
   brands: [],
   nutrients: [],
+  ingredients: [],
 };
+
+/**
+ * 백엔드 `IngredientChip`의 라벨(선언 순서 = 화면 순서). 서버 응답 없이 칩 이름을 그릴 때(2-2 칩 줄 · 요약 줄 ·
+ * 0건 제목) 쓴다. 시트의 칩 · 기준 글은 서버 응답(`ingredients`)을 쓴다
+ */
+export const INGREDIENT_CHIPS: { code: IngredientChip; label: string }[] = [
+  { code: "WHEY", label: "유청" },
+  { code: "WPI", label: "분리유청(WPI)" },
+  { code: "SOY_PROTEIN", label: "대두" },
+  { code: "MILK_PROTEIN", label: "우유 단백" },
+  { code: "PEA_PROTEIN", label: "완두" },
+  { code: "NO_SWEETENER", label: "무감미료" },
+  { code: "NO_SUGAR", label: "무설탕" },
+  { code: "NO_ASPARTAME", label: "무아스파탐" },
+  { code: "NO_SACCHARIN", label: "무사카린" },
+  { code: "NO_ERYTHRITOL", label: "무에리스리톨" },
+  { code: "NO_MALTITOL", label: "무말티톨" },
+  { code: "STEVIA", label: "스테비아" },
+  { code: "ALLULOSE", label: "알룰로스" },
+  { code: "XYLITOL", label: "자일리톨" },
+  { code: "NO_PRESERVATIVE", label: "무보존료" },
+  { code: "NO_TAR_COLOR", label: "무타르색소" },
+  { code: "NO_COLOR_FIXATIVE", label: "무발색제" },
+  { code: "NO_MSG", label: "무MSG" },
+  { code: "NO_PALM_OIL", label: "무팜유" },
+  { code: "NO_SHORTENING", label: "무쇼트닝·마가린" },
+  { code: "ORGANIC", label: "유기농" },
+];
+
+/** 감미료 「포함」 줄. 「무감미료」와 같이 고르면 늘 0개라 나중에 누른 쪽만 남긴다(【최종】 10030:18334) */
+export const SWEETENER_INCLUDED: readonly IngredientChip[] = [
+  "STEVIA",
+  "ALLULOSE",
+  "XYLITOL",
+];
 
 /**
  * 백엔드 `FilterChip`의 라벨 · 기준 글(필터 시트 `nutrients[].label` · `rule`). 칩 순서와 기준 글을 서버 응답 없이

@@ -164,6 +164,7 @@ export function RankingHome({
           onFilterClick={filter.open}
           onReset={filter.reset}
           sellerChipRef={filter.sellerChip}
+          ingredientTab={filter.ingredientTab}
         />
         <CriteriaRow
           lines={[
@@ -256,6 +257,7 @@ export function RankingHome({
           categoryName="모든 종류"
           applied={filters}
           onApply={filter.apply}
+          ingredientTab={filter.ingredientTab}
         />
       )}
     </>

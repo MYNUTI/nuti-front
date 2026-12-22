@@ -14,6 +14,8 @@ import {
   brandChipLabel,
   FILTER_TAB_LABEL,
   type FilterTab,
+  ingredientChipLabel,
+  ingredientLabel,
   nutrientChipLabel,
   nutrientLabel,
   sellerChipLabel,
@@ -185,7 +187,8 @@ export function GroupCard({
 }
 
 /*
- * 【최종】 2-2 필터 칩 3개(판매처 · 브랜드 · 영양성분). 누르면 그 탭으로 필터 시트(2-5 · 2-5b)를 연다.
+ * 【최종】 2-2 필터 칩 4개(판매처 · 브랜드 · 영양성분 · 원재료). 누르면 그 탭으로 필터 시트(2-5 · 2-5b)를 연다.
+ * 「원재료」는 그 범위에 뜨는 원재료 칩이 있을 때만 보인다(9306:17692).
  * 고른 필터가 있으면 그 칩은 초록(글자는 고른 값)이고 줄 끝에 「초기화」(【최종】 「필터 적용, 판매처」).
  */
 export function FilterChips({
@@ -193,8 +196,11 @@ export function FilterChips({
   onFilterClick,
   onReset,
   sellerChipRef,
+  ingredientTab = false,
 }: {
   filters?: RankingFilters;
+  /** 「원재료」 칩을 보일지(`useRankingFilters`의 `ingredientTab`) */
+  ingredientTab?: boolean;
   onFilterClick: (tab: FilterTab) => void;
   onReset?: () => void;
   /** 초기화하면 「초기화」가 사라지므로 포커스를 받을 첫 칩(판매처) */
@@ -221,6 +227,15 @@ export function FilterChips({
       label: nutrientChipLabel(filters.nutrients),
       values: filters.nutrients.map(nutrientLabel),
     },
+    ...(ingredientTab
+      ? [
+          {
+            tab: "ingredient" as const,
+            label: ingredientChipLabel(filters.ingredients),
+            values: filters.ingredients.map(ingredientLabel),
+          },
+        ]
+      : []),
   ];
   const any = chips.some((c) => c.values.length > 0);
 

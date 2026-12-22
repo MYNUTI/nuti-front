@@ -196,10 +196,13 @@ describe("랭킹 API", () => {
     );
     await fetchRankingFilters(sheet.http, {
       category: "0703",
-      filters: { nutrients: ["HIGH_PROTEIN", "LOW_FAT"] },
+      filters: {
+        nutrients: ["HIGH_PROTEIN", "LOW_FAT"],
+        ingredients: ["NO_SUGAR", "ALLULOSE"],
+      },
     });
     expect(sheet.http.getUri(sheet.requests[0])).toBe(
-      "/rankings/filters?category=0703&nutrients=HIGH_PROTEIN&nutrients=LOW_FAT",
+      "/rankings/filters?category=0703&nutrients=HIGH_PROTEIN&nutrients=LOW_FAT&ingredients=NO_SUGAR&ingredients=ALLULOSE",
     );
 
     const brands = client(success({ total: 0, items: [] }));

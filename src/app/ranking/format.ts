@@ -5,9 +5,16 @@ import { RANKING_PAGE_SIZE } from "@/lib/ranking/page-size";
 
 import { toChosung } from "../search/hangul";
 
-import { particleIga } from "@/app/search/hangul";
+import {
+  particleEulReul,
+  particleEunNeun,
+  particleIga,
+  particleWa,
+} from "@/app/search/hangul";
 
 import {
+  INGREDIENT_CHIPS,
+  type IngredientChip,
   NO_FILTERS,
   NUTRIENT_CHIPS,
   type NutrientFilter,
@@ -15,6 +22,7 @@ import {
   type RankingGoal,
   type RankingSort,
   type Seller,
+  SWEETENER_INCLUDED,
 } from "./model";
 
 /** 화면에서 부르는 목표 이름. 서버 문구는 「체중 감량」이라 화면 이름을 따로 둔다 */
@@ -36,12 +44,13 @@ export const RANKING_SORT_OPTIONS: { value: RankingSort; label: string }[] = [
   { value: "SUGAR_LOW", label: "당류 적은 순" },
 ];
 
-export type FilterTab = "seller" | "brand" | "nutrient";
+export type FilterTab = "seller" | "brand" | "nutrient" | "ingredient";
 
 export const FILTER_TAB_LABEL: Record<FilterTab, string> = {
   seller: "판매처",
   brand: "브랜드",
   nutrient: "영양성분",
+  ingredient: "원재료",
 };
 
 /**
@@ -115,23 +124,86 @@ export function parseRankingSellers(value: unknown): Seller[] {
   return SELLER_OPTIONS.map((o) => o.value).filter((s) => values.includes(s));
 }
 
-/** 주소의 `?seller=` · `?brand=`를 필터로 읽는다 */
+/** 주소의 `?seller=` · `?brand=` · `?nutrient=` · `?ingredient=`를 필터로 읽는다 */
 export function parseRankingFilters(
   seller: unknown,
   brand: unknown,
   nutrient: unknown,
+  ingredient: unknown,
 ): RankingFilters {
   return {
     sellers: parseRankingSellers(seller),
     brands: parseRankingBrands(brand),
     nutrients: parseRankingNutrients(nutrient),
+    ingredients: parseRankingIngredients(ingredient),
   };
 }
 
 export const hasFilters = (filters: RankingFilters) =>
   filters.sellers.length > 0 ||
   filters.brands.length > 0 ||
-  filters.nutrients.length > 0;
+  filters.nutrients.length > 0 ||
+  filters.ingredients.length > 0;
+
+/** 주소의 `?ingredient=`(여러 번 올 수 있다)를 원재료 칩으로 읽는다. 모르는 값은 버리고 칩 순서로 둔다 */
+export function parseRankingIngredients(value: unknown): IngredientChip[] {
+  const values = Array.isArray(value) ? value : [value];
+  return INGREDIENT_CHIPS.map((c) => c.code).filter((c) => values.includes(c));
+}
+
+export const ingredientLabel = (code: IngredientChip) =>
+  INGREDIENT_CHIPS.find((c) => c.code === code)!.label;
+
+/** 고른 원재료 칩 글자: 1개면 그 이름, 2개 이상이면 「무설탕 외 2」(【최종】 10030:18340) */
+export function ingredientChipLabel(ingredients: IngredientChip[]): string {
+  if (ingredients.length === 0) return "원재료";
+  const first = ingredientLabel(ingredients[0]);
+  return ingredients.length === 1
+    ? first
+    : `${first} 외 ${ingredients.length - 1}`;
+}
+
+/**
+ * 원재료 칩 하나를 고르거나 푼다. 「무감미료」와 감미료 「포함」 줄 칩은 같이 고르면 늘 0개라 나중에 누른 쪽만 남기고
+ * 앞에 고른 쪽을 푼다(【최종】 10030:18334). 결과는 칩 순서로 두고, 이번에 풀린 칩을 함께 돌려준다
+ */
+export function toggleIngredient(
+  selected: readonly IngredientChip[],
+  chip: IngredientChip,
+): { next: IngredientChip[]; released: IngredientChip[] } {
+  if (selected.includes(chip))
+    return { next: selected.filter((c) => c !== chip), released: [] };
+  const conflicts =
+    chip === "NO_SWEETENER"
+      ? SWEETENER_INCLUDED
+      : SWEETENER_INCLUDED.includes(chip)
+        ? (["NO_SWEETENER"] as const)
+        : [];
+  const released = selected.filter((c) =>
+    (conflicts as readonly IngredientChip[]).includes(c),
+  );
+  return {
+    next: INGREDIENT_CHIPS.map((c) => c.code).filter(
+      (c) => c === chip || (selected.includes(c) && !released.includes(c)),
+    ),
+    released,
+  };
+}
+
+/** 「알룰로스를 골라서 무감미료는 해제했어요」 · 「무감미료를 골라서 스테비아와 알룰로스는 해제했어요」 */
+export function ingredientReleasedMessage(
+  chosen: IngredientChip,
+  released: readonly IngredientChip[],
+): string {
+  const name = ingredientLabel(chosen);
+  const labels = released.map(ingredientLabel);
+  const last = labels.at(-1)!;
+  const list =
+    labels.length === 1
+      ? last
+      : `${labels.slice(0, -1).join(", ")}${particleWa(labels.at(-2)!)} ${last}`;
+  return `${name}${particleEulReul(name)} 골라서 ${list}${particleEunNeun(last)} 해제했어요`;
+}
 
 /** 주소의 `?nutrient=`(여러 번 올 수 있다)를 영양성분 칩으로 읽는다. 모르는 값은 버리고 칩 순서로 둔다 */
 export function parseRankingNutrients(value: unknown): NutrientFilter[] {
@@ -164,6 +236,9 @@ export function writeFilterParams(
   for (const brand of filters.brands) params.append("brand", brand);
   params.delete("nutrient");
   for (const nutrient of filters.nutrients) params.append("nutrient", nutrient);
+  params.delete("ingredient");
+  for (const ingredient of filters.ingredients)
+    params.append("ingredient", ingredient);
 }
 
 /**
@@ -175,19 +250,21 @@ export function filterSummary(filters: RankingFilters): string | null {
     ...filters.sellers.map(sellerLabel),
     ...filters.brands,
     ...filters.nutrients.map(nutrientLabel),
+    ...filters.ingredients.map(ingredientLabel),
   ];
   return values.length > 0 ? `${values.join(" · ")} 제품만` : null;
 }
 
 /**
  * 필터 결과 0건 화면 제목(SRCH_007 · K14): 「CU, 칼만스 필터에 맞는 단백질 음료가 없어요」. 고른 값은 판매처 · 브랜드 ·
- * 영양성분 순으로 쉼표로 잇고, 제목에 (0개)는 쓰지 않는다. kind는 지금 종류 이름(중분류 · 대분류, 고르지 않았으면 「제품」)
+ * 영양성분 · 원재료 순으로 쉼표로 잇고, 제목에 (0개)는 쓰지 않는다. kind는 지금 종류 이름(중분류 · 대분류, 고르지 않았으면 「제품」)
  */
 export function noResultTitle(filters: RankingFilters, kind: string): string {
   const values = [
     ...filters.sellers.map(sellerLabel),
     ...filters.brands,
     ...filters.nutrients.map(nutrientLabel),
+    ...filters.ingredients.map(ingredientLabel),
   ];
   return `${values.join(", ")} 필터에 맞는 ${kind}${particleIga(kind)} 없어요`;
 }
@@ -292,7 +369,7 @@ export function scoreRankingHref(code: string): string {
 
 /**
  * 종류를 옮겼을 때 새 종류에 없는 칩을 푼다(SRCH_007 · SRCH_008 12-11). 판매처는 그대로 둔다.
- * 영양성분은 새 종류에서 숨김(85% 넘음 · 10개 미만)이면 알림 없이 풀고, 브랜드는 새 종류에 없으면 풀며
+ * 영양성분은 새 종류에서 숨김(85% 넘음 · 10개 미만)이면, 원재료는 새 종류의 시트에 없으면 알림 없이 풀고, 브랜드는 새 종류에 없으면 풀며
  * 「이 종류에 없는 브랜드라 풀었어요」를 띄우게 `brandReleased`를 돌려준다. 바뀐 것이 없으면 null
  */
 export function pruneFilters(
@@ -302,6 +379,8 @@ export function pruneFilters(
     hiddenNutrients: readonly NutrientFilter[] | null;
     /** 새 종류의 브랜드 이름 전부. 모르면 null */
     brandNames: readonly string[] | null;
+    /** 새 종류의 시트에 뜨는 원재료 칩 전부. 모르면 null */
+    ingredientCodes: readonly IngredientChip[] | null;
   },
 ): { next: RankingFilters; brandReleased: boolean } | null {
   const nutrients = category.hiddenNutrients
@@ -310,8 +389,18 @@ export function pruneFilters(
   const brands = category.brandNames
     ? filters.brands.filter((b) => category.brandNames!.includes(b))
     : filters.brands;
+  const ingredients = category.ingredientCodes
+    ? filters.ingredients.filter((c) => category.ingredientCodes!.includes(c))
+    : filters.ingredients;
   const brandReleased = brands.length < filters.brands.length;
-  if (!brandReleased && nutrients.length === filters.nutrients.length)
+  if (
+    !brandReleased &&
+    nutrients.length === filters.nutrients.length &&
+    ingredients.length === filters.ingredients.length
+  )
     return null;
-  return { next: { ...filters, nutrients, brands }, brandReleased };
+  return {
+    next: { ...filters, nutrients, brands, ingredients },
+    brandReleased,
+  };
 }

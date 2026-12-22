@@ -61,6 +61,20 @@ function finalConsonant(word: string): number | null {
   return (code - SYLLABLE_START) % 28;
 }
 
+/** 말 뒤에 붙일 목적격 조사 「을/를」. 받침이 있으면 「을」, 한글로 끝나지 않으면 「을(를)」 */
+export function particleEulReul(word: string): string {
+  const jong = finalConsonant(word);
+  if (jong === null) return "을(를)";
+  return jong === 0 ? "를" : "을";
+}
+
+/** 말 뒤에 붙일 보조사 「은/는」. 받침이 있으면 「은」, 한글로 끝나지 않으면 「은(는)」 */
+export function particleEunNeun(word: string): string {
+  const jong = finalConsonant(word);
+  if (jong === null) return "은(는)";
+  return jong === 0 ? "는" : "은";
+}
+
 /** 말 뒤에 붙일 주격 조사 「이/가」. 받침이 있으면 「이」, 없으면 「가」, 한글로 끝나지 않으면 「이(가)」 */
 export function particleIga(word: string): string {
   const jong = finalConsonant(word);

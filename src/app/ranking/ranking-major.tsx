@@ -114,6 +114,7 @@ export function RankingMajorAll({
           onFilterClick={filter.open}
           onReset={filter.reset}
           sellerChipRef={filter.sellerChip}
+          ingredientTab={filter.ingredientTab}
         />
         <CriteriaRow
           lines={[
@@ -209,6 +210,7 @@ export function RankingMajorAll({
           categoryName={major.name}
           applied={filters}
           onApply={filter.apply}
+          ingredientTab={filter.ingredientTab}
         />
       )}
     </>

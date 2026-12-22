@@ -37,6 +37,7 @@ function normalize(filters: RankingFilters = {}) {
     ),
     nutrients: sortedUnique(filters.nutrients ?? []),
     sellers: sortedUnique(filters.sellers ?? []),
+    ingredients: sortedUnique(filters.ingredients ?? []),
   };
 }
 

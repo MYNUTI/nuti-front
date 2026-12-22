@@ -211,6 +211,26 @@ describe("랭킹 쿼리 키", () => {
         filters: { sellers: ["COUPANG"] },
       }),
     ).not.toEqual(base);
+    expect(
+      rankingKeys.list({
+        category: "0703",
+        goal: "WEIGHT_LOSS",
+        filters: { ingredients: ["NO_SUGAR"] },
+      }),
+    ).not.toEqual(base);
+    expect(
+      rankingKeys.list({
+        category: "0703",
+        goal: "WEIGHT_LOSS",
+        filters: { ingredients: ["ALLULOSE", "NO_SUGAR", "ALLULOSE"] },
+      }),
+    ).toEqual(
+      rankingKeys.list({
+        category: "0703",
+        goal: "WEIGHT_LOSS",
+        filters: { ingredients: ["NO_SUGAR", "ALLULOSE"] },
+      }),
+    );
     // 순서 · 중복 · 앞뒤 공백만 다른 필터는 같은 키
     expect(
       rankingKeys.list({

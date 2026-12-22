@@ -9,9 +9,11 @@ import { Button } from "@/components/common/button";
 import { Chip } from "@/components/common/chip";
 import { IconClose } from "@/components/icons";
 import { LoadingText } from "@/components/common/loading-line";
+import { Toast } from "@/components/common/toast";
 import { rankingQueries } from "@/lib/ranking/queries";
 
 import {
+  type IngredientChip,
   NO_FILTERS,
   NUTRIENT_CHIPS,
   type NutrientFilter,
@@ -21,9 +23,12 @@ import {
 import {
   FILTER_TAB_LABEL,
   type FilterTab,
+  ingredientLabel,
+  ingredientReleasedMessage,
   nutrientLabel,
   SELLER_OPTIONS,
   sellerLabel,
+  toggleIngredient,
 } from "./format";
 import { BrandMore } from "./ranking-brand-more";
 import { CheckLine } from "./ranking-frame";
@@ -33,9 +38,13 @@ const TABS = (Object.keys(FILTER_TAB_LABEL) as FilterTab[]).map((value) => ({
   label: FILTER_TAB_LABEL[value],
 }));
 
+// 원재료 알림은 버튼 띠(고른 조건 칩 줄이 늘 있다: 위 12 + 칩 36 + 12 + 버튼 52 + 아래 여백) 위 12에 띄운다
+const TOAST_ABOVE_CTA =
+  "bottom-[calc(112px+max(var(--safe-bottom),12px)+12px)]";
+
 /*
  * 2-5 · 2-5b 필터(【최종】 ⑥ 2-5b 9306:17693 · 18378 · 9311:32240, 2-5 브랜드 17879 · 18414) — 화면을 덮는 전체 시트.
- * 위 「필터」 + ✕, 탭 3칸, 탭 내용, 아래 고른 조건 칩 + 「초기화」 · 「n개 제품 보기」.
+ * 위 「필터」 + ✕, 탭 4칸(원재료는 그 범위에 뜨는 원재료 칩이 있을 때만), 탭 내용, 아래 고른 조건 칩 + 「초기화」 · 「n개 제품 보기」.
  * 고르는 동안은 시트 안에서만 바뀌고 「n개 제품 보기」를 눌러야 순위에 걸린다. ✕ · 뒤로는 고른 것을 버리고 닫는다.
  * 「초기화」는 시트 안의 고른 것을 모두(탭 셋) 지우고(메모에 없어 임시로 정함, 남은 질문 34), 조건 칩 ✕는 그 값만 뺀다.
  * 결과가 0개여도 버튼은 누를 수 있다(【최종】 메모).
@@ -52,6 +61,7 @@ export function RankingFilterSheet({
   categoryName,
   applied,
   onApply,
+  ingredientTab,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -64,6 +74,8 @@ export function RankingFilterSheet({
   /** 지금 순위에 걸린 필터. 열 때마다 여기서 시작한다 */
   applied: RankingFilters;
   onApply: (filters: RankingFilters) => void;
+  /** 2-2 「원재료」 칩이 보이는지(`useRankingFilters`의 `ingredientTab`). 시트 응답이 오면 그 값을 따른다 */
+  ingredientTab: boolean;
 }) {
   const [tab, setTab] = useState(initialTab);
   const [draft, setDraft] = useState(applied);
@@ -137,6 +149,34 @@ export function RankingFilterSheet({
           ),
     }));
 
+  // 기준 상자는 마지막에 누른 칩 하나만, 그 칩 줄 바로 아래(【최종】 10030:18331). 풀었으면 숨긴다
+  const [lastIngredient, setLastIngredient] = useState<IngredientChip | null>(
+    null,
+  );
+  const [released, setReleased] = useState<{
+    key: number;
+    message: string;
+  } | null>(null);
+  const pressIngredient = (chip: IngredientChip) => {
+    const result = toggleIngredient(draft.ingredients, chip);
+    setDraft((d) => ({ ...d, ingredients: result.next }));
+    setLastIngredient(chip);
+    if (result.released.length > 0)
+      setReleased((r) => ({
+        key: (r?.key ?? 0) + 1,
+        message: ingredientReleasedMessage(chip, result.released),
+      }));
+  };
+  // 원재료 칸은 종류로만 정해져 고르는 동안 바뀌지 않는다(백엔드 `RankingService.ingredientChips`)
+  const sections = sheet?.ingredients ?? null;
+  const showIngredientTab = sections ? sections.length > 0 : ingredientTab;
+  const tabs = TABS.filter(
+    (t) =>
+      t.value !== "ingredient" ||
+      showIngredientTab ||
+      applied.ingredients.length > 0,
+  );
+
   const chips = [
     ...draft.sellers.map((seller) => ({
       key: `seller-${seller}`,
@@ -152,6 +192,15 @@ export function RankingFilterSheet({
       key: `nutrient-${nutrient}`,
       label: nutrientLabel(nutrient),
       remove: () => toggleNutrient(nutrient),
+    })),
+    ...draft.ingredients.map((ingredient) => ({
+      key: `ingredient-${ingredient}`,
+      label: ingredientLabel(ingredient),
+      remove: () =>
+        setDraft((d) => ({
+          ...d,
+          ingredients: d.ingredients.filter((c) => c !== ingredient),
+        })),
     })),
   ];
 
@@ -224,7 +273,7 @@ export function RankingFilterSheet({
                   aria-label="필터 종류"
                   className="flex shrink-0 border-b border-line-default"
                 >
-                  {TABS.map((t) => (
+                  {tabs.map((t) => (
                     <Tabs.Trigger
                       key={t.value}
                       value={t.value}
@@ -350,7 +399,106 @@ export function RankingFilterSheet({
                     )}
                   </div>
                 </Tabs.Content>
+
+                <Tabs.Content
+                  value="ingredient"
+                  className="min-h-0 flex-1 overflow-y-auto outline-none"
+                >
+                  {!sections ? (
+                    // 불러오는 중 · 실패 그림은 없어 브랜드 탭과 같게 둔다. 배포 전 서버(필드 없음)도 실패로 본다
+                    <div className="flex items-center gap-1 px-5 pt-4">
+                      <p role="status" className="text-body2 text-text-sub">
+                        {sheetQuery.isError || sheet ? (
+                          "원재료를 불러오지 못했어요"
+                        ) : (
+                          <LoadingText />
+                        )}
+                      </p>
+                      {(sheetQuery.isError || sheet) && (
+                        <Button
+                          kind="text"
+                          size="S"
+                          onClick={() => void sheetQuery.refetch()}
+                        >
+                          다시 시도
+                        </Button>
+                      )}
+                    </div>
+                  ) : (
+                    <>
+                      <div className="flex flex-col gap-4.5 px-5 pt-4">
+                        {sections.map((section) => (
+                          <section
+                            key={section.code}
+                            aria-labelledby={`ingredient-${section.code}`}
+                            className="flex flex-col"
+                          >
+                            <h3
+                              id={`ingredient-${section.code}`}
+                              className="text-[15px] leading-[22px] font-bold text-text-strong"
+                            >
+                              {section.label}
+                            </h3>
+                            {section.rows.map((row, index) => {
+                              const ruled = row.chips.find(
+                                (c) =>
+                                  c.code === lastIngredient &&
+                                  draft.ingredients.includes(c.code),
+                              );
+                              return (
+                                <div
+                                  key={row.row}
+                                  // 감미료 칸만 줄이 둘이라 줄 이름을 보인다(「미포함」 위 10 · 「포함」 위 12)
+                                  className={`flex flex-col gap-2 ${index > 0 ? "pt-3" : "pt-2.5"}`}
+                                >
+                                  {section.rows.length > 1 && (
+                                    <p className="text-[13px] leading-[18px] font-semibold text-text-sub">
+                                      {row.label}
+                                    </p>
+                                  )}
+                                  <div className="flex flex-wrap gap-2">
+                                    {row.chips.map((chip) => (
+                                      <Chip
+                                        key={chip.code}
+                                        selected={draft.ingredients.includes(
+                                          chip.code,
+                                        )}
+                                        onClick={() =>
+                                          pressIngredient(chip.code)
+                                        }
+                                      >
+                                        {chip.label}
+                                      </Chip>
+                                    ))}
+                                  </div>
+                                  {ruled && (
+                                    // 서버 글은 「알룰로스: … / 다른 감미료가 …」처럼 「 / 」로 줄을 나눈다
+                                    <div className="rounded-md bg-bg-field px-3.5 py-3 text-body2 text-text-body">
+                                      {ruled.rule.split(" / ").map((line) => (
+                                        <p key={line}>{line}</p>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </section>
+                        ))}
+                      </div>
+                      <p className="px-5 py-3 text-body2 text-text-sub">
+                        알레르기는 포장 표시를 꼭 확인하세요
+                      </p>
+                    </>
+                  )}
+                </Tabs.Content>
               </Tabs.Root>
+              {released && (
+                <Toast
+                  key={released.key}
+                  message={released.message}
+                  className={TOAST_ABOVE_CTA}
+                />
+              )}
 
               <BottomCta
                 className="border-t border-line-default"
