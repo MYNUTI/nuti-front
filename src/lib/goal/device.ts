@@ -5,7 +5,11 @@ import {
   readCookie,
   writeCookie,
 } from "@/lib/api/identity";
-import { DEVICE_GOAL_COOKIE, isGoal } from "@/lib/goal/device-cookie";
+import {
+  DEVICE_GOAL_COOKIE,
+  GOAL_PENDING_COOKIE,
+  isGoal,
+} from "@/lib/goal/device-cookie";
 import type { Goal } from "@/lib/goal/types";
 
 /*
@@ -31,10 +35,22 @@ export function saveDeviceGoal(goal: Goal) {
   listeners.forEach((listener) => listener());
 }
 
+/** 계정 목표 저장이 실패해 다시 보내야 하는지(「계정 저장 대기」) */
+export function isAccountGoalPending() {
+  return readCookie(GOAL_PENDING_COOKIE) === "1";
+}
+
+export function setAccountGoalPending(pending: boolean) {
+  if (pending)
+    writeCookie(GOAL_PENDING_COOKIE, "1", ANONYMOUS_ID_MAX_AGE_SECONDS);
+  else deleteCookie(GOAL_PENDING_COOKIE);
+}
+
 /** 계정 삭제 뒤 처음 방문 상태로 돌린다(ACCT_008). 로그아웃·동의 철회 때는 지우지 않는다 */
 export function clearDeviceGoal() {
   memoryGoal = null;
   deleteCookie(DEVICE_GOAL_COOKIE);
+  deleteCookie(GOAL_PENDING_COOKIE);
   listeners.forEach((listener) => listener());
 }
 

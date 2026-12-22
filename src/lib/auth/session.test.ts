@@ -11,6 +11,7 @@ import {
   readPendingSignup,
 } from "@/lib/auth/progress";
 import { connectSession } from "@/lib/auth/session";
+import { GOAL_PENDING_COOKIE } from "@/lib/goal/device-cookie";
 import { metaKeys } from "@/lib/me/keys";
 import { rankingKeys } from "@/lib/ranking/keys";
 import { savedKeys } from "@/lib/saved/keys";
@@ -74,8 +75,11 @@ describe("connectSession", () => {
     ).toBe(true);
   });
 
-  it("이 탭의 세션이 만료되면 캐시를 비우고 다른 탭에 알린다", async () => {
-    stubDocumentCookie({ [IDENTITY_COOKIES.refreshToken]: "refresh-1" });
+  it("이 탭의 세션이 만료되면 캐시와 「계정 저장 대기」를 비우고 다른 탭에 알린다", async () => {
+    const cookies = stubDocumentCookie({
+      [IDENTITY_COOKIES.refreshToken]: "refresh-1",
+      [GOAL_PENDING_COOKIE]: "1",
+    });
     const http = axios.create({
       adapter: mockAdapter(() => failure(401, "TOKEN_EXPIRED")).adapter,
     });
@@ -89,6 +93,7 @@ describe("connectSession", () => {
       queryClient.getQueryData(savedKeys.list("WEIGHT_LOSS")),
     ).toBeUndefined();
     expect(channel.posted).toEqual([{ name: "nuti-session", data: "logout" }]);
+    expect(cookies.get(GOAL_PENDING_COOKIE)).toBeUndefined();
   });
 
   it("다른 탭이 로그아웃하면 이 탭에 둔 이전 계정의 로그인 결과와 가입 토큰도 지운다", () => {

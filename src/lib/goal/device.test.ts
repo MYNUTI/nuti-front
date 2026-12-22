@@ -1,10 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   clearDeviceGoal,
+  isAccountGoalPending,
   readDeviceGoal,
   saveDeviceGoal,
+  setAccountGoalPending,
 } from "@/lib/goal/device";
-import { DEVICE_GOAL_COOKIE } from "@/lib/goal/device-cookie";
+import {
+  DEVICE_GOAL_COOKIE,
+  GOAL_PENDING_COOKIE,
+} from "@/lib/goal/device-cookie";
 import { stubDocumentCookie } from "@/test/browser";
 
 describe("기기 목표", () => {
@@ -56,5 +61,18 @@ describe("기기 목표", () => {
     saveDeviceGoal("MUSCLE_GAIN");
     clearDeviceGoal();
     expect(readDeviceGoal()).toBeNull();
+  });
+
+  it("「계정 저장 대기」를 남기고 지운다. 계정 삭제(clearDeviceGoal) 때도 지운다", () => {
+    const cookies = stubDocumentCookie();
+    expect(isAccountGoalPending()).toBe(false);
+    setAccountGoalPending(true);
+    expect(cookies.get(GOAL_PENDING_COOKIE)).toBe("1");
+    expect(isAccountGoalPending()).toBe(true);
+    setAccountGoalPending(false);
+    expect(isAccountGoalPending()).toBe(false);
+    setAccountGoalPending(true);
+    clearDeviceGoal();
+    expect(isAccountGoalPending()).toBe(false);
   });
 });
