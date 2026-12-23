@@ -53,13 +53,13 @@ describe("toProductResult", () => {
 
   it("구매 링크가 있으면 그대로 담는다", () => {
     const purchase = {
-      vendor: "COUPANG",
+      vendor: "COUPANG" as const,
       url: "https://link.coupang.com/a/1",
       matchType: "EXACT" as const,
       saleStatus: "ON_SALE" as const,
       price: 1500,
       per100Price: 3750,
-      per100Unit: "g",
+      per100Unit: "g" as const,
       unitPrice: 1500,
       priceCheckedAt: "2026-11-20T10:00:00",
       priceStale: true,
@@ -272,7 +272,7 @@ describe("toProductCard", () => {
 });
 
 describe("toProductResult · 성분 % 기준", () => {
-  it("서버 기준(dailyBasis)을 그대로 담고, 없으면(배포 전 서버) 1일 기준치로 채운다", () => {
+  it("서버 기준(dailyBasis)을 그대로 담는다", () => {
     const mine = {
       type: "MY_DAILY" as const,
       kcal: 2500,
@@ -282,12 +282,6 @@ describe("toProductResult · 성분 % 기준", () => {
     expect(
       toProductResult(productResultDto({ dailyBasis: mine })).dailyBasis,
     ).toEqual(mine);
-    expect(toProductResult(productResultDto()).dailyBasis).toEqual({
-      type: "DAILY_VALUE",
-      kcal: 2000,
-      percentLabel: "1일 기준치",
-      compareNote: "1일 영양성분 기준치와 비교했어요",
-    });
   });
 });
 
@@ -315,7 +309,7 @@ describe("toAlternativesPage", () => {
       unit: "kcal",
       diff: -29,
       text: "칼로리 −29kcal",
-    };
+    } as const;
     expect(
       toAlternativesPage({
         current: productCardDto(),
@@ -325,6 +319,7 @@ describe("toAlternativesPage", () => {
         page: 0,
         size: 20,
         hasNext: false,
+        nextRank: false,
         items: [{ product: productCardDto({ productId: 8 }), diffs: [diff] }],
       }),
     ).toMatchObject({
@@ -332,7 +327,6 @@ describe("toAlternativesPage", () => {
       goal: "WEIGHT_LOSS",
       total: 1,
       hasNext: false,
-      // 배포 전 서버는 필드가 없다
       nextRank: false,
       items: [{ product: { id: "8" }, diffs: [diff] }],
     });

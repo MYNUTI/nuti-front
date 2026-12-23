@@ -53,7 +53,7 @@ export function toRankingPage(dto: RankingDto): RankingPage {
     page: dto.page,
     hasNext: dto.hasNext,
     sortVersion: dto.sortVersion,
-    snapshotId: dto.snapshotId ?? null,
+    snapshotId: dto.snapshotId,
     items: dto.items.map((item) => toRankedProduct(item, dto.goal)),
   };
 }
@@ -159,21 +159,17 @@ function toTags(tags: CardTagDto[]): RankingTag[] {
   return tags.map((tag) => ({ label: tag.text, warn: tag.type === "BAD" }));
 }
 
-const NUTRIENT_LABEL: Partial<Record<string, string>> = {
+const NUTRIENT_LABEL: Record<SortValueDto["nutrient"], string> = {
   CALORIES: "칼로리",
   PROTEIN: "단백질",
   SUGAR: "당류",
 };
 
 /**
- * 영양소 정렬일 때 태그 자리의 글. 디자인은 「100g당 단백질 37.7g」 순서이고 서버 `text`는
- * 「단백질 37.7g · 100g당」이라, 디자인 순서로 다시 짓는다. 모르는 영양소면 서버 글을 그대로 쓴다.
+ * 영양소 정렬일 때 태그 자리의 글(「100g당 단백질 37.7g」). 서버 `text`와 같은 글이다
  */
 export function toSortText(dto: SortValueDto): string {
-  const label = NUTRIENT_LABEL[dto.nutrient];
-  if (!label || dto.value === null || !Number.isFinite(dto.value))
-    return dto.text;
-  return `${dto.basis}당 ${label} ${formatAmount(dto.value)}${dto.unit}`;
+  return `${dto.basis}당 ${NUTRIENT_LABEL[dto.nutrient]} ${formatAmount(dto.value)}${dto.unit}`;
 }
 
 /** 소수 첫째 자리까지, 끝의 0은 뗀다(서버 `ProductCardService.plain`과 같은 규칙) */

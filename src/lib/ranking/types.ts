@@ -111,6 +111,7 @@ export type RankingCategoriesDto = {
 export type CategoryInfoDto = {
   code: string;
   name: string;
+  /** Swagger에는 null이 없지만 서버는 대분류가 없으면 null을 준다(백엔드 `RankingService.info`) */
   majorCode: string | null;
   majorName: string | null;
 };
@@ -140,7 +141,7 @@ export type RankingDto = {
   /** 이 목록을 정한 정렬 규칙 판. 다음 페이지에 다시 보낸다(`lib/api/list-page.ts`) */
   sortVersion: number;
   /** 이 목록을 정한 새벽 계산 판(없으면 null). 다음 페이지에 다시 보낸다 */
-  snapshotId?: number | null;
+  snapshotId: number | null;
   items: RankedItemDto[];
 };
 
@@ -208,9 +209,9 @@ export type FilterSheetDto = {
   brands: { top: BrandItemDto[]; totalBrands: number };
   sellers: SellerCountDto[];
   /**
-   * 그 범위에 띄울 원재료 칸(백엔드 #106). 빈 배열이면 원재료 탭 · 2-2 「원재료」 칩을 숨긴다. 배포 전 서버는 필드가 없다
+   * 그 범위에 띄울 원재료 칸(백엔드 #106). 빈 배열이면 원재료 탭 · 2-2 「원재료」 칩을 숨긴다
    */
-  ingredients?: IngredientSectionDto[];
+  ingredients: IngredientSectionDto[];
 };
 
 /** `GET /rankings/brands` */

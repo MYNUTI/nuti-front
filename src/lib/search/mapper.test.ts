@@ -18,6 +18,7 @@ const dto = (over: Partial<SearchDto> = {}): SearchDto => ({
   size: 20,
   hasNext: false,
   sortVersion: 1,
+  snapshotId: null,
   items: [productCardDto()],
   sameCategoryTop: [],
   analysisRequestAvailable: false,
