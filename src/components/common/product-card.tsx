@@ -50,17 +50,20 @@ export function ProductCard({
   product,
   fluid = false,
   href = `/product/${product.id}`,
+  onClick,
 }: {
   product: ProductCardInput;
   /** 격자 칸 폭을 채운다. 기본은 가로로 미는 줄의 폭 114 */
   fluid?: boolean;
   /** 기본은 3-2 제품 결과 */
   href?: string;
+  onClick?: () => void;
 }) {
   const name = nameWithoutBrand(product.name, product.brand);
   return (
     <ProductLink
       href={href}
+      onClick={onClick}
       className={cn(
         "flex shrink-0 flex-col gap-1.5",
         fluid ? "min-w-0" : "w-[114px]",

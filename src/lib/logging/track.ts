@@ -10,6 +10,7 @@ import {
 import { toScanEventBody } from "@/lib/logging/mapper";
 import type {
   AppEventName,
+  AppEventProps,
   FilterLogDto,
   ScanEventInput,
   SearchLogDto,
@@ -55,11 +56,17 @@ export function logScanEvent(input: ScanEventInput) {
 
 /**
  * v3 앱 이벤트 하나를 보낸다. 시각은 기기 시각(ISO-8601)이고 세션 ID는 요청 헤더로 간다. 속성에 몸 정보를
- * 넣지 않는다(서버도 지운다)
+ * 넣지 않는다(서버도 지운다). 속성은 `AppEventProps`에 적은 이벤트만 받는다
  */
-export function logEvent(
-  name: AppEventName,
-  { screen, props }: { screen?: string; props?: Record<string, unknown> } = {},
+export function logEvent<Name extends AppEventName>(
+  name: Name,
+  {
+    screen,
+    props,
+  }: {
+    screen?: string;
+    props?: Name extends keyof AppEventProps ? AppEventProps[Name] : never;
+  } = {},
 ) {
   send(() =>
     postEvents(api, {

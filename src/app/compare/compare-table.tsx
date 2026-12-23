@@ -24,9 +24,11 @@ import { ConfirmSheet } from "@/components/common/sheet";
 import { Thumb } from "@/components/common/thumb";
 import { Toast } from "@/components/common/toast";
 import { Toggle } from "@/components/common/toggle";
+import { logCompareAdd } from "@/components/compare/compare-log";
 import {
   COMPARE_MAX,
   clearCompare,
+  readCompare,
   removeFromCompare,
   restoreToCompare,
   useCompare,
@@ -165,14 +167,18 @@ export function CompareTable({
     // 되돌리기는 담은 자리 · 시각 그대로 넣는다
     const storeIndex = compare.findIndex((item) => item.id === id);
     const stored = compare[storeIndex];
+    const removeAndLog = () => {
+      removeFromCompare(id);
+      logCompareAdd("3-5", id, { count: readCompare().length, removed: true });
+    };
     if (!next) {
       // 디자인 메모(1개 남았을 때): 남은 1개를 빼면 비교함이 비고 들어오기 전 화면으로
       leaving.current = true;
-      removeFromCompare(id);
+      removeAndLog();
       leave();
       return;
     }
-    removeFromCompare(id);
+    removeAndLog();
     focusRemove(next.id);
     // 디자인 「1개 남았을 때」의 알림. 다른 열을 뺄 때도 같은 알림으로 되돌릴 수 있게 한다(디자인에 없음, 「남은 질문」 23)
     showToast({
@@ -180,7 +186,8 @@ export function CompareTable({
       action: {
         label: "되돌리기",
         onClick: () => {
-          if (stored) restoreToCompare(stored, storeIndex);
+          if (stored && restoreToCompare(stored, storeIndex))
+            logCompareAdd("3-5", id, { count: readCompare().length });
           // 되돌리지 못해도(다른 탭에서 채움) 알림 띠째 사라진 버튼 대신 표로 포커스를 돌려놓는다
           requestAnimationFrame(() =>
             (
@@ -244,6 +251,9 @@ export function CompareTable({
       onConfirm={() => {
         leaving.current = true;
         clearCompare();
+        compare.forEach((item) =>
+          logCompareAdd("3-5", item.id, { count: 0, removed: true }),
+        );
         leave();
       }}
     />

@@ -16,7 +16,7 @@ import { toCardInput } from "@/app/to-card";
 import { SCREEN_GOAL } from "@/app/my/goals";
 import { useDeviceGoal } from "@/lib/goal/device";
 import type { Goal } from "@/lib/goal/types";
-import { logSearch } from "@/lib/logging/track";
+import { logEvent, logSearch } from "@/lib/logging/track";
 import type { ProductCardData } from "@/lib/product/types";
 import { withPickMark } from "@/lib/scan/pick";
 import { searchQueries } from "@/lib/search/queries";
@@ -142,11 +142,22 @@ export function SearchResults({
   useEffect(() => settleSearchLog(query), [query]);
   const logged = useRef(false);
   const total = isPlaceholderData ? undefined : result?.total;
+  const sortVersion = result?.sortVersion;
   useEffect(() => {
-    if (!logWanted || total === undefined || logged.current) return;
+    if (
+      !logWanted ||
+      total === undefined ||
+      sortVersion === undefined ||
+      logged.current
+    )
+      return;
     logged.current = true;
     logSearch({ keyword: query, resultCount: total });
-  }, [logWanted, query, total]);
+    logEvent("search_use", {
+      screen: "2-4",
+      props: { query, result_count: total, sort_version: sortVersion },
+    });
+  }, [logWanted, query, total, sortVersion]);
 
   // 정렬 · 불러온 개수를 주소에 남긴다. 기록은 쌓지 않고 서버도 다시 부르지 않는다
   useEffect(() => {
@@ -215,6 +226,13 @@ export function SearchResults({
   // 【최종】 메모: 결과가 모두 점수를 매기지 않는 종류면 목표 · 정렬 줄을 숨긴다(줄만 숨기고 고른 정렬은 그대로 —
   // 기본 정렬로 다시 받는 대가에 비해 드문 경우다). 다음 페이지가 남아 있으면 섞여 있을 수 있어 숨기지 않는다
   const allExcluded = !hasNextPage && onlyScoreExcluded(result);
+  // 정렬을 바꾸는 동안은 앞 목록이 보이므로 고른 정렬이 아니라 그 목록의 정렬 · 판을 보낸다
+  const logTap = (rank: number) =>
+    logEvent("search_result_tap", {
+      screen: "2-4",
+      props: { rank, sort: result.sort, sort_version: result.sortVersion },
+    });
+  const pinnedCount = result.pinned ? 1 : 0;
 
   return (
     <>
@@ -257,9 +275,18 @@ export function SearchResults({
       )}
 
       {result.pinned && (
-        <ResultGrid items={[result.pinned]} goal={goal} className="pb-2" />
+        <ResultGrid
+          items={[result.pinned]}
+          goal={goal}
+          className="pb-2"
+          onTap={() => logTap(1)}
+        />
       )}
-      <ResultGrid items={result.items} goal={goal} />
+      <ResultGrid
+        items={result.items}
+        goal={goal}
+        onTap={(index) => logTap(pinnedCount + index + 1)}
+      />
 
       {hasNextPage && (
         <div
@@ -318,11 +345,14 @@ function ResultGrid({
   items,
   goal,
   className,
+  onTap,
 }: {
   items: ProductCardData[];
   /** 카드 점수는 내 목표 기준 */
   goal: Goal;
   className?: string;
+  /** 카드를 누름(이 격자 안 0부터의 자리) */
+  onTap?: (index: number) => void;
 }) {
   const picking = usePicking();
   return (
@@ -332,12 +362,13 @@ function ResultGrid({
         className,
       )}
     >
-      {items.map((item) => (
+      {items.map((item, index) => (
         <li key={item.id} className="min-w-0">
           <ProductCard
             product={toCardInput(item, goal)}
             fluid
             href={withPickMark(`/product/${item.id}`, picking)}
+            onClick={onTap && (() => onTap(index))}
           />
         </li>
       ))}

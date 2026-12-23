@@ -29,9 +29,11 @@ type Basis = "per100" | "serving";
 export function NutritionSection({
   nutrition,
   daily,
+  onExpand,
 }: {
   nutrition: ProductResult["nutrition"];
   daily: ProductResult["daily"];
+  onExpand: () => void;
 }) {
   const moreId = useId();
   const [open, setOpen] = useState(false);
@@ -121,6 +123,7 @@ export function NutritionSection({
           onClick={() => {
             // 디자인 메모: 접으면 100g당으로 돌아온다
             if (open) setBasis("per100");
+            else onExpand();
             setOpen(!open);
           }}
         >

@@ -24,7 +24,9 @@ import {
 } from "@/lib/saved/queries";
 
 import { CompareStrip, EmptyLoginLink } from "./history-parts";
+import { BAND_GRADE } from "./history-row";
 import { toSavedCards } from "./saved-cards";
+import { logProductSave } from "@/components/product/save-log";
 import {
   REMOVE_FAILED,
   SAVE_FAILED,
@@ -32,6 +34,13 @@ import {
   saveFailure,
 } from "@/components/product/save-messages";
 import { LoadingText } from "@/components/common/loading-line";
+
+function logSave(item: ProductCardInput, removed = false) {
+  logProductSave("4-4", item.id, {
+    grade: item.band && BAND_GRADE[item.band],
+    removed,
+  });
+}
 
 /*
  * 4-4 내 기록 — 즐겨찾기(【최종】 ⑧ 9306:22412 · 아직 없을 때 22493).
@@ -62,9 +71,9 @@ export function SavedTab({
   const remove = useRemoveSavedProduct({ screenNotice: true });
   // 해제를 보냈거나 끝나 목록에서 뺀 카드. 서버 목록을 다시 받아 빠질 때까지 화면에서 먼저 뺀다
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
-  // 풀었을 때(id가 있으면 되돌리기) · 실패했을 때의 알림
+  // 풀었을 때(item이 있으면 되돌리기) · 실패했을 때의 알림
   const [removed, setRemoved] = useState<{
-    id: string | null;
+    item: ProductCardInput | null;
     message: string;
     key: number;
   } | null>(null);
@@ -122,9 +131,10 @@ export function SavedTab({
     remove
       .mutateAsync(item.id)
       .then(() => {
+        logSave(item, true);
         toastKey.current += 1;
         setRemoved({
-          id: item.id,
+          item,
           message: SAVE_REMOVED,
           key: toastKey.current,
         });
@@ -140,18 +150,20 @@ export function SavedTab({
     const message = saveFailure(error, fallback);
     if (!message) return;
     toastKey.current += 1;
-    setRemoved({ id: null, message, key: toastKey.current });
+    setRemoved({ item: null, message, key: toastKey.current });
   };
 
   const undo = () => {
-    if (!removed?.id) return;
-    const { id } = removed;
+    if (!removed?.item) return;
+    const { item } = removed;
+    const { id } = item;
     // 알림 띠가 누른 버튼째 사라지므로 저장이 끝날 때까지 늘 남는 곳(개수 문장, 0개면 빈 상태)에 둔다
     (heading.current ?? empty.current)?.focus();
     setRemoved(null);
     save
       .mutateAsync(id)
       .then(() => {
+        logSave(item);
         hide(id, false);
         // 되돌린 카드의 ♡로 포커스를 돌려놓는다(3-2 · 3-5와 같음)
         requestAnimationFrame(() => hearts.current.get(id)?.focus());
@@ -164,7 +176,7 @@ export function SavedTab({
     <Toast
       key={removed.key}
       message={removed.message}
-      action={removed.id ? { label: "되돌리기", onClick: undo } : undefined}
+      action={removed.item ? { label: "되돌리기", onClick: undo } : undefined}
     />
   );
 

@@ -15,11 +15,16 @@ import { CompareBar } from "@/components/compare/compare-bar";
 import { CompareFullSheet } from "@/components/compare/compare-full-sheet";
 import {
   addToCompare,
+  readCompare,
   removeFromCompare,
   useCompare,
   type CompareItem,
 } from "@/components/compare/compare-store";
-import { logProductCta } from "@/lib/logging/track";
+import { logCompareAdd } from "@/components/compare/compare-log";
+import { logProductSave } from "@/components/product/save-log";
+import { logEvent, logProductCta } from "@/lib/logging/track";
+import type { AppEventProps } from "@/lib/logging/types";
+import type { GradeLetter } from "@/lib/product/types";
 import { useRemoveSavedProduct, useSaveProduct } from "@/lib/saved/queries";
 import { cn } from "@/lib/utils";
 import {
@@ -79,6 +84,8 @@ function useActions() {
 export function ProductActions({
   product,
   saved,
+  grade,
+  category,
   previewing,
   children,
 }: {
@@ -86,6 +93,9 @@ export function ProductActions({
   product: CompareItem;
   /** 즐겨찾기 여부(상세 캐시) */
   saved: boolean;
+  /** 내 목표 기준 등급 · 중분류 코드(저장 이벤트) */
+  grade: GradeLetter | null;
+  category: string | undefined;
   /** 다른 목표로 미리 보는 중이면 담기 알림이 「내 목표 기준으로 담았어요」(디자인 메모 11-03) */
   previewing: boolean;
   children: React.ReactNode;
@@ -107,11 +117,13 @@ export function ProductActions({
     if (message) showToast({ message });
   };
 
+  // `mutate`의 콜백은 화면을 떠나면 불리지 않아 저장 이벤트를 놓친다. `mutateAsync`의 결과로 잇는다
   const toggleSave = () => {
     if (saving) return;
     if (saved) {
-      remove.mutate(product.id, {
-        onSuccess: () => {
+      remove.mutateAsync(product.id).then(
+        () => {
+          logProductSave("3-2", product.id, { grade, category, removed: true });
           // 【최종】 메모 · 기능명세 「저장(♡), 즐겨찾기」: ♥를 풀면 「저장을 풀었어요」 + [되돌리기]
           showToast({
             message: SAVE_REMOVED,
@@ -121,36 +133,45 @@ export function ProductActions({
                 // 알림 띠가 누른 버튼째 사라지니 포커스를 ♡로 돌려놓는다
                 saveRef.current?.focus();
                 setToast(null);
-                save.mutate(product.id, {
-                  onError: (error) => showFailure(error, SAVE_FAILED),
-                });
+                save.mutateAsync(product.id).then(
+                  () => logProductSave("3-2", product.id, { grade, category }),
+                  (error) => showFailure(error, SAVE_FAILED),
+                );
               },
             },
           });
         },
-        onError: (error) => showFailure(error, REMOVE_FAILED),
-      });
+        (error) => showFailure(error, REMOVE_FAILED),
+      );
     } else {
-      save.mutate(product.id, {
-        onSuccess: () => {
+      save.mutateAsync(product.id).then(
+        () => {
+          logProductSave("3-2", product.id, { grade, category });
           showToast({
             message: "즐겨찾기에 넣었어요. 기록 탭에서 볼 수 있어요.",
           });
         },
-        onError: (error) => showFailure(error, SAVE_FAILED),
-      });
+        (error) => showFailure(error, SAVE_FAILED),
+      );
     }
   };
 
   const toggleAdd = () => {
     if (added) {
       removeFromCompare(product.id);
+      logCompareAdd("3-2", product.id, {
+        count: readCompare().length,
+        removed: true,
+      });
       return;
     }
-    if (addToCompare(product) === "full") {
+    const result = addToCompare(product);
+    if (result === "full") {
       setPending(product);
       return;
     }
+    if (result === "added")
+      logCompareAdd("3-2", product.id, { count: readCompare().length });
     showAdded();
   };
 
@@ -180,6 +201,7 @@ export function ProductActions({
       <CompareFullSheet
         key={pending?.id}
         pending={pending}
+        screen="3-2"
         onClose={() => setPending(null)}
         // 빼고 담은 것도 담은 것이라 담기와 같은 알림
         onReplaced={showAdded}
@@ -266,10 +288,13 @@ export function SaveButton() {
 export function ProductBottomBar({
   coupangUrl,
   soldOut,
+  purchaseTap,
 }: {
   coupangUrl: string | null;
   /** 쿠팡 품절이면 「쿠팡에서 찾아보기」(주소는 쿠팡 검색 결과) */
   soldOut: boolean;
+  /** 쿠팡 버튼 이벤트에 실을 값(`toPurchaseTap`) */
+  purchaseTap: Omit<AppEventProps["purchase_link_tap"], "product_id">;
 }) {
   const { productId, compare, added, toggleAdd, toast, showToast } =
     useActions();
@@ -319,7 +344,13 @@ export function ProductBottomBar({
               target="_blank"
               rel="noopener noreferrer"
               // 쿠팡으로 나가는 클릭(`POST /logging/cta`). 품절 · 이름 검색 링크(「쿠팡에서 찾아보기」)도 쿠팡으로 나간다
-              onClick={() => logProductCta(productId)}
+              onClick={() => {
+                logProductCta(productId);
+                logEvent("purchase_link_tap", {
+                  screen: "3-2",
+                  props: { product_id: Number(productId), ...purchaseTap },
+                });
+              }}
             >
               {soldOut ? "쿠팡에서 찾아보기" : "쿠팡에서 보기"}
             </a>

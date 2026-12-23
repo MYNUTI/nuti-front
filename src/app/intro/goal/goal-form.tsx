@@ -11,6 +11,7 @@ import { SelectCard } from "@/components/common/select-card";
 import { usePickGoal } from "@/app/my/goal/use-pick-goal";
 import { logEvent } from "@/lib/logging/track";
 import {
+  firstRunElapsedMs,
   isOnboardingCompletedLocally,
   rememberOnboardingCompleted,
 } from "@/lib/onboarding/storage";
@@ -40,11 +41,13 @@ export function GoalForm({
   const pickGoal = usePickGoal("1-5");
 
   const start = () => {
-    // 3-2 공유 링크 「내 목표 고르기」에서 왔으면 3-2, 아니면 0-4 소개
-    pickGoal(goal, next ? "3-2" : "0-4");
-    // 처음 마쳤을 때만. 첫 실행부터 걸린 시간(total_elapsed_ms)은 시작 시각을 남기는 곳이 없어 아직 보내지 않는다
+    pickGoal(goal);
+    // 처음 마쳤을 때만. 공유 링크(3-2 「내 목표 고르기」)로 와 0-4를 거치지 않았으면 걸린 시간이 없다
     if (!isOnboardingCompletedLocally())
-      logEvent("onboarding_complete", { screen: "1-5" });
+      logEvent("onboarding_complete", {
+        screen: "1-5",
+        props: { total_elapsed_ms: firstRunElapsedMs() },
+      });
     rememberOnboardingCompleted();
   };
 

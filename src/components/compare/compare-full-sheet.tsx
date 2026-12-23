@@ -7,12 +7,8 @@ import { Button } from "@/components/common/button";
 import { RadioMark } from "@/components/common/check-mark";
 import { BottomSheet } from "@/components/common/sheet";
 
-import {
-  addToCompare,
-  replaceInCompare,
-  useCompare,
-  type CompareItem,
-} from "./compare-store";
+import { replaceAndLog } from "./compare-log";
+import { useCompare, type CompareItem } from "./compare-store";
 
 /*
  * 3-4 더 맞는 제품(비교함이 다 찼을 때). 4개인데 또 담으면 뜨는 시트. 담은 4개 중 하나를 고르면 「빼고 담기」,
@@ -22,11 +18,14 @@ import {
  */
 export function CompareFullSheet({
   pending,
+  screen,
   onClose,
   onReplaced,
 }: {
   /** 담으려던 제품. 있으면 시트가 열린다 */
   pending: CompareItem | null;
+  /** 시트를 연 화면 코드(담기 이벤트) */
+  screen: string;
   onClose: () => void;
   /** 빼고 담은 뒤(시트는 이미 닫힘) */
   onReplaced?: () => void;
@@ -40,10 +39,9 @@ export function CompareFullSheet({
 
   const replace = () => {
     if (!pending || !selected) return;
-    // 그 사이 이미 담겼거나 자리가 났으면(다른 탭) 그대로 담긴 것으로 본다. 아무것도 못 담았으면 알리지 않는다
-    const done =
-      replaceInCompare(selected, pending) || addToCompare(pending) !== "full";
+    const done = replaceAndLog(screen, selected, pending);
     onClose();
+    // 아무것도 못 담았으면 알리지 않는다
     if (done) onReplaced?.();
   };
 

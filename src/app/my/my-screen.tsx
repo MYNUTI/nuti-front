@@ -100,7 +100,7 @@ export function MyScreen({
           label: "되돌리기",
           // 【최종】 메모: 옛 목표로 다시 저장하고 5-1 내 정보
           onClick: () => {
-            pickGoal(notice.previous, "5-1");
+            pickGoal(notice.previous);
             setToast(null);
             const params = new URLSearchParams(window.location.search);
             params.delete("from");

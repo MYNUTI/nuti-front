@@ -28,6 +28,7 @@ import type { Goal } from "@/lib/goal/types";
 import { historyQueries } from "@/lib/history/queries";
 import { useRemoveSavedProduct, useSaveProduct } from "@/lib/saved/queries";
 import { Toast } from "@/components/common/toast";
+import { logProductSave } from "@/components/product/save-log";
 import {
   REMOVE_FAILED,
   SAVE_FAILED,
@@ -40,7 +41,12 @@ import { LoadingText } from "@/components/common/loading-line";
 
 import { groupByDay } from "./history-days";
 import { CompareStrip, EmptyLoginLink } from "./history-parts";
-import { bandGrades, toHistoryRow, type HistoryRowItem } from "./history-row";
+import {
+  BAND_GRADE,
+  bandGrades,
+  toHistoryRow,
+  type HistoryRowItem,
+} from "./history-row";
 
 const DOT: Record<ScoreBand, string> = {
   1: "bg-score-ring-1",
@@ -106,21 +112,24 @@ export function RecentTab({
   const [toast, setToast] = useState<{
     key: number;
     message: string;
-    undoId?: string;
+    undoItem?: HistoryRowItem;
   } | null>(null);
   const hearts = useRef(new Map<string, HTMLButtonElement>());
   const resave = useSaveProduct({ screenNotice: true });
-  const showToast = (message: string, undoId?: string) =>
-    setToast((prev) => ({ key: (prev?.key ?? 0) + 1, message, undoId }));
+  const showToast = (message: string, undoItem?: HistoryRowItem) =>
+    setToast((prev) => ({ key: (prev?.key ?? 0) + 1, message, undoItem }));
   const showFailure = (error: unknown, fallback: string) => {
     const message = saveFailure(error, fallback);
     if (message) showToast(message);
   };
-  const undo = (id: string) => {
+  const undo = (item: HistoryRowItem) => {
     // 알림 띠가 누른 버튼째 사라지니 포커스를 그 줄 ♡로 돌려놓는다(4-1은 줄이 빠지지 않는다)
-    hearts.current.get(id)?.focus();
+    hearts.current.get(item.id)?.focus();
     setToast(null);
-    resave.mutate(id, { onError: (error) => showFailure(error, SAVE_FAILED) });
+    resave.mutateAsync(item.id).then(
+      () => logSave(item),
+      (error) => showFailure(error, SAVE_FAILED),
+    );
   };
 
   const goal = useDeviceGoal() ?? serverGoal;
@@ -305,7 +314,7 @@ export function RecentTab({
                     if (el) hearts.current.set(item.id, el);
                     else hearts.current.delete(item.id);
                   }}
-                  onRemoved={() => showToast(SAVE_REMOVED, item.id)}
+                  onRemoved={() => showToast(SAVE_REMOVED, item)}
                   onFailure={showFailure}
                 />
               </li>
@@ -348,14 +357,21 @@ export function RecentTab({
           key={toast.key}
           message={toast.message}
           action={
-            toast.undoId
-              ? { label: "되돌리기", onClick: () => undo(toast.undoId!) }
+            toast.undoItem
+              ? { label: "되돌리기", onClick: () => undo(toast.undoItem!) }
               : undefined
           }
         />
       )}
     </>
   );
+}
+
+function logSave(item: HistoryRowItem, removed = false) {
+  logProductSave("4-1", item.id, {
+    grade: item.score && BAND_GRADE[item.score.band],
+    removed,
+  });
 }
 
 /*
@@ -379,18 +395,23 @@ function HistoryRow({
   const remove = useRemoveSavedProduct({ screenNotice: true });
   const pending = save.isPending || remove.isPending;
   const saved = item.saved;
-  // 보내는 동안은 여기서 막는다. disabled로 막으면 키보드 포커스가 빠진다
+  // 보내는 동안은 여기서 막는다. disabled로 막으면 키보드 포커스가 빠진다.
+  // 화면을 떠나도 저장 이벤트를 남기게 `mutateAsync`의 결과로 잇는다(3-2와 같다)
   const onToggleSave = () => {
     if (pending) return;
     if (saved)
-      remove.mutate(item.id, {
-        onSuccess: onRemoved,
-        onError: (error) => onFailure(error, REMOVE_FAILED),
-      });
+      remove.mutateAsync(item.id).then(
+        () => {
+          logSave(item, true);
+          onRemoved();
+        },
+        (error) => onFailure(error, REMOVE_FAILED),
+      );
     else
-      save.mutate(item.id, {
-        onError: (error) => onFailure(error, SAVE_FAILED),
-      });
+      save.mutateAsync(item.id).then(
+        () => logSave(item),
+        (error) => onFailure(error, SAVE_FAILED),
+      );
   };
   return (
     <div className="relative flex items-center pr-3">

@@ -1,3 +1,12 @@
+import type { Goal } from "@/lib/goal/types";
+import type { GradeLetter } from "@/lib/product/types";
+import type {
+  IngredientChip,
+  NutrientFilter,
+  Seller,
+} from "@/lib/ranking/types";
+import type { SearchSort } from "@/lib/search/types";
+
 /**
  * 로깅 API의 요청 DTO(서버 필드 그대로)와 화면 입력. 응답은 이벤트 묶음 말고 모두 본문 없는 200이다.
  * 기준: 배포 Swagger(2026-11-21)와 백엔드 `main` `1ddb9b4`의 `logging/dto/*LogRequest`, `EventBatchRequest`·
@@ -112,6 +121,56 @@ export type AppEventName =
   | "body_profile_clear"
   // 세션
   | "session_end";
+
+/**
+ * 이벤트별 속성(기능명세 LOG_002). 서버는 `props`를 검사하지 않고 그대로 저장해, 이름이 틀려도 오류가 나지 않는다.
+ * 추천순 · 인기순 계산이 `product_id` · `removed` · `view_id` · `dwell_ms`를 이 이름으로 읽는다(백엔드
+ * `SortSnapshotService`). 명세에 없는 값의 뜻은 API 플랜 결정 기록(2026-12-23 LOG_002)에 있다
+ */
+export type AppEventProps = {
+  /** from_screen은 목표를 고른 화면 코드. 목표 값은 우리 서버에만 남기고 GA · PostHog에는 보내지 않는다(LOG_001) */
+  goal_set: { goal: Goal; from_screen: string };
+  /** 0-4가 처음 뜬 때부터. 0-4를 거치지 않았으면 뺀다 */
+  onboarding_complete: { total_elapsed_ms?: number };
+  /** sort_version은 서버가 목록과 함께 준 정렬 규칙 판(SRCH_010) */
+  search_use: { query: string; result_count: number; sort_version: number };
+  /** rank는 1부터. 맨 위 한 칸(이름이 같은 제품)도 센다 */
+  search_result_tap: { rank: number; sort: SearchSort; sort_version: number };
+  filter: {
+    sellers: Seller[];
+    brands: string[];
+    nutrients: NutrientFilter[];
+    ingredients: IngredientChip[];
+  };
+  result_view: {
+    product_id: number;
+    /** 한 번 연 화면은 같은 값 */
+    view_id: string;
+    /** 내 목표 기준. 점수를 매기지 않는 종류면 null */
+    grade: GradeLetter | null;
+    dwell_ms: number;
+    detail_expanded: boolean;
+    view_state: "full";
+  };
+  purchase_link_tap: {
+    product_id: number;
+    same_size: boolean;
+    /** 화면에 가격이 보였는지 */
+    price_shown: boolean;
+    /** 버튼이 「쿠팡에서 찾아보기」였는지 */
+    sold_out: boolean;
+  };
+  /** n_products는 담거나 뺀 뒤의 수 */
+  compare_add: { product_id: number; n_products: number; removed: boolean };
+  product_save: {
+    product_id: number;
+    from_screen: string;
+    grade: GradeLetter | null;
+    /** 중분류 코드. 목록 응답(4-1 · 4-4)에는 없어 뺀다 */
+    category?: string;
+    removed: boolean;
+  };
+};
 
 /**
  * `POST /events`의 이벤트 하나. `sessionId`를 빼면 서버가 `X-Session-Id` 헤더 값을 쓴다. `occurredAt`이 없거나

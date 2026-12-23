@@ -29,7 +29,8 @@ import { PickNotice } from "../pick-notice";
 import { ProductTopBar } from "../product-loading";
 import { ProductPhoto } from "../product-photo";
 import { ReportButton } from "../report-sheet";
-import { toScreenProduct } from "../to-screen";
+import { API_GOAL, toPurchaseTap, toScreenProduct } from "../to-screen";
+import { useResultViewLog } from "../use-result-view-log";
 
 const GOAL_LABEL: Record<Goal, string> = {
   diet: "다이어트",
@@ -107,6 +108,7 @@ export function ProductResultView({
   previewNoGoal,
   alternatives,
   failPreview,
+  counted,
 }: {
   id: string;
   /** 내 목표. 고른 적이 없으면 다이어트 */
@@ -119,9 +121,17 @@ export function ProductResultView({
   alternatives: Alternative[];
   /** 확인용 `?state=report-failed` */
   failPreview: boolean;
+  /** 실제로 본 것으로 세는지(확인용 주소면 false) */
+  counted: boolean;
 }) {
   const { data } = useProductDetail(id);
   const previewParam = useSearchParams().get("preview");
+  const grade = data?.goals?.[API_GOAL[goal]].grade ?? null;
+  const onExpandDetail = useResultViewLog({
+    productId: id,
+    grade,
+    enabled: counted,
+  });
   // 서버가 캐시에 넣어 둔 값이 늘 있다. 점수 없는 제품은 서버가 3-6으로 보낸다
   const product = data && toScreenProduct(data, goal, alternatives);
   if (!product) return null;
@@ -194,6 +204,8 @@ export function ProductResultView({
         image: product.image?.src ?? null,
       }}
       saved={product.saved}
+      grade={grade}
+      category={data.category?.code}
       previewing={Boolean(previewView)}
     >
       {/* 「이 제품인가요?」에서 왔으면 바코드를 이 제품으로 알리고 알림(3-2 바코드를 이 제품으로 이었을 때) */}
@@ -355,7 +367,11 @@ export function ProductResultView({
           </section>
 
           <Band />
-          <NutritionSection nutrition={nutrition} daily={product.daily} />
+          <NutritionSection
+            nutrition={nutrition}
+            daily={product.daily}
+            onExpand={onExpandDetail}
+          />
           <ReportButton productId={product.id} failPreview={failPreview} />
           {(noBetter || noCoupang) && (
             <div className="flex flex-col gap-1.5 px-5 pb-3 text-body2">
@@ -412,6 +428,7 @@ export function ProductResultView({
         <ProductBottomBar
           coupangUrl={coupangUrl}
           soldOut={product.coupangSoldOut === true}
+          purchaseTap={toPurchaseTap(data.purchase)}
         />
       </div>
     </ProductActions>
