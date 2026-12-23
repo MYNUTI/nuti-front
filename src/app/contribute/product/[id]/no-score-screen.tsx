@@ -48,7 +48,7 @@ export async function NoScoreScreen({
   // 순위가 열리지 않은 종류는 빈 목록이다. 보조 구역이라 그 밖의 실패도 화면을 깨뜨리지 않고 0개처럼 숨긴다
   // (다시 시도하려면 새로고침인데 상세 조회수가 또 오른다 — 3-2 더 맞는 제품과 같다)
   const similar =
-    preview === "alone" || !product.category
+    preview === "alone" || !product.category?.code
       ? []
       : toSimilar(
           await getRankingTop(product.category.code, goal, SIMILAR_SIZE).catch(

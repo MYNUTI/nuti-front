@@ -8,6 +8,7 @@ import type {
   GradeLetter,
   ProductCardData,
   ProductCardDto,
+  ProductViewSource,
 } from "@/lib/product/types";
 
 /** 등급 거르기 값. 요청 목표 기준 A~E, 점수가 없는 제품은 NONE */
@@ -32,8 +33,8 @@ export type HistoryPageDto = {
     product: ProductCardDto;
     /** 마지막으로 본 시각 */
     viewedAt: string;
-    /** 마지막으로 들어온 경로(SEARCH · BARCODE 등) */
-    source: string;
+    /** 마지막으로 들어온 경로 */
+    source: ProductViewSource | "BARCODE";
     /** 이 제품을 본 횟수 */
     viewCount: number;
   }[];

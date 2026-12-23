@@ -42,6 +42,15 @@ const item: CompareItem = {
 };
 
 describe("toCompareProduct", () => {
+  it("코드가 없는 분류는 분류가 없는 것으로 본다", () => {
+    expect(
+      toCompareProduct(
+        { ...item, category: { code: null, name: "간식" } },
+        "MUSCLE_GAIN",
+      ).category,
+    ).toBeNull();
+  });
+
   it("내 목표 점수 · 구간과 표 줄 값(100g당 · 서버의 1회 제공량 값)을 옮긴다", () => {
     expect(toCompareProduct(item, "MUSCLE_GAIN")).toEqual({
       id: "3",

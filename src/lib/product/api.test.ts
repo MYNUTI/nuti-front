@@ -103,6 +103,7 @@ describe("제품 비교 API", () => {
         },
         {
           product: productCardDto({ productId: 7 }),
+          category: null,
           serving: null,
           basis: "100mL",
           nutrients: [],
@@ -121,7 +122,6 @@ describe("제품 비교 API", () => {
           serving: { amount: 40 },
           basis: "100g",
         },
-        // 분류 필드가 없는 응답(배포 전 서버)은 null
         { product: { id: "7" }, category: null, serving: null, basis: "100mL" },
       ],
       // 없어진 제품은 비교함 ID(글자)로 바꿔 알려 준다

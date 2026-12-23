@@ -3,7 +3,6 @@ import type {
   AlternativesDto,
   CompareDto,
   CompareItem,
-  DailyBasisDto,
   CompareResult,
   AlternativesPage,
   BarcodeScan,
@@ -22,14 +21,6 @@ import type {
   ScanResultDto,
 } from "@/lib/product/types";
 
-// 배포 전 서버(백엔드 #103 이전)의 % 기준. 그때 `dvPercent`는 늘 1일 기준치였다
-const DAILY_VALUE_BASIS: DailyBasisDto = {
-  type: "DAILY_VALUE",
-  kcal: 2000,
-  percentLabel: "1일 기준치",
-  compareNote: "1일 영양성분 기준치와 비교했어요",
-};
-
 export function toProductResult(dto: ProductResultDto): ProductResult {
   return {
     id: String(dto.productId),
@@ -44,7 +35,7 @@ export function toProductResult(dto: ProductResultDto): ProductResult {
     basis: dto.basis,
     kcalBand: dto.kcalBand,
     bodyApplied: dto.bodyApplied,
-    dailyBasis: dto.dailyBasis ?? DAILY_VALUE_BASIS,
+    dailyBasis: dto.dailyBasis,
     goals: toGoals<GoalResult>(dto.goals),
     nutrients: dto.nutrients,
     purchase: toPurchaseLink(dto.purchase),
@@ -118,7 +109,7 @@ export function toAlternativesPage(dto: AlternativesDto): AlternativesPage {
     kcalBand: dto.kcalBand,
     total: dto.total,
     hasNext: dto.hasNext,
-    nextRank: dto.nextRank ?? false,
+    nextRank: dto.nextRank,
     items: dto.items.map(({ product, diffs }) => ({
       product: toProductCard(product),
       diffs,
@@ -165,12 +156,11 @@ export function toCompareResult(dto: CompareDto): CompareResult {
   return {
     items: dto.items.map((item): CompareItem => ({
       product: toProductCard(item.product),
-      // 배포 전 서버는 이 필드가 없다
-      category: item.category ?? null,
+      category: item.category,
       serving: item.serving,
       basis: item.basis,
       nutrients: item.nutrients,
     })),
-    missingIds: (dto.missingIds ?? []).map(String),
+    missingIds: dto.missingIds.map(String),
   };
 }
