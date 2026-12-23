@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
 import "./globals.css";
 import {
   APPLE_ICON,
@@ -10,19 +9,10 @@ import {
 import { BASE_OPEN_GRAPH, SITE_DESCRIPTION, SITE_URL } from "@/lib/seo";
 import { InstallPromptCatcher } from "@/components/pwa/install-prompt-catcher";
 
+import { pretendard } from "./font";
 import { GoogleAnalytics } from "./google-analytics";
 import { PosthogAnalytics } from "./posthog-analytics";
 import Providers from "./providers";
-
-const pretendard = localFont({
-  src: [
-    { path: "./fonts/Pretendard-Regular.subset.woff2", weight: "400" },
-    { path: "./fonts/Pretendard-Medium.subset.woff2", weight: "500" },
-    { path: "./fonts/Pretendard-Bold.subset.woff2", weight: "700" },
-  ],
-  variable: "--font-pretendard",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
