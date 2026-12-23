@@ -131,11 +131,11 @@ describe("순위 응답 → 화면 모양", () => {
       value: 37.7,
       unit: "g",
       basis: "100g",
-      text: "단백질 37.7g · 100g당",
+      text: "100g당 단백질 37.7g",
     } as const;
     expect(toSortText(sortValue)).toBe("100g당 단백질 37.7g");
     expect(
-      toSortText({ ...sortValue, value: 35, text: "단백질 35g · 100g당" }),
+      toSortText({ ...sortValue, value: 35, text: "100g당 단백질 35g" }),
     ).toBe("100g당 단백질 35g");
     expect(
       toSortText({
@@ -143,7 +143,7 @@ describe("순위 응답 → 화면 모양", () => {
         value: 42.04,
         unit: "kcal",
         basis: "100mL",
-        text: "칼로리 42kcal · 100mL당",
+        text: "100mL당 칼로리 42kcal",
       }),
     ).toBe("100mL당 칼로리 42kcal");
 

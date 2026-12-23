@@ -315,7 +315,7 @@ describe("toScreenProduct", () => {
     });
     expect(product.badsNote).toBe("1일 영양성분 기준치로 본 아쉬운 점이에요");
     expect(product.preview.muscle?.badsNote).toBeNull();
-    // 서버가 기준을 주지 않으면(배포 전) 1일 기준치
+    // 내 몸에 맞추지 않은 사람은 1일 기준치
     expect(
       toScreenProduct(toProductResult(productResultDto()), "diet", [])!.daily
         .mine,
@@ -342,6 +342,18 @@ describe("toScreenProduct", () => {
       patientFood: true,
       saved: true,
     });
+  });
+
+  it("코드가 없는 분류는 이름만 옮긴다", () => {
+    expect(
+      toScreenProduct(
+        toProductResult(
+          productResultDto({ category: { code: null, name: "간식" } }),
+        ),
+        "diet",
+        [],
+      ),
+    ).toMatchObject({ category: "간식", categoryCode: null });
   });
 });
 
@@ -372,9 +384,9 @@ describe("toBetterItems", () => {
       productCardDto({ productId: 11, imageUrl: "https://img.example/11.jpg" }),
     );
     const diff = (text: string) => ({
-      nutrient: "X",
+      nutrient: "SUGAR" as const,
       label: "X",
-      unit: "g",
+      unit: "g" as const,
       diff: -1,
       text,
     });

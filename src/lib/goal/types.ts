@@ -37,7 +37,9 @@ export type GoalUpdateDto = {
 export type RecalculationDto = {
   productId: number;
   name: string;
-  before: RecalculatedGradeDto;
+  /** 바뀌기 전 목표의 등급이 없으면 둘 다 null */
+  before: { [K in keyof RecalculatedGradeDto]: RecalculatedGradeDto[K] | null };
+  /** Swagger는 null을 허용하지만, 새 목표의 등급이 없으면 서버가 `recalculation`을 통째로 null로 준다 */
   after: RecalculatedGradeDto;
   /** false(변화 없음)도 정상이다 */
   changed: boolean;

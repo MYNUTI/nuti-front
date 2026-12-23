@@ -1,7 +1,7 @@
 /**
  * 상품 API의 DTO(서버 필드 그대로)와 화면 모델.
- * 기준: 배포 Swagger(2026-11-21)와 백엔드 `main` `1ddb9b4`의 `ProductResultResponse`, `ScanResultResponse`,
- * `PurchaseLinkResponse`. 바코드 조회와 상세가 같은 결과 모양(`ProductResultResponse`)을 쓴다.
+ * 기준: 배포 Swagger(2026-12-23)의 필수 · null · 허용값. 바코드 조회와 상세가 같은 결과 모양(`ProductResultResponse`)을
+ * 쓴다. Swagger에서 필수가 아닌 필드는 null일 때 키가 빠져 선택 속성으로 둔다
  */
 
 import type { Goal } from "@/lib/goal/types";
@@ -38,6 +38,15 @@ export type NutrientCode =
   | "TRANS_FAT"
   | "CHOLESTEROL"
   | "SODIUM";
+
+/** 등급에 쓰는 성분 8종. 탄수화물 · 지방은 성분표에만 온다 */
+export type GradedNutrientCode = Exclude<NutrientCode, "CARBOHYDRATE" | "FAT">;
+
+/** 성분 값의 단위 */
+export type NutrientUnit = "kcal" | "g" | "mg";
+
+/** 용량의 단위 */
+export type AmountUnit = "g" | "mL";
 
 /** 100g(음료 100mL)당 값의 단계. 적은 편 · 보통 · 많은 편 */
 export type NutrientLevel = "LOW" | "MEDIUM" | "HIGH";
@@ -88,7 +97,7 @@ export type AmountDto = {
 export type NutrientRowDto = {
   nutrient: NutrientCode;
   label: string;
-  unit: string;
+  unit: NutrientUnit;
   per100g: AmountDto;
   /** 1회 제공량 값이 없으면 null */
   perServing: AmountDto | null;
@@ -99,7 +108,7 @@ export type NutrientRowDto = {
 };
 
 export type PointDto = {
-  nutrient: string;
+  nutrient: GradedNutrientCode;
   text: string;
   missing: boolean;
   note: string | null;
@@ -136,17 +145,17 @@ export type GoalResultDto = {
   badsEmptyText: string | null;
   /**
    * 아쉬운 점 칩 아래 작은 글. 내 몸에 맞춘 사람인데 점수가 낮음 이하이고 내 하루 기준 아쉬운 점이 없어 1일 기준치로 다시
-   * 골랐을 때만 「1일 영양성분 기준치로 본 아쉬운 점이에요」(CORE_008, 백엔드 #103 `4862929`). 배포 전 서버는 필드가 없다
+   * 골랐을 때만 「1일 영양성분 기준치로 본 아쉬운 점이에요」(CORE_008, 백엔드 #103 `4862929`)
    */
-  badsNote?: string | null;
+  badsNote: string | null;
   better: BetterChoiceDto;
   /** 순위가 닫힌 종류(분석 완료 300개 미만)이거나 순위 대상이 아니면 null */
   rank: RankDto | null;
 };
 
 export type PurchaseLinkDto = {
-  /** 링크가 있을 때 COUPANG */
-  vendor?: string;
+  /** 링크가 있을 때 */
+  vendor?: "COUPANG";
   url?: string;
   matchType: PurchaseMatchType;
   /** 링크가 있을 때 */
@@ -155,8 +164,8 @@ export type PurchaseLinkDto = {
   price?: number;
   /** EXACT일 때 100g(mL)당 값. 쿠팡 상품명에 1개 용량 · 개수가 다 적혔을 때만 */
   per100Price?: number;
-  /** `per100Price`의 단위(g · mL) */
-  per100Unit?: string;
+  /** `per100Price`의 단위 */
+  per100Unit?: AmountUnit;
   /** OTHER_SIZE일 때 쿠팡 상품명에서 읽은 묶음 수 */
   bundleCount?: number;
   /** 1개당 값(판매가 ÷ 개수). EXACT · OTHER_SIZE에서 개수가 적혔을 때만 */
@@ -184,6 +193,9 @@ export type DailyBasisDto = {
   compareNote: string;
 };
 
+/** 제품의 중분류. 코드 없이 등록된 예전 분류는 `code`가 null이다(백엔드 `Category.code`) */
+export type ProductCategoryDto = { code: string | null; name: string };
+
 /** `GET /products/{productId}`, 바코드 조회의 `result` */
 export type ProductResultDto = {
   productId: number;
@@ -194,21 +206,25 @@ export type ProductResultDto = {
   state: ProductState;
   stateLabel: string;
   /** 분류가 없으면 null */
-  category: { code: string; name: string } | null;
+  category: ProductCategoryDto | null;
   /** 마시는 환자용 균형영양식이면 「환자용 식품이에요」 */
   patientFoodNote: string | null;
   /**
    * 1회 제공량이 없으면 null. text는 성분표에 적힌 그대로(「1개(40g)」), 거기서 양을 못 읽으면 amount·unit이 null이다
    * (백엔드 `ServingSize.parse`)
    */
-  serving: { text: string; amount: number | null; unit: string | null } | null;
+  serving: {
+    text: string;
+    amount: number | null;
+    unit: AmountUnit | null;
+  } | null;
   basis: "100g" | "100mL";
   /** 감량 점수에 쓴 하루 칼로리 구간 */
   kcalBand: number;
   /** 저장한 몸 정보로 구간을 정했는가 — 「내 몸에 맞춤」(구간이 2,000이어도 몸 정보로 정했으면 true, 백엔드 PR #100) */
   bodyApplied: boolean;
-  /** 성분 % · 평가 말 · 아쉬운 점의 기준(백엔드 #103). 배포 전 서버는 필드가 없다 */
-  dailyBasis?: DailyBasisDto;
+  /** 성분 % · 평가 말 · 아쉬운 점의 기준(백엔드 #103) */
+  dailyBasis: DailyBasisDto;
   /** 점수가 없으면 null */
   gradeVersion: string | null;
   /** 두 목표. 점수가 없으면 빈 배열 */
@@ -240,12 +256,12 @@ export type GoalGradeDto = {
 /** 카드 태그 한 개. GOOD 좋은 점 · BAD 아쉬운 점(분홍) */
 export type CardTagDto = { text: string; type: "GOOD" | "BAD" };
 
-/** 영양소 정렬일 때만 온다. 카드 태그 한 줄을 「단백질 21g · 100g당」으로 바꾼다 */
+/** 영양소 정렬일 때만 온다. `text`는 「100g당 단백질 21g」 */
 export type SortValueDto = {
-  nutrient: string;
-  value: number | null;
-  unit: string;
-  basis: string;
+  nutrient: "CALORIES" | "PROTEIN" | "SUGAR";
+  value: number;
+  unit: "kcal" | "g";
+  basis: "100g" | "100mL";
   text: string;
 };
 
@@ -274,9 +290,9 @@ export type ProductCardDto = {
 
 /** 후보 − 지금 제품, 100g(음료 100mL)당. 예 「칼로리 −29kcal」 */
 export type AlternativeDiffDto = {
-  nutrient: string;
+  nutrient: GradedNutrientCode;
   label: string;
-  unit: string;
+  unit: NutrientUnit;
   diff: number;
   text: string;
 };
@@ -293,8 +309,8 @@ export type AlternativesDto = {
   page: number;
   size: number;
   hasNext: boolean;
-  /** 지금 제품이 단종 · 생산 중단이고 같은 종류 1위라 더 높은 제품 대신 다음 순위 제품을 준다(백엔드 #103). 배포 전 서버는 필드가 없다 */
-  nextRank?: boolean;
+  /** 지금 제품이 단종 · 생산 중단이고 같은 종류 1위라 더 높은 제품 대신 다음 순위 제품을 준다(백엔드 #103) */
+  nextRank: boolean;
   items: { product: ProductCardDto; diffs: AlternativeDiffDto[] }[];
 };
 
@@ -311,15 +327,15 @@ export type CompareDto = {
   kcalBand: number;
   items: {
     product: ProductCardDto;
-    /** 중분류. 분류가 없으면 null(백엔드 #103 `4862929`). 배포 전 서버는 필드가 없다 */
-    category?: { code: string; name: string } | null;
+    /** 중분류. 분류가 없으면 null(백엔드 #103 `4862929`) */
+    category: ProductCategoryDto | null;
     /** 1회 제공량이 없으면 null */
     serving: ProductResultDto["serving"];
     basis: "100g" | "100mL";
     nutrients: NutrientRowDto[];
   }[];
   /** 요청했지만 없어진(없는 · 비활성) 제품 ID */
-  missingIds?: number[];
+  missingIds: number[];
 };
 
 /**
@@ -401,7 +417,7 @@ export type PurchaseLink = {
   saleStatus: SaleStatus | null;
   price: number | null;
   per100Price: number | null;
-  per100Unit: string | null;
+  per100Unit: AmountUnit | null;
   bundleCount: number | null;
   unitPrice: number | null;
   priceCheckedAt: string | null;
@@ -418,13 +434,12 @@ export type ProductResult = {
   imageUrl: string | null;
   state: ProductState;
   stateLabel: string;
-  category: { code: string; name: string } | null;
+  category: ProductCategoryDto | null;
   patientFoodNote: string | null;
-  serving: { text: string; amount: number | null; unit: string | null } | null;
+  serving: ProductResultDto["serving"];
   basis: "100g" | "100mL";
   kcalBand: number;
   bodyApplied: boolean;
-  /** 배포 전 서버는 필드가 없어 1일 기준치로 채운다 */
   dailyBasis: DailyBasisDto;
   /** 목표별 결과. 점수가 없는 제품은 null이라, 점수를 꺼내려면 null 처리를 거쳐야 한다 */
   goals: Record<Goal, GoalResult> | null;
@@ -494,7 +509,7 @@ export type BarcodeScan =
 /** 비교 한 제품 */
 export type CompareItem = {
   product: ProductCardData;
-  category: { code: string; name: string } | null;
+  category: ProductCategoryDto | null;
   serving: ProductResult["serving"];
   basis: "100g" | "100mL";
   nutrients: NutrientRow[];
