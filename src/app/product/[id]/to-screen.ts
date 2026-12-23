@@ -110,6 +110,16 @@ function toPurchase(
   };
 }
 
+/** 쿠팡 버튼 이벤트 `purchase_link_tap`의 속성(LOG_002). 가격 · 품절은 화면에 보인 모양을 따른다 */
+export function toPurchaseTap(purchase: ApiProductResult["purchase"]) {
+  const { coupangPrice, coupangSoldOut } = toPurchase(purchase);
+  return {
+    same_size: purchase.matchType === "EXACT",
+    price_shown: coupangPrice != null && coupangPrice.kind !== "otherSize",
+    sold_out: coupangSoldOut === true,
+  };
+}
+
 /** 점수가 없는 더 맞는 제품은 서버가 주지 않지만, 타입상 올 수 있어 뺀다 */
 export function toBetterItems(
   alternatives: readonly Alternative[],

@@ -68,10 +68,10 @@ export default async function ProductPage({
   if (!detail) notFound();
   // 이 서버 렌더(상세 조회 한 번)의 표식. 상세 조회 로그를 렌더마다 한 번만 보내는 데 쓴다(`ProductViewLog`)
   // 미리 보기 주소(`?state=`)는 확인용이라 실제 조회로 세지 않는다(「다른 목표로 보기」 `?preview=`는 실제 사용이라 센다)
-  const viewLog =
-    state === "no-goal" || state === "report-failed" ? null : (
-      <ProductViewLog productId={detail.id} viewId={crypto.randomUUID()} />
-    );
+  const counted = state !== "no-goal" && state !== "report-failed";
+  const viewLog = counted && (
+    <ProductViewLog productId={detail.id} viewId={crypto.randomUUID()} />
+  );
   // 점수를 매기지 않는 종류(술 · 영유아식 · 환자용 식품)는 점수 자리 한 줄 + 성분값만(【최종】 9846:19469).
   // 성분이 모자라도 「점수 없음」(3-6)보다 먼저 판정한다
   if (detail.state === "SCORE_EXCLUDED") {
@@ -79,7 +79,11 @@ export default async function ProductPage({
     queryClient.setQueryData(productKeys.detail(id), detail);
     return (
       <HydrationBoundary state={dehydrate(queryClient)}>
-        <ExcludedResultView id={id} failPreview={state === "report-failed"} />
+        <ExcludedResultView
+          id={id}
+          failPreview={state === "report-failed"}
+          counted={counted}
+        />
         {viewLog}
       </HydrationBoundary>
     );
@@ -124,6 +128,7 @@ export default async function ProductPage({
         previewNoGoal={state === "no-goal"}
         alternatives={alternatives}
         failPreview={state === "report-failed"}
+        counted={counted}
       />
       {viewLog}
     </HydrationBoundary>

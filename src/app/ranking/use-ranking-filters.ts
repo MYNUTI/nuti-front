@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 
-import { logFilter } from "@/lib/logging/track";
+import { logEvent, logFilter } from "@/lib/logging/track";
 import { rankingQueries } from "@/lib/ranking/queries";
 
 import { type FilterTab, parseRankingFilters, pruneFilters } from "./format";
@@ -58,12 +58,18 @@ export function useRankingFilters(
   // 들어올 때 걸린 칩을 정리했거나(또는 사용자가 먼저 바꿔) 더 정리하지 않는다
   const [pruned, setPruned] = useState(false);
 
-  const apply = (next: RankingFilters) => {
+  const change = (next: RankingFilters) => {
     addedFilters(filters, next).forEach(logFilter);
     setFilters(next);
     // 사용자가 먼저 필터를 바꿨으면 늦게 온 정리 결과로 들어올 때의 필터를 되살리지 않는다
     setPruned(true);
     onApply?.();
+  };
+
+  /** 시트의 「n개 제품 보기」. 이벤트 `filter`에 고른 조건 전체를 싣는다(LOG_002) */
+  const apply = (next: RankingFilters) => {
+    logEvent("filter", { screen: "2-5", props: next });
+    change(next);
   };
 
   // 들어올 때 걸린 칩만 본다(그 뒤 시트에서 고른 칩은 이 종류의 목록에서 고른 것이라 풀 일이 없다)
@@ -117,7 +123,7 @@ export function useRankingFilters(
     apply,
     /** 누른 「초기화」가 사라지므로 포커스를 첫 칩(판매처)으로 옮긴다 */
     reset: () => {
-      apply(NO_FILTERS);
+      change(NO_FILTERS);
       sellerChip.current?.focus();
     },
     /** 열린 필터 시트의 탭. 닫혀 있으면 null */

@@ -10,8 +10,10 @@ import { Thumb } from "@/components/common/thumb";
 import { Toast } from "@/components/common/toast";
 import { CompareBar } from "@/components/compare/compare-bar";
 import { CompareFullSheet } from "@/components/compare/compare-full-sheet";
+import { logCompareAdd } from "@/components/compare/compare-log";
 import {
   addToCompare,
+  readCompare,
   removeFromCompare,
   useCompare,
   type CompareItem,
@@ -62,9 +64,16 @@ export function PickList({
   const toggle = (item: CompareItem) => {
     if (has(item.id)) {
       removeFromCompare(item.id);
+      logCompareAdd("3-4", item.id, {
+        count: readCompare().length,
+        removed: true,
+      });
       return;
     }
-    if (addToCompare(item) === "full") setPending(item);
+    const result = addToCompare(item);
+    if (result === "full") setPending(item);
+    else if (result === "added")
+      logCompareAdd("3-4", item.id, { count: readCompare().length });
   };
 
   return (
@@ -166,6 +175,7 @@ export function PickList({
       <CompareFullSheet
         key={pending?.id}
         pending={pending}
+        screen="3-4"
         onClose={() => setPending(null)}
       />
       {toast && (

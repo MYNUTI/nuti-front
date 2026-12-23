@@ -11,6 +11,7 @@ import {
   joinAlternativePages,
   toBetterItems,
   toExcludedProduct,
+  toPurchaseTap,
   toScore,
   toScreenProduct,
   toServing,
@@ -273,6 +274,49 @@ describe("toScreenProduct", () => {
         [],
       ),
     ).toMatchObject({ coupangSoldOut: true, coupangPrice: null });
+  });
+
+  it("쿠팡 버튼 이벤트: 같은 용량인지 · 가격이 보였는지 · 「쿠팡에서 찾아보기」였는지", () => {
+    const of = (purchase: Parameters<typeof productResultDto>[0]) =>
+      toPurchaseTap(toProductResult(productResultDto(purchase)).purchase);
+    const url = "https://link.coupang.com/a";
+    const priceCheckedAt = "2026-11-16T09:00:00";
+    expect(
+      of({
+        purchase: {
+          matchType: "EXACT",
+          url,
+          price: 12900,
+          priceCheckedAt,
+          isAd: true,
+        },
+      }),
+    ).toEqual({ same_size: true, price_shown: true, sold_out: false });
+    expect(
+      of({
+        purchase: {
+          matchType: "OTHER_SIZE",
+          url,
+          bundleCount: 6,
+          unitPrice: 2150,
+          priceCheckedAt,
+          isAd: true,
+        },
+      }),
+    ).toEqual({ same_size: false, price_shown: true, sold_out: false });
+    expect(
+      of({ purchase: { matchType: "OTHER_SIZE", url, isAd: true } }),
+    ).toEqual({ same_size: false, price_shown: false, sold_out: false });
+    expect(
+      of({
+        purchase: {
+          matchType: "EXACT",
+          url,
+          saleStatus: "UNKNOWN",
+          isAd: true,
+        },
+      }),
+    ).toEqual({ same_size: true, price_shown: false, sold_out: true });
   });
 
   it("서버가 몸 정보로 구간을 정했다고 할 때만 내 몸에 맞춘 것으로 본다(2,000이어도)", () => {

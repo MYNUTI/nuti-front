@@ -7,7 +7,6 @@ import { SelectCard } from "@/components/common/select-card";
 
 import type { Goal } from "../_fixtures";
 import { GOAL_CARDS } from "../goals";
-import { goalPickerFrom } from "./next-path";
 import { usePickGoal } from "./use-pick-goal";
 
 /*
@@ -20,7 +19,7 @@ export function GoalPicker({ goal, next }: { goal: Goal; next?: string }) {
   const pickGoal = usePickGoal("5-2");
 
   function change(to: Goal) {
-    pickGoal(to, goalPickerFrom(next));
+    pickGoal(to);
     // 5-2를 방문 기록에서 빼 돌아간 화면에서 뒤로 가기가 5-2로 오지 않게 한다
     router.replace(next ?? `/my?from=${goal}`);
   }

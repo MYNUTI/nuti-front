@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { goalPickerFrom, goalPickerHref, toGoalNextPath } from "./next-path";
+import { goalPickerHref, toGoalNextPath } from "./next-path";
 
 describe("toGoalNextPath", () => {
   it("홈 · 검색 결과 · 랭킹 주소는 받는다", () => {
@@ -45,17 +45,5 @@ describe("goalPickerHref", () => {
 
   it("받는 화면이 아니면 돌아올 주소를 빼고 연다", () => {
     expect(goalPickerHref("/product/4")).toBe("/my/goal");
-  });
-});
-
-describe("goalPickerFrom", () => {
-  it("돌아갈 주소로 들어온 화면 코드를 정한다", () => {
-    expect(goalPickerFrom("/home")).toBe("2-1");
-    expect(goalPickerFrom("/search?q=a")).toBe("2-4");
-    expect(goalPickerFrom("/ranking/01S4")).toBe("2-2");
-  });
-
-  it("돌아갈 주소가 없으면 5-1에서 왔다", () => {
-    expect(goalPickerFrom(undefined)).toBe("5-1");
   });
 });

@@ -20,7 +20,8 @@ import { PickNotice } from "../pick-notice";
 import { ProductTopBar } from "../product-loading";
 import { ProductPhoto } from "../product-photo";
 import { ReportButton } from "../report-sheet";
-import { toExcludedProduct } from "../to-screen";
+import { toExcludedProduct, toPurchaseTap } from "../to-screen";
+import { useResultViewLog } from "../use-result-view-log";
 import { Band, CoupangPriceLine } from "./product-result";
 
 /*
@@ -36,12 +37,17 @@ import { Band, CoupangPriceLine } from "./product-result";
 export function ExcludedResultView({
   id,
   failPreview,
+  counted,
 }: {
   id: string;
   /** 확인용 `?state=report-failed` */
   failPreview: boolean;
+  /** 실제로 본 것으로 세는지(확인용 주소면 false) */
+  counted: boolean;
 }) {
   const { data } = useProductDetail(id);
+  // 처음부터 8줄을 다 보여 펼치기가 없다
+  useResultViewLog({ productId: id, grade: null, enabled: counted });
   // 서버가 캐시에 넣어 둔 값이 늘 있다
   if (!data) return null;
   const product = toExcludedProduct(data);
@@ -56,6 +62,8 @@ export function ExcludedResultView({
         image: product.image?.src ?? null,
       }}
       saved={product.saved}
+      grade={null}
+      category={data.category?.code ?? undefined}
       previewing={false}
     >
       {/* 「이 제품인가요?」에서 왔으면 바코드를 이 제품으로 알리고 알림(3-2 바코드를 이 제품으로 이었을 때) */}
@@ -161,6 +169,7 @@ export function ExcludedResultView({
         <ProductBottomBar
           coupangUrl={coupangUrl}
           soldOut={product.coupangSoldOut === true}
+          purchaseTap={toPurchaseTap(data.purchase)}
         />
       </div>
     </ProductActions>

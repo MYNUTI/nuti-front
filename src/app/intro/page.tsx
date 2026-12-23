@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Button } from "@/components/common/button";
 import { SITE_DESCRIPTION, publicPage } from "@/lib/seo";
 
+import { FirstRun } from "./first-run";
 import { InAppBrowserSheet } from "./in-app-sheet";
 import { IntroLayout } from "./intro-layout";
 import { LeaveIfGoal } from "./leave-if-goal";
@@ -60,6 +61,7 @@ export default function Page() {
       />
       <InAppBrowserSheet />
       <LeaveIfGoal />
+      <FirstRun />
     </>
   );
 }

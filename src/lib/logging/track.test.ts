@@ -113,7 +113,10 @@ describe("로그 전송", () => {
     api.defaults.env = { ...api.defaults.env, fetch };
     api.defaults.baseURL = "http://nuti.test/api";
 
-    logEvent("goal_set", { screen: "1-5", props: { from_screen: "1-5" } });
+    logEvent("goal_set", {
+      screen: "1-5",
+      props: { goal: "WEIGHT_LOSS", from_screen: "1-5" },
+    });
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
 
     const [input, init] = fetch.mock.calls[0];
@@ -123,7 +126,11 @@ describe("로그 전송", () => {
     const body = await request.json();
     expect(body).toMatchObject({
       events: [
-        { name: "goal_set", screen: "1-5", props: { from_screen: "1-5" } },
+        {
+          name: "goal_set",
+          screen: "1-5",
+          props: { goal: "WEIGHT_LOSS", from_screen: "1-5" },
+        },
       ],
     });
     expect(Number.isNaN(Date.parse(body.events[0].occurredAt))).toBe(false);

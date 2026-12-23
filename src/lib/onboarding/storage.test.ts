@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  firstRunElapsedMs,
   forgetOnboardingCompleted,
   isHomeGuideSeen,
   isOnboardingCompletedLocally,
+  rememberFirstRun,
   rememberHomeGuideSeen,
   rememberOnboardingCompleted,
 } from "@/lib/onboarding/storage";
@@ -72,5 +74,49 @@ describe("2-1g 홈 가이드 본 기록", () => {
     expect(isHomeGuideSeen()).toBe(false);
     rememberHomeGuideSeen();
     expect(isHomeGuideSeen()).toBe(true);
+  });
+});
+
+describe("첫 실행 시각", () => {
+  afterEach(() => {
+    forgetOnboardingCompleted();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("0-4가 처음 뜬 때부터 세고, 다시 떠도 처음 시각을 지킨다", () => {
+    stubLocalStorage();
+    vi.useFakeTimers();
+    expect(firstRunElapsedMs()).toBeUndefined();
+    rememberFirstRun();
+    vi.advanceTimersByTime(3_000);
+    rememberFirstRun();
+    vi.advanceTimersByTime(2_000);
+    expect(firstRunElapsedMs()).toBe(5_000);
+    forgetOnboardingCompleted();
+    expect(firstRunElapsedMs()).toBeUndefined();
+  });
+
+  it("기기 시계가 뒤로 갔으면 보내지 않는다", () => {
+    stubLocalStorage();
+    vi.useFakeTimers();
+    rememberFirstRun();
+    vi.setSystemTime(Date.now() - 1_000);
+    expect(firstRunElapsedMs()).toBeUndefined();
+  });
+
+  it("저장이 막혀도 이번 사용 동안은 센다", () => {
+    const blocked = () => {
+      throw new DOMException("blocked", "SecurityError");
+    };
+    vi.stubGlobal("localStorage", {
+      getItem: blocked,
+      setItem: blocked,
+      removeItem: blocked,
+    });
+    vi.useFakeTimers();
+    rememberFirstRun();
+    vi.advanceTimersByTime(1_000);
+    expect(firstRunElapsedMs()).toBe(1_000);
   });
 });

@@ -42,7 +42,7 @@ export function SignupGoalForm({
       document.querySelector<HTMLInputElement>('input[name="goal"]')?.focus();
       return;
     }
-    pickGoal(goal, "5-6");
+    pickGoal(goal);
     // 5-6b에서 뒤로 와도 광고성 정보 알림을 다시 띄우지 않는다(UI 남은 질문 63)
     markAdsNoticeShown();
     // 5-7 가입 중의 목표는 기기 목표 쿠키로 읽는다
