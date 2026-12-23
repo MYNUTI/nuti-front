@@ -3,7 +3,7 @@
 import { ConfirmSheet } from "@/components/common/sheet";
 
 /*
- * 선택 동의(목표 계정 저장 · 몸 정보) 시트. 5-6 가입 동의와 5-5b 동의 관리가 같은 시트를 쓴다(【최종】 메모).
+ * 몸 정보 선택 동의 시트. 5-6 가입 동의와 5-5b 동의 관리가 같은 시트를 쓴다(【최종】 메모).
  * 법이 알리라고 정한 4가지(항목 · 목적 · 보관 · 거부)를 보여 주고 「동의하기」를 눌러야 켜진다. 미리 켜 두지 않는다.
  * 「취소」 · 바깥 → 꺼진 채 닫힌다.
  */
@@ -49,65 +49,6 @@ type SheetProps = {
   onOpenChange: (open: boolean) => void;
   onAgree: () => void;
 };
-
-/** 목표 계정 저장. goalLabel이 없으면(기기에 목표가 없음) 목표 이름 없이 쓴다 */
-export function GoalSaveConsentSheet({
-  goalLabel,
-  ...props
-}: SheetProps & { goalLabel?: string }) {
-  return (
-    <ConfirmSheet
-      open={props.open}
-      onOpenChange={props.onOpenChange}
-      dismissible
-      title="고른 목표를 계정에도 저장할까요?"
-      cancelLabel="취소"
-      confirmLabel="동의하기"
-      onConfirm={props.onAgree}
-    >
-      <ConsentFacts
-        rows={[
-          {
-            label: "항목",
-            body: goalLabel ? (
-              <>
-                고른 목표: <b>{goalLabel}(민감정보)</b>
-              </>
-            ) : (
-              <b>고른 목표(민감정보)</b>
-            ),
-          },
-          {
-            label: "목적",
-            body: (
-              <>
-                계정에 저장해 다른 기기에서도 같은 목표로
-                <br />
-                점수를 봅니다
-              </>
-            ),
-          },
-          { label: "보관", body: KEEP },
-          {
-            label: "거부",
-            body: (
-              <>
-                동의하지 않을 수 있습니다.
-                <br />
-                동의하지 않아도 이 기기에서는 고른 목표로
-                <br />
-                점수를 봅니다. 계정에 저장되지 않아
-                <br />
-                다른 기기에서는 이어지지 않습니다.
-              </>
-            ),
-          },
-        ]}
-      />
-      <SensitiveNote />
-    </ConfirmSheet>
-  );
-}
 
 /** 몸 정보 수집 · 이용(민감정보) */
 export function BodyConsentSheet(props: SheetProps) {

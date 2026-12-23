@@ -13,7 +13,7 @@ import {
 import type { Goal } from "@/lib/goal/types";
 
 /*
- * 내 목표는 기기 쿠키(`device-cookie.ts`)에 둔다. 서버는 로그인하고 「목표 계정 저장」에 동의한 계정만
+ * 내 목표는 기기 쿠키(`device-cookie.ts`)에 둔다. 서버는 로그인한 계정만
  * 목표를 저장하고, 결과는 두 목표 점수를 함께 줘 기기가 이 값으로 고른다
  */
 

@@ -109,7 +109,7 @@ describe("authMutations", () => {
     expect(channel.posted).toEqual([{ name: "nuti-session", data: "login" }]);
   });
 
-  it("로그인 뒤 동의하고 계정에 저장한 목표가 있으면 기기 목표를 맞춘다", async () => {
+  it("로그인 뒤 계정에 저장한 목표가 있으면 기기 목표를 맞춘다", async () => {
     const cookies = stubDocumentCookie({ [DEVICE_GOAL_COOKIE]: "WEIGHT_LOSS" });
     reply(() =>
       success({
@@ -118,7 +118,6 @@ describe("authMutations", () => {
         newUser: false,
         goal: "MUSCLE_GAIN",
         label: "근육 증가",
-        goalAccountConsented: true,
         appliedAt: "2026-11-20T10:00:00",
       }),
     );
@@ -181,7 +180,7 @@ describe("authMutations", () => {
     expect(channel.posted).toEqual([]);
   });
 
-  it("가입은 목표 계정 저장에 동의했으면 기기 목표를 함께 보내고 토큰을 저장한 뒤 로그인처럼 마무리한다", async () => {
+  it("가입은 기기 목표를 함께 보내고 토큰을 저장한 뒤 로그인처럼 마무리한다", async () => {
     const cookies = stubDocumentCookie({
       [IDENTITY_COOKIES.anonymousId]: "anon-1",
       [DEVICE_GOAL_COOKIE]: "MUSCLE_GAIN",
@@ -205,7 +204,6 @@ describe("authMutations", () => {
           AGE_14: true,
           TERMS: true,
           PRIVACY: true,
-          GOAL_ACCOUNT: true,
         },
         termsVersion: "2026-11",
         privacyVersion: "2026-11",
@@ -219,7 +217,6 @@ describe("authMutations", () => {
         AGE_14: true,
         TERMS: true,
         PRIVACY: true,
-        GOAL_ACCOUNT: true,
       },
       termsVersion: "2026-11",
       privacyVersion: "2026-11",
@@ -232,8 +229,8 @@ describe("authMutations", () => {
     expect(channel.posted).toEqual([{ name: "nuti-session", data: "login" }]);
   });
 
-  it("목표 계정 저장에 동의하지 않았으면 가입할 때 목표를 보내지 않는다(민감정보)", async () => {
-    stubDocumentCookie({ [DEVICE_GOAL_COOKIE]: "MUSCLE_GAIN" });
+  it("기기 목표가 없으면 가입할 때 목표를 보내지 않는다", async () => {
+    stubDocumentCookie();
     const { requests } = reply(() =>
       success({
         accessToken: jwtExpiringIn(600_000),
@@ -248,7 +245,6 @@ describe("authMutations", () => {
         AGE_14: true,
         TERMS: true,
         PRIVACY: true,
-        GOAL_ACCOUNT: false,
       },
     });
     expect(JSON.parse(requests[0].data as string)).not.toHaveProperty("goal");

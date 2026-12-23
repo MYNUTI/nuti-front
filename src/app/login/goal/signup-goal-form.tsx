@@ -18,7 +18,7 @@ import { useSignedInOrLeave } from "../use-signed-in";
 
 /*
  * 5-6c 목표 카드. 1-5 목표 선택과 같은 모양(soft 카드)이고 카드를 눌러도 바로 넘어가지 않는다. 설명 문장은 【최종】 5-6c대로.
- * 「다음」 → 고른 목표를 기기에 저장(5-6에서 목표 계정 저장에 동의했으면 계정에도, `usePickGoal`) →
+ * 「다음」 → 고른 목표를 기기와 계정에 저장(`usePickGoal`) →
  * 몸 정보에 동의했으면 5-7 내 몸에 맞추기(가입 중), 아니면 5-6b 연결 완료.
  */
 export function SignupGoalForm({

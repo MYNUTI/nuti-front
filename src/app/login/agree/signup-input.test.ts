@@ -7,7 +7,6 @@ const checks = {
   terms: true,
   privacy: true,
   ads: false,
-  goalSave: true,
   body: false,
 };
 
@@ -26,7 +25,6 @@ describe("toSignupInput", () => {
         TERMS: true,
         PRIVACY: true,
         MARKETING: false,
-        GOAL_ACCOUNT: true,
         BODY_PROFILE: false,
       },
       termsVersion: "2026-11",

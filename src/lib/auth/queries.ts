@@ -35,8 +35,8 @@ import { deleteUser } from "@/lib/me/api";
 
 /**
  * 로그아웃·탈퇴 뒤 이 기기의 세션을 끝낸다. 익명 ID도 새로 만들어 이전 기록과 끊는다. 로그인 · 가입 중 이 탭에 둔
- * 값(이전 계정의 이메일 · 닉네임, 가입 토큰)도 지운다. 「계정 저장 대기」도 지워 다음에 로그인할 다른 계정에 이 기기
- * 목표를 보내지 않는다(건강 목표는 민감정보, ONB_004)
+ * 값(이전 계정의 이메일 · 닉네임, 가입 토큰)도 지운다. 「계정 저장 대기」도 지워 다음에 로그인할 다른 계정의 목표를
+ * 이 기기 목표로 덮지 않는다
  */
 async function endSession(queryClient: QueryClient) {
   clearSignedIn();
@@ -86,8 +86,8 @@ export const authMutations = {
       },
     }),
   /**
-   * 5-6 「동의하고 시작하기」. 「목표 계정 저장」에 동의했으면 지금 기기 목표를 함께 보내 계정에도 저장되게 한다
-   * (가입 뒤 5-6c에서 다시 고르면 `usePickGoal`이 계정 목표도 바꾼다). 건강 목표는 민감정보라 동의하지 않았으면 보내지 않는다(v3 기능명세 ONB_004). 약관·처리방침
+   * 5-6 「동의하고 시작하기」. 지금 기기 목표를 함께 보내 계정에도 저장되게 한다(가입 뒤 5-6c에서 다시 고르면
+   * `usePickGoal`이 계정 목표도 바꾼다). 고른 목표는 필수 「개인정보 수집 · 이용」에 들어 있다(ONB_009). 약관·처리방침
    * 판이 바뀌어 거절되면 가입 동의 항목을 다시 불러 새 판을 보이게 한다
    */
   signup: (queryClient: QueryClient) =>
@@ -97,9 +97,7 @@ export const authMutations = {
       mutationFn: async (input: SignupInput) => {
         const dto = await postSignup(api, {
           ...input,
-          goal: input.agreements.GOAL_ACCOUNT
-            ? (readDeviceGoal() ?? undefined)
-            : undefined,
+          goal: readDeviceGoal() ?? undefined,
         });
         return signIn(dto);
       },

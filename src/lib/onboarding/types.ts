@@ -14,8 +14,6 @@ import type { Goal } from "@/lib/goal/types";
  */
 export type BootstrapDto = {
   isLoggedIn: boolean;
-  /** 「목표 계정 저장」 */
-  goalAccountConsented: boolean;
   /** 「몸 정보 수집·이용」 */
   bodyProfileConsented: boolean;
   /** 「광고성 정보 수신」 */
