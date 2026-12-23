@@ -266,20 +266,15 @@ export function SaveButton() {
 export function ProductBottomBar({
   coupangUrl,
   soldOut,
-  comparable = true,
 }: {
   coupangUrl: string | null;
   /** 쿠팡 품절이면 「쿠팡에서 찾아보기」(주소는 쿠팡 검색 결과) */
   soldOut: boolean;
-  /** 점수를 매기지 않는 종류는 비교할 점수가 없어 「비교함 담기」를 두지 않는다(【최종】 9846:19880) */
-  comparable?: boolean;
 }) {
   const { productId, compare, added, toggleAdd, toast, showToast } =
     useActions();
   // 다른 화면에서 담은 제품도 센다(비교함은 화면 사이에 유지된다)
   const count = compare.length;
-  // 담기도 쿠팡도 없으면 아래 고정 줄이 없다. 비교함 바 · 알림 띠는 화면 맨 아래에 붙는다
-  const hasCta = comparable || coupangUrl !== null;
 
   return (
     <>
@@ -292,53 +287,45 @@ export function ProductBottomBar({
           onTooFew={() =>
             showToast({ message: "비교하려면 하나 더 담아 주세요" })
           }
-          className={
-            hasCta
-              ? "bottom-[calc(65px+max(var(--safe-bottom),12px))] pb-1"
-              : "bottom-0 pb-[max(var(--safe-bottom),4px)]"
-          }
+          className="bottom-[calc(65px+max(var(--safe-bottom),12px))] pb-1"
         />
       )}
 
       {/* 디자인 메모(11-04): 아래 고정 줄은 [비교함 담기] [쿠팡에서 보기]만, 위에 얇은 선 */}
-      {hasCta && (
-        <BottomCta className="fixed-app bottom-0 z-30 border-t border-line-default">
-          {comparable && (
-            <Button
-              type="button"
-              kind="tertiary"
-              // 읽히는 이름은 늘 「비교함 담기」, 담겼는지는 눌림 상태로만 알린다
-              aria-label="비교함 담기"
-              aria-pressed={added}
-              // 디자인(쿠팡 상품이 없을 때): 「비교함 담기」만 가로 가득
-              className={coupangUrl ? undefined : "flex-1"}
-              onClick={toggleAdd}
+      <BottomCta className="fixed-app bottom-0 z-30 border-t border-line-default">
+        <Button
+          type="button"
+          kind="tertiary"
+          // 읽히는 이름은 늘 「비교함 담기」, 담겼는지는 눌림 상태로만 알린다
+          aria-label="비교함 담기"
+          aria-pressed={added}
+          // 디자인(쿠팡 상품이 없을 때): 「비교함 담기」만 가로 가득
+          className={coupangUrl ? undefined : "flex-1"}
+          onClick={toggleAdd}
+        >
+          <IconCompare />
+          {added ? (
+            <>
+              담김 <span aria-hidden>✓</span>
+            </>
+          ) : (
+            "비교함 담기"
+          )}
+        </Button>
+        {coupangUrl && (
+          <Button className="flex-1" asChild>
+            <a
+              href={coupangUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              // 쿠팡으로 나가는 클릭(`POST /logging/cta`). 품절 · 이름 검색 링크(「쿠팡에서 찾아보기」)도 쿠팡으로 나간다
+              onClick={() => logProductCta(productId)}
             >
-              <IconCompare />
-              {added ? (
-                <>
-                  담김 <span aria-hidden>✓</span>
-                </>
-              ) : (
-                "비교함 담기"
-              )}
-            </Button>
-          )}
-          {coupangUrl && (
-            <Button className="flex-1" asChild>
-              <a
-                href={coupangUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                // 쿠팡으로 나가는 클릭(`POST /logging/cta`). 품절 · 이름 검색 링크(「쿠팡에서 찾아보기」)도 쿠팡으로 나간다
-                onClick={() => logProductCta(productId)}
-              >
-                {soldOut ? "쿠팡에서 찾아보기" : "쿠팡에서 보기"}
-              </a>
-            </Button>
-          )}
-        </BottomCta>
-      )}
+              {soldOut ? "쿠팡에서 찾아보기" : "쿠팡에서 보기"}
+            </a>
+          </Button>
+        )}
+      </BottomCta>
 
       {toast && (
         <Toast
@@ -347,13 +334,9 @@ export function ProductBottomBar({
           action={toast.action}
           selectable={toast.selectable}
           className={
-            hasCta
-              ? count > 0
-                ? "bottom-[calc(65px+max(var(--safe-bottom),12px)+73px)]"
-                : "bottom-[calc(65px+max(var(--safe-bottom),12px)+12px)]"
-              : count > 0
-                ? "bottom-[calc(var(--safe-bottom)+73px)]"
-                : "bottom-[calc(var(--safe-bottom)+24px)]"
+            count > 0
+              ? "bottom-[calc(65px+max(var(--safe-bottom),12px)+73px)]"
+              : "bottom-[calc(65px+max(var(--safe-bottom),12px)+12px)]"
           }
         />
       )}

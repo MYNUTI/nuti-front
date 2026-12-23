@@ -33,7 +33,8 @@ export async function generateMetadata({
  * (API도 필터 시트의 `category`에 둘 다 받는다).
  * 주소 값: ?sort= — 고른 정렬(기본은 적지 않음. 대분류 전체는 탭을 옮길 때 잇기만 한다),
  * ?n= — 불러온 개수(12개 넘게 불러왔을 때만. 상세에서 뒤로 오면 되살린다),
- * ?seller= · ?brand= · ?nutrient= — 고른 판매처(API 코드) · 브랜드(브랜드 줄 이름) · 영양성분(API 코드). 여럿이면 여러 번
+ * ?seller= · ?brand= · ?nutrient= · ?ingredient= — 고른 판매처(API 코드) · 브랜드(브랜드 줄 이름) · 영양성분(API 코드) ·
+ * 원재료(API 코드). 여럿이면 여러 번
  * (화면이 라우터 주소에서 읽는다),
  * ?state=error — 미리 보기. 목표는 기기 목표(쿠키), 고른 적이 없으면 다이어트(ONB_008)
  */

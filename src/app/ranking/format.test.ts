@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ingredientChipLabel,
+  ingredientReleasedMessage,
   noResultTitle,
+  parseRankingIngredients,
+  toggleIngredient,
   pruneFilters,
   brandChipLabel,
   brandIndexLetter,
@@ -15,19 +19,21 @@ import {
   parseRankingShown,
   parseRankingSort,
   rankingHref,
+  scoreRankingHref,
   sellerChipLabel,
   writeFilterParams,
 } from "./format";
 
 // `review/v3-rankings`의 `src/lib/ranking/format.test.ts`를 옮겼다
 describe("랭킹 화면 글자", () => {
-  it("주소의 정렬 값: 시트 6줄(추천순 · 인기순 포함)만 받고 나머지는 기본(점수 높은 순)", () => {
+  it("주소의 정렬 값: 시트 6줄(추천순 · 인기순 포함)만 받고 나머지는 기본(인기순)", () => {
     expect(parseRankingSort("PROTEIN_HIGH")).toBe("PROTEIN_HIGH");
     expect(parseRankingSort("POPULAR")).toBe("POPULAR");
     expect(parseRankingSort("RECOMMENDED")).toBe("RECOMMENDED");
-    expect(parseRankingSort("popular")).toBe("SCORE");
-    expect(parseRankingSort(undefined)).toBe("SCORE");
-    expect(parseRankingSort(["SUGAR_LOW"])).toBe("SCORE");
+    expect(parseRankingSort("SCORE")).toBe("SCORE");
+    expect(parseRankingSort("popular")).toBe("POPULAR");
+    expect(parseRankingSort(undefined)).toBe("POPULAR");
+    expect(parseRankingSort(["SUGAR_LOW"])).toBe("POPULAR");
   });
 });
 
@@ -43,7 +49,11 @@ describe("랭킹 주소 값 · 칩 글자", () => {
   });
 
   it("순위 주소는 기본 정렬을 적지 않고, 목표는 기기에 있어 적지 않는다", () => {
-    expect(rankingHref("01S4", { sort: "SCORE" })).toBe("/ranking/01S4");
+    expect(rankingHref("01S4", { sort: "POPULAR" })).toBe("/ranking/01S4");
+    expect(rankingHref("01S4", { sort: "SCORE" })).toBe(
+      "/ranking/01S4?sort=SCORE",
+    );
+    expect(scoreRankingHref("01S4")).toBe("/ranking/01S4?sort=SCORE");
     expect(rankingHref("01", { sort: "PROTEIN_HIGH" })).toBe(
       "/ranking/01?sort=PROTEIN_HIGH",
     );
@@ -64,8 +74,13 @@ describe("랭킹 주소 값 · 칩 글자", () => {
   it("순위 주소에 판매처를 여러 번 적는다", () => {
     expect(
       rankingHref("01S4", {
-        sort: "SCORE",
-        filters: { sellers: ["CU", "GS25"], brands: [], nutrients: [] },
+        sort: "POPULAR",
+        filters: {
+          sellers: ["CU", "GS25"],
+          brands: [],
+          nutrients: [],
+          ingredients: [],
+        },
       }),
     ).toBe("/ranking/01S4?seller=CU&seller=GS25");
   });
@@ -83,8 +98,13 @@ describe("랭킹 주소 값 · 칩 글자", () => {
   it("순위 주소에 판매처 · 브랜드를 함께 적는다", () => {
     expect(
       rankingHref("01S4", {
-        sort: "SCORE",
-        filters: { sellers: ["CU"], brands: ["마이프로틴"], nutrients: [] },
+        sort: "POPULAR",
+        filters: {
+          sellers: ["CU"],
+          brands: ["마이프로틴"],
+          nutrients: [],
+          ingredients: [],
+        },
       }),
     ).toBe(
       "/ranking/01S4?seller=CU&brand=%EB%A7%88%EC%9D%B4%ED%94%84%EB%A1%9C%ED%8B%B4",
@@ -130,18 +150,19 @@ describe("랭킹 주소 값 · 칩 글자", () => {
   it("순위 주소에 영양성분을 칩 순서로 적는다", () => {
     expect(
       rankingHref("01S4", {
-        sort: "SCORE",
+        sort: "POPULAR",
         filters: {
           sellers: [],
           brands: [],
           nutrients: ["LOW_SUGAR", "HIGH_PROTEIN"],
+          ingredients: [],
         },
       }),
     ).toBe("/ranking/01S4?nutrient=LOW_SUGAR&nutrient=HIGH_PROTEIN");
   });
 
   it("걸린 필터를 기준 줄 앞말 · 주소 값으로 바꾼다", () => {
-    const none = { sellers: [], brands: [], nutrients: [] };
+    const none = { sellers: [], brands: [], nutrients: [], ingredients: [] };
     expect(filterSummary(none)).toBeNull();
     expect(filterSummary({ ...none, sellers: ["COUPANG"] })).toBe(
       "쿠팡 제품만",
@@ -151,8 +172,9 @@ describe("랭킹 주소 값 · 칩 글자", () => {
         sellers: ["CU"],
         brands: ["마이프로틴"],
         nutrients: ["LOW_SUGAR"],
+        ingredients: ["NO_SUGAR"],
       }),
-    ).toBe("CU · 마이프로틴 · 저당 제품만");
+    ).toBe("CU · 마이프로틴 · 저당 · 무설탕 제품만");
 
     const params = new URLSearchParams(
       "sort=PROTEIN_HIGH&seller=GS25&goal=muscle",
@@ -161,9 +183,10 @@ describe("랭킹 주소 값 · 칩 글자", () => {
       ...none,
       sellers: ["CU"],
       nutrients: ["LOW_FAT"],
+      ingredients: ["ALLULOSE"],
     });
     expect(params.toString()).toBe(
-      "sort=PROTEIN_HIGH&goal=muscle&seller=CU&nutrient=LOW_FAT",
+      "sort=PROTEIN_HIGH&goal=muscle&seller=CU&nutrient=LOW_FAT&ingredient=ALLULOSE",
     );
   });
 
@@ -177,19 +200,27 @@ describe("noResultTitle", () => {
   it("고른 값을 판매처 · 브랜드 · 영양성분 순으로 잇고 종류 이름에 맞는 조사를 붙인다(K14)", () => {
     expect(
       noResultTitle(
-        { sellers: ["CU"], brands: ["칼만스"], nutrients: [] },
+        { sellers: ["CU"], brands: ["칼만스"], nutrients: [], ingredients: [] },
         "단백질 음료",
       ),
     ).toBe("CU, 칼만스 필터에 맞는 단백질 음료가 없어요");
     expect(
       noResultTitle(
-        { sellers: [], brands: [], nutrients: ["HIGH_PROTEIN"] },
+        {
+          sellers: [],
+          brands: [],
+          nutrients: ["HIGH_PROTEIN"],
+          ingredients: [],
+        },
         "닭가슴살",
       ),
     ).toBe("고단백 필터에 맞는 닭가슴살이 없어요");
     // 한글로 끝나지 않으면 「이(가)」
     expect(
-      noResultTitle({ sellers: ["CU"], brands: [], nutrients: [] }, "MCT"),
+      noResultTitle(
+        { sellers: ["CU"], brands: [], nutrients: [], ingredients: [] },
+        "MCT",
+      ),
     ).toBe("CU 필터에 맞는 MCT이(가) 없어요");
   });
 });
@@ -199,6 +230,7 @@ describe("pruneFilters", () => {
     sellers: ["CU" as const],
     brands: ["칼만스", "하림"],
     nutrients: ["HIGH_PROTEIN" as const, "LOW_SUGAR" as const],
+    ingredients: ["NO_SUGAR" as const, "WHEY" as const],
   };
 
   it("판매처는 두고, 숨긴 영양성분 칩과 없는 브랜드를 풀며 브랜드를 풀었는지 알린다", () => {
@@ -206,9 +238,15 @@ describe("pruneFilters", () => {
       pruneFilters(filters, {
         hiddenNutrients: ["LOW_SUGAR"],
         brandNames: ["하림", "풀무원"],
+        ingredientCodes: ["NO_SUGAR", "NO_SWEETENER"],
       }),
     ).toEqual({
-      next: { sellers: ["CU"], brands: ["하림"], nutrients: ["HIGH_PROTEIN"] },
+      next: {
+        sellers: ["CU"],
+        brands: ["하림"],
+        nutrients: ["HIGH_PROTEIN"],
+        ingredients: ["NO_SUGAR"],
+      },
       brandReleased: true,
     });
   });
@@ -218,10 +256,85 @@ describe("pruneFilters", () => {
       pruneFilters(filters, {
         hiddenNutrients: ["LOW_SUGAR"],
         brandNames: ["칼만스", "하림"],
+        ingredientCodes: null,
       })?.brandReleased,
     ).toBe(false);
     expect(
-      pruneFilters(filters, { hiddenNutrients: [], brandNames: null }),
+      pruneFilters(filters, {
+        hiddenNutrients: [],
+        brandNames: null,
+        ingredientCodes: ["WHEY", "NO_SUGAR"],
+      }),
     ).toBeNull();
+  });
+
+  it("새 종류의 시트에 없는 원재료 칩만 알림 없이 푼다", () => {
+    expect(
+      pruneFilters(filters, {
+        hiddenNutrients: null,
+        brandNames: null,
+        ingredientCodes: ["NO_SUGAR"],
+      }),
+    ).toEqual({
+      next: { ...filters, ingredients: ["NO_SUGAR"] },
+      brandReleased: false,
+    });
+  });
+});
+
+describe("원재료 필터", () => {
+  it("주소의 ?ingredient=를 칩 순서로 읽고 모르는 값은 버린다", () => {
+    expect(
+      parseRankingIngredients(["ALLULOSE", "NOPE", "NO_SUGAR", "ALLULOSE"]),
+    ).toEqual(["NO_SUGAR", "ALLULOSE"]);
+    expect(parseRankingIngredients(undefined)).toEqual([]);
+  });
+
+  it("2-2 칩 글자는 하나면 이름, 여럿이면 「무설탕 외 2」", () => {
+    expect(ingredientChipLabel([])).toBe("원재료");
+    expect(ingredientChipLabel(["ALLULOSE"])).toBe("알룰로스");
+    expect(ingredientChipLabel(["NO_SUGAR", "NO_PALM_OIL", "ORGANIC"])).toBe(
+      "무설탕 외 2",
+    );
+  });
+
+  it("「포함」 줄 칩을 고르면 무감미료를 풀고, 무감미료를 고르면 「포함」 줄 칩을 모두 푼다", () => {
+    expect(toggleIngredient(["NO_SWEETENER", "NO_SUGAR"], "ALLULOSE")).toEqual({
+      next: ["NO_SUGAR", "ALLULOSE"],
+      released: ["NO_SWEETENER"],
+    });
+    expect(
+      toggleIngredient(["STEVIA", "ALLULOSE", "NO_PALM_OIL"], "NO_SWEETENER"),
+    ).toEqual({
+      next: ["NO_SWEETENER", "NO_PALM_OIL"],
+      released: ["STEVIA", "ALLULOSE"],
+    });
+  });
+
+  it("겹치지 않는 칩은 칩 순서로 더하고, 고른 칩을 누르면 푼다", () => {
+    expect(toggleIngredient(["ALLULOSE"], "STEVIA")).toEqual({
+      next: ["STEVIA", "ALLULOSE"],
+      released: [],
+    });
+    expect(toggleIngredient(["STEVIA", "ALLULOSE"], "STEVIA")).toEqual({
+      next: ["ALLULOSE"],
+      released: [],
+    });
+  });
+
+  it("풀린 칩 알림 문장(【최종】 10030:18334)", () => {
+    expect(ingredientReleasedMessage("ALLULOSE", ["NO_SWEETENER"])).toBe(
+      "알룰로스를 골라서 무감미료는 해제했어요",
+    );
+    expect(
+      ingredientReleasedMessage("NO_SWEETENER", ["STEVIA", "ALLULOSE"]),
+    ).toBe("무감미료를 골라서 스테비아와 알룰로스는 해제했어요");
+    expect(
+      ingredientReleasedMessage("NO_SWEETENER", [
+        "STEVIA",
+        "ALLULOSE",
+        "XYLITOL",
+      ]),
+    ).toBe("무감미료를 골라서 스테비아, 알룰로스와 자일리톨은 해제했어요");
   });
 });

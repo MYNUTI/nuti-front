@@ -12,12 +12,14 @@ describe("addedFilters", () => {
           sellers: ["CU", "COUPANG"],
           brands: ["하림"],
           nutrients: ["LOW_SUGAR"],
+          ingredients: ["NO_SUGAR"],
         },
       ),
     ).toEqual([
       { filterType: "seller", filterValue: "COUPANG" },
       { filterType: "brand", filterValue: "하림" },
       { filterType: "nutrient", filterValue: "LOW_SUGAR" },
+      { filterType: "ingredient", filterValue: "NO_SUGAR" },
     ]);
   });
 

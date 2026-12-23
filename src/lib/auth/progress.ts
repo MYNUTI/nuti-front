@@ -52,20 +52,26 @@ function remove(key: string) {
 }
 
 /*
- * 로그인 CSRF 막기: 남이 자기 인가 코드를 붙여 보낸 `/?code&provider` 링크로 이 기기가 그 사람 계정에 로그인되면
- * 기기 기록이 그 계정으로 옮겨진다. 백엔드 콜백이 `state`를 넘기지 않아 코드와 요청을 1:1로 맞출 수는 없어,
- * 「이 브라우저에서 방금 로그인을 시작했다」는 표식만 확인한다(API 플랜 「남은 질문」 OAuth `state`).
- * 탭마다 따로인 세션 저장소가 아니라 쿠키에 둔다. 앱(카카오톡 · 네이버) 로그인 뒤 다른 탭으로 돌아와도 통과하게
+ * 로그인 CSRF 막기: 남이 자기 인가 코드를 붙여 보낸 `/?code&state&provider` 링크로 이 기기가 그 사람 계정에 로그인되면
+ * 기기 기록이 그 계정으로 옮겨진다. 인가 요청에 실은 무작위 `state`를 남겨 두고, 백엔드 콜백이 돌려준 값과 같을 때만
+ * 코드를 쓴다(백엔드 #109). 백엔드 안내는 세션 저장소지만 탭마다 따로라 쿠키에 둔다 — 앱(카카오톡 · 네이버) 로그인 뒤
+ * 다른 탭으로 돌아와도 통과하게(UI 남은 질문 113 (d))
  */
-export function beginLogin(provider: OAuthProvider) {
-  writeCookie(LOGIN_COOKIE, provider, LOGIN_INTENT_SECONDS);
+export function beginLogin(provider: OAuthProvider, state: string) {
+  writeCookie(LOGIN_COOKIE, `${provider}:${state}`, LOGIN_INTENT_SECONDS);
 }
 
-/** 이 브라우저에서 10분 안에 같은 소셜로 시작한 로그인이면 true. 표식은 한 번만 쓴다 */
-export function takeLoginIntent(provider: OAuthProvider): boolean {
+/**
+ * 이 브라우저에서 10분 안에 같은 소셜 · 같은 `state`로 시작한 로그인이면 true. 표식은 한 번만 쓰고, 취소 · 실패로
+ * 돌아와도 지운다
+ */
+export function takeLoginIntent(
+  provider: OAuthProvider | null,
+  state: string | null,
+): boolean {
   const started = readCookie(LOGIN_COOKIE);
   deleteCookie(LOGIN_COOKIE);
-  return started === provider;
+  return !!provider && !!state && started === `${provider}:${state}`;
 }
 
 /** 처음 로그인한 계정의 가입 진행(5-6 가입 동의가 읽는다) */

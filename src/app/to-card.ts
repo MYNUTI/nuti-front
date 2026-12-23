@@ -2,6 +2,7 @@ import type { ProductCardInput } from "@/components/common/product-card";
 import type { ScoreBand } from "@/components/common/score-ring";
 import type { Goal } from "@/lib/goal/types";
 import type { GradeLetter, ProductCardData } from "@/lib/product/types";
+import { toSortText } from "@/lib/ranking/mapper";
 
 /*
  * 상품 API 결과 → 화면 부품 값. 3-2 · 3-4 · 2-4(검색 결과)가 함께 쓴다.
@@ -26,8 +27,9 @@ export function toScore(score: number) {
 
 /**
  * 목록 카드 한 장. 점수가 없는 제품은 점수 · 구간이 null이라 회색 「점수 없음」이다.
- * 영양소 정렬이면 서버가 태그 자리에 그 값 글(「단백질 21g · 100g당」)을 준다.
- * 아쉬운 점 태그(서버 `BAD`)는 분홍이다. 점수를 매기지 않는 종류는 태그 없이 「점수를 매기지 않아요」다
+ * 영양소 정렬이면 서버가 그 값(`sortValue`)을 주어 태그 첫 줄에 「100g당 단백질 21g」(랭킹과 같은 글)을 둔다 —
+ * 점수를 매기지 않는 종류도 같다(SRCH_001 12-19). 아쉬운 점 태그(서버 `BAD`)는 분홍이다. 점수를 매기지 않는 종류는
+ * 태그 없이 「점수를 매기지 않아요」다. 판매가 끝난 제품(단종 · 생산 중단)은 사진에 「단종」 배지(RSLT_010)
  */
 export function toCardInput(
   card: ProductCardData,
@@ -44,13 +46,13 @@ export function toCardInput(
     score: result && toScore(result.score),
     band: result && GRADE_BAND[result.grade],
     excluded,
+    ended: card.state === "DISCONTINUED" || card.state === "PRODUCTION_STOPPED",
+    sortText: card.sortValue ? toSortText(card.sortValue) : null,
     tags: excluded
       ? []
-      : card.sortValue
-        ? [{ label: card.sortValue.text }]
-        : card.tags.map((tag) => ({
-            label: tag.text,
-            warn: tag.type === "BAD",
-          })),
+      : card.tags.map((tag) => ({
+          label: tag.text,
+          warn: tag.type === "BAD",
+        })),
   };
 }

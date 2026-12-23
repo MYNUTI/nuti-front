@@ -5,6 +5,7 @@ import {
   readIdentity,
   subscribeTokens,
 } from "@/lib/api/identity";
+import { setAccountGoalPending } from "@/lib/goal/device";
 import { onSessionExpired } from "@/lib/api/refresh";
 import { bodyKeys } from "@/lib/body/keys";
 import { clearPendingSignup, clearSignedIn } from "@/lib/auth/progress";
@@ -90,6 +91,8 @@ export function broadcastSession(event: SessionEvent) {
  */
 export function connectSession(queryClient: QueryClient) {
   const offExpired = onSessionExpired(() => {
+    // 자동 로그아웃도 로그아웃과 같이 「계정 저장 대기」를 지운다(`endSession`)
+    setAccountGoalPending(false);
     broadcastSession("logout");
     void resetUserQueries(queryClient);
   });

@@ -89,18 +89,29 @@ function stubCookies() {
 describe("로그인 표식", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("이 브라우저에서 시작한 같은 소셜 로그인만 통과하고 한 번만 쓴다", () => {
+  it("이 브라우저에서 시작한 같은 소셜 · 같은 state만 통과하고 한 번만 쓴다", () => {
     stubCookies();
-    beginLogin("KAKAO");
-    expect(takeLoginIntent("KAKAO")).toBe(true);
-    expect(takeLoginIntent("KAKAO")).toBe(false);
+    beginLogin("KAKAO", "s1");
+    expect(takeLoginIntent("KAKAO", "s1")).toBe(true);
+    expect(takeLoginIntent("KAKAO", "s1")).toBe(false);
   });
 
-  it("표식이 없거나 다른 소셜이면 거절하고 표식을 지운다", () => {
+  it("표식이 없거나 소셜 · state가 다르면 거절하고 표식을 지운다", () => {
     const jar = stubCookies();
-    expect(takeLoginIntent("KAKAO")).toBe(false);
-    beginLogin("NAVER");
-    expect(takeLoginIntent("KAKAO")).toBe(false);
+    expect(takeLoginIntent("KAKAO", "s1")).toBe(false);
+    beginLogin("NAVER", "s1");
+    expect(takeLoginIntent("KAKAO", "s1")).toBe(false);
+    expect(jar.size).toBe(0);
+    beginLogin("KAKAO", "s1");
+    expect(takeLoginIntent("KAKAO", "남이 보낸 state")).toBe(false);
+    beginLogin("KAKAO", "s1");
+    expect(takeLoginIntent("KAKAO", null)).toBe(false);
+  });
+
+  it("취소로 돌아와(소셜 · state를 몰라도) 표식을 지운다", () => {
+    const jar = stubCookies();
+    beginLogin("GOOGLE", "s1");
+    expect(takeLoginIntent(null, null)).toBe(false);
     expect(jar.size).toBe(0);
   });
 
@@ -112,9 +123,9 @@ describe("로그인 표식", () => {
         set(value);
       },
     });
-    beginLogin("GOOGLE");
+    beginLogin("GOOGLE", "s1");
     expect(set).toHaveBeenCalledWith(
-      "nuti_login=GOOGLE; Path=/; Max-Age=600; SameSite=lax; Secure",
+      "nuti_login=GOOGLE%3As1; Path=/; Max-Age=600; SameSite=lax; Secure",
     );
   });
 });

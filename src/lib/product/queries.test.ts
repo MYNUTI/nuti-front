@@ -17,6 +17,7 @@ describe("productQueries", () => {
       kcalBand: 2000,
       total: 0,
       hasNext,
+      nextRank: false,
       items: [],
     });
     expect(options.getNextPageParam(page(true), [], 0, [])).toBe(1);

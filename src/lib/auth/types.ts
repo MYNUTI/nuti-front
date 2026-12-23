@@ -10,8 +10,15 @@ export type LoginProvider = "GOOGLE" | "KAKAO" | "NAVER" | "APPLE";
 
 // ── DTO ──────────────────────────────────────────────────────────────────────
 
-/** `POST /auth/oauth` 요청. `code`는 백엔드 콜백이 프론트로 넘긴 인가 코드다 */
-export type OAuthLoginRequestDto = { provider: LoginProvider; code: string };
+/**
+ * `POST /auth/oauth` 요청. `code` · `state`는 백엔드 콜백이 프론트로 넘긴 값이다. `state`는 선택이고 네이버 토큰 교환에
+ * 쓴다(검증은 프론트, 백엔드 #109)
+ */
+export type OAuthLoginRequestDto = {
+  provider: LoginProvider;
+  code: string;
+  state?: string;
+};
 
 /** 가입 동의 화면(5-6)에 보여 줄 회사 계정 정보. 가입을 마칠 때까지 서버에 저장하지 않는다 */
 export type SignupProfileDto = {

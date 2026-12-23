@@ -29,6 +29,7 @@ function row(
 
 const item: CompareItem = {
   product: toProductCard(productCardDto({ productId: 3 })),
+  category: { code: "0101", name: "단백질바" },
   serving: { text: "1개(40g)", amount: 40, unit: "g" },
   basis: "100g",
   nutrients: [
@@ -67,7 +68,28 @@ describe("toCompareProduct", () => {
         sodium: null,
       },
       serving: 40,
+      category: "0101",
+      excluded: false,
     });
+  });
+
+  it("분류가 없으면 null, 점수를 매기지 않는 카테고리는 excluded", () => {
+    expect(
+      toCompareProduct(
+        {
+          ...item,
+          category: null,
+          product: toProductCard(
+            productCardDto({
+              productId: 3,
+              goals: [],
+              state: "SCORE_EXCLUDED",
+            }),
+          ),
+        },
+        "WEIGHT_LOSS",
+      ),
+    ).toMatchObject({ category: null, excluded: true, score: null });
   });
 
   it("음료는 100mL, 1회 제공량이 없으면 양도 null", () => {

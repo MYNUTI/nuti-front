@@ -18,6 +18,7 @@ export const metadata: Metadata = { title: "더 맞는 제품" };
 
 /*
  * 3-4 더 맞는 제품(전체). 지금 제품보다 점수가 높은 같은 종류 제품을 점수 높은 순 3열 사진 카드로(순위 숫자 없음).
+ * 단종 · 생산 중단 제품이 같은 종류 1위면(`nextRank`) 점수가 더 낮을 수 있는 다음 순위 제품이 온다(RSLT_010).
  * 오는 곳: 3-2 「더 맞는 제품 · 전체 ›」, 기록의 「더 맞는 제품 n개 ›」, 3-2(생산 중단).
  * 디자인 메모: 카드 → 그 제품 3-2 · 「제품 골라 비교하기 ›」 → 3-4 더 맞는 제품(동그라미로 골라 비교) · ‹ → 이전.
  * 더 높은 제품이 없으면 이 화면 대신 3-2(더 맞는 제품이 없을 때)의 안내로 보낸다.
@@ -50,9 +51,14 @@ export default async function BetterPage({
         }
       />
       <main className="pb-[calc(20px+var(--safe-bottom))]">
+        {/* 단종 1위면 더 높은 제품이 아니라 다음 순위 제품이다(RSLT_010). 이때 문구는 그린 것이 없어 정했다(UI 남은 질문 119) */}
         <SectionHeader
-          title="같은 종류에서 점수가 더 높아요"
-          description={`${page.current.name}(${toScore(current.score)}점)보다 점수가 높아요`}
+          title={
+            page.nextRank
+              ? "같은 종류의 다음 순위 제품이에요"
+              : "같은 종류에서 점수가 더 높아요"
+          }
+          description={`${page.current.name}(${toScore(current.score)}점)${page.nextRank ? "이 같은 종류에서 가장 높아요" : "보다 점수가 높아요"}`}
         />
         <div className="px-5 pt-1 pb-2">
           <Link

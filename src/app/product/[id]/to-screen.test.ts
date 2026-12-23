@@ -287,6 +287,41 @@ describe("toScreenProduct", () => {
     expect(of(1600, true)).toBe(1600);
   });
 
+  it("성분 % 기준 · 아쉬운 점 아래 글을 옮긴다. 내 하루 기준이면 mine", () => {
+    const product = toScreenProduct(
+      toProductResult(
+        productResultDto({
+          dailyBasis: {
+            type: "MY_DAILY",
+            kcal: 2500,
+            percentLabel: "내 하루 기준",
+            compareNote: "내 하루 기준(2,500kcal)과 비교했어요",
+          },
+          goals: [
+            goalResultDto("WEIGHT_LOSS", {
+              badsNote: "1일 영양성분 기준치로 본 아쉬운 점이에요",
+            }),
+            goalResultDto("MUSCLE_GAIN"),
+          ],
+        }),
+      ),
+      "diet",
+      [],
+    )!;
+    expect(product.daily).toEqual({
+      percentLabel: "내 하루 기준",
+      compareNote: "내 하루 기준(2,500kcal)과 비교했어요",
+      mine: true,
+    });
+    expect(product.badsNote).toBe("1일 영양성분 기준치로 본 아쉬운 점이에요");
+    expect(product.preview.muscle?.badsNote).toBeNull();
+    // 서버가 기준을 주지 않으면(배포 전) 1일 기준치
+    expect(
+      toScreenProduct(toProductResult(productResultDto()), "diet", [])!.daily
+        .mine,
+    ).toBe(false);
+  });
+
   it("분류 · 사진 · 환자용 · 저장 여부를 옮긴다", () => {
     const product = toScreenProduct(
       toProductResult(
@@ -365,6 +400,8 @@ describe("toBetterItems", () => {
         image: "https://img.example/11.jpg",
         imageSize: 400,
         excluded: false,
+        ended: false,
+        sortText: null,
         score: 40,
         band: 4,
         tags: [

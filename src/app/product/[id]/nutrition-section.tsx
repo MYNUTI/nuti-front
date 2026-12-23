@@ -13,7 +13,8 @@ import type { NutrientValue, ProductResult } from "./model";
  * 3-2 영양성분. 처음에는 주요 성분만, 「영양성분 자세히 보기」로 펼친다(3-2 영양성분 펼침).
  * 펼치면 기준 전환 칩 [100g당] [1회 제공량]이 보이고 표의 숫자·평가 말·막대가 그 기준으로 바뀐다.
  * 디자인 메모: 기본은 늘 100g당, 접으면 100g당으로 돌아온다. 위 이유 칩·점수는 전환과 상관없이 100g 기준.
- * 값 · 1일 기준치 % · 적은 편/보통/많은 편은 기준마다 서버가 계산해 준 값을 그대로 쓴다.
+ * 값 · % · 적은 편/보통/많은 편은 기준마다 서버가 계산해 준 값을 그대로 쓴다. %의 기준은 서버 `dailyBasis`다 —
+ * 내 몸에 맞춘 사람은 「내 하루 기준의 n%」, 그 밖은 「1일 기준치의 n%」(RSLT_005 · CORE_008 11-30).
  */
 
 export function formatNutrient(value: number, unit: string) {
@@ -27,11 +28,10 @@ type Basis = "per100" | "serving";
 
 export function NutritionSection({
   nutrition,
-  bodyFitKcal,
+  daily,
 }: {
   nutrition: ProductResult["nutrition"];
-  /** 등급을 내 몸에 맞춘 칼로리로 계산했으면 그 하루 칼로리. 기준 설명만 바뀌고 %는 식품 표시 기준 그대로다 */
-  bodyFitKcal: number | null;
+  daily: ProductResult["daily"];
 }) {
   const moreId = useId();
   const [open, setOpen] = useState(false);
@@ -77,28 +77,33 @@ export function NutritionSection({
         </div>
       )}
       {nutrition.main.map((n) => (
-        <Nutrient key={n.key} nutrient={n} basis={shown} />
+        <Nutrient
+          key={n.key}
+          nutrient={n}
+          basis={shown}
+          percentLabel={daily.percentLabel}
+        />
       ))}
       <div id={moreId}>
         {open && (
           <>
             {nutrition.more.map((n) => (
-              <Nutrient key={n.key} nutrient={n} basis={shown} />
+              <Nutrient
+                key={n.key}
+                nutrient={n}
+                basis={shown}
+                percentLabel={daily.percentLabel}
+              />
             ))}
             {/* 디자인 메모(11-04): 기준치 설명은 펼친 영양성분 안에만 */}
-            <p className="px-5 pt-1 pb-4 text-caption break-keep text-text-sub">
-              {bodyFitKcal ? (
-                <>
-                  등급은 내 몸에 맞춘 칼로리(하루 약{" "}
-                  {/* 몸 정보로 계산한 값이라 화면 기록(PostHog)에서 가린다. 낱말 목록은 「kcal 기준」 모양만 찾는다 */}
-                  <span className="ph-mask">
-                    {bodyFitKcal.toLocaleString("ko-KR")}kcal
-                  </span>
-                  )로 계산했어요. 표의 %는 식품 표시 기준(2,000kcal)이에요.
-                </>
-              ) : (
-                "1일 영양성분 기준치(성인 2,000kcal)와 비교했어요"
+            <p
+              className={cn(
+                "px-5 pt-1 pb-4 text-caption break-keep text-text-sub",
+                // 내 하루 기준의 칼로리는 몸 정보로 계산한 값이라 화면 기록(PostHog)에서 가린다
+                daily.mine && "ph-mask",
               )}
+            >
+              {daily.compareNote}
             </p>
           </>
         )}
@@ -130,9 +135,12 @@ export function NutritionSection({
 function Nutrient({
   nutrient,
   basis,
+  percentLabel,
 }: {
   nutrient: NutrientValue;
   basis: Basis;
+  /** 「1일 기준치」 | 「내 하루 기준」 */
+  percentLabel: string;
 }) {
   const { key, label, unit } = nutrient;
   const amount = basis === "serving" ? nutrient.perServing : nutrient.per100;
@@ -141,15 +149,18 @@ function Nutrient({
 
   const note =
     value === null
-      ? // 표시가 없으면 0으로 계산하는 성분은 식이섬유뿐이다. 다른 성분의 문구는 디자인에 없어 임시(UI 플랜 「남은 질문」 9)
-        key === "DIETARY_FIBER"
-        ? "표시가 없어 0으로 계산했어요"
-        : "표시가 없는 성분이에요"
+      ? // 1회 제공량 기준에서 그 성분만 값이 없으면 100g당 값을 섞지 않고 알린다(CORE_003 · RSLT_005 12-18)
+        basis === "serving" && nutrient.per100?.value != null
+        ? "1회 제공량 값이 없어요"
+        : // 표시가 없으면 0으로 계산하는 성분은 식이섬유뿐이다. 다른 성분의 문구는 디자인에 없어 임시(UI 플랜 「남은 질문」 9)
+          key === "DIETARY_FIBER"
+          ? "표시가 없어 0으로 계산했어요"
+          : "표시가 없는 성분이에요"
       : percent === null
         ? "1일 기준치가 없는 성분이에요"
         : amount?.levelLabel
-          ? `${amount.levelLabel} (1일 기준치의 ${percent}%)`
-          : `1일 기준치의 ${percent}%`;
+          ? `${amount.levelLabel} (${percentLabel}의 ${percent}%)`
+          : `${percentLabel}의 ${percent}%`;
 
   return (
     <div className="flex flex-col gap-1.5 px-5 py-2">

@@ -10,6 +10,12 @@ import type { Goal } from "@/lib/goal/types";
  */
 export const DEVICE_GOAL_COOKIE = "nuti_goal";
 
+/**
+ * 「계정 저장 대기」 표시(ACCT_002 · ONB_009, 12-17 기획). 계정 목표 저장이 실패하면 남기고, 다음에 앱을 열거나
+ * 로그인할 때 기기 목표를 계정에 다시 저장한 뒤 지운다. 값은 `1`
+ */
+export const GOAL_PENDING_COOKIE = "nuti_goal_pending";
+
 export function isGoal(value: unknown): value is Goal {
   return value === "WEIGHT_LOSS" || value === "MUSCLE_GAIN";
 }

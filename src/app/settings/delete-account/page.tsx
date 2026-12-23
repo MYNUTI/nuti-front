@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "계정 삭제" };
 /*
  * 5-5 설정(계정 삭제, 【최종】). 5-5 설정(로그인 후)의 「계정 삭제」에서 온다. 뒤로(‹)는 5-5.
  * 「계정 삭제하기」 → 탈퇴 API → 2-1 홈(계정을 삭제했을 때) + 알림 「계정을 삭제했어요」(`DeleteAccountCta`).
- * 메모 「안 정함: 「남는 것」 문장의 변호사 확인(ACCT_008)」.
+ * 「남는 것」 문장은 12-21 대표 결정으로 확정(ACCT_003a · ACCT_008, UI 남은 질문 68).
  */
 export default async function Page({
   searchParams,

@@ -7,7 +7,8 @@ export type OAuthProvider = Extract<
 >;
 
 /**
- * 소셜이 인가 코드를 돌려보내는 백엔드 콜백. 백엔드는 이 코드를 그대로 `{app.frontend-url}?code&provider`로 넘긴다
+ * 소셜이 인가 코드를 돌려보내는 백엔드 콜백. 백엔드는 이 코드를 그대로 `{app.frontend-url}?code&state&provider`로 넘긴다
+ * (취소 · 실패면 `code` 대신 `error`)
  * (`AuthController`, 운영은 `https://nutriuniv.co.kr` — 2026-12-12 콜백 응답으로 확인). 소셜 콘솔에 등록된 주소와
  * 1:1이라 바꿀 수 없다(백엔드 주석). 로컬 백엔드는 쓰지 않아 운영 주소로 고정한다
  */
@@ -21,8 +22,8 @@ const CLIENT_ID: Record<OAuthProvider, string | undefined> = {
 };
 
 /**
- * 소셜 인가 주소. 앱 ID가 설정되지 않았으면 null이다. 네이버는 `state`가 필수라 무작위 값을 보내지만, 백엔드 콜백이
- * `state`를 프론트로 넘기지 않아 돌아올 때 확인하지는 못한다(API 플랜 「남은 질문」 OAuth `state`)
+ * 소셜 인가 주소. 앱 ID가 설정되지 않았으면 null이다. 세 소셜 모두 `state`를 실어 보내고, 백엔드 콜백이 돌려준
+ * 값을 프론트가 확인한다(백엔드 #109, `takeLoginIntent`)
  */
 export function authorizeUrl(
   provider: OAuthProvider,
@@ -37,12 +38,13 @@ export function authorizeUrl(
     client_id: clientId,
     redirect_uri: redirectUri,
     response_type: "code",
+    state,
   };
   switch (provider) {
     case "KAKAO":
       return `https://kauth.kakao.com/oauth/authorize?${new URLSearchParams(base)}`;
     case "NAVER":
-      return `https://nid.naver.com/oauth2.0/authorize?${new URLSearchParams({ ...base, state })}`;
+      return `https://nid.naver.com/oauth2.0/authorize?${new URLSearchParams(base)}`;
     case "GOOGLE":
       return `https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ ...base, scope: "email profile" })}`;
   }

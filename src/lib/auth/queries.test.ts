@@ -7,7 +7,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/lib/api/client";
 import { IDENTITY_COOKIES } from "@/lib/api/identity";
 import { consentItemKeys } from "@/lib/consent/keys";
-import { DEVICE_GOAL_COOKIE } from "@/lib/goal/device-cookie";
+import {
+  DEVICE_GOAL_COOKIE,
+  GOAL_PENDING_COOKIE,
+} from "@/lib/goal/device-cookie";
 import {
   readPendingSignup,
   readSignedIn,
@@ -292,6 +295,7 @@ describe("authMutations", () => {
       [IDENTITY_COOKIES.accessToken]: jwtExpiringIn(600_000),
       [IDENTITY_COOKIES.refreshToken]: "refresh-1",
       [IDENTITY_COOKIES.anonymousId]: "anon-1",
+      [GOAL_PENDING_COOKIE]: "1",
     });
     reply(() => success(null));
 
@@ -304,6 +308,8 @@ describe("authMutations", () => {
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
     );
     expect(anonymousId).not.toBe("anon-1");
+    // 다음에 로그인할 다른 계정에 이 기기 목표를 보내지 않는다
+    expect(cookies.get(GOAL_PENDING_COOKIE)).toBeUndefined();
     expect(
       queryClient.getQueryData(savedKeys.list("WEIGHT_LOSS")),
     ).toBeUndefined();

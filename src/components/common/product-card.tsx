@@ -1,5 +1,6 @@
 import { ProductCardPhoto } from "@/components/common/product-card-photo";
 import { ScoreRing, type ScoreBand } from "@/components/common/score-ring";
+import { SortedTags } from "@/components/common/sorted-tags";
 import { cn } from "@/lib/utils";
 import { ProductLink } from "@/components/common/product-link";
 
@@ -23,6 +24,13 @@ export type ProductCardInput = Omit<ProductCardItem, "score" | "band"> & {
   band: ScoreBand | null;
   /** 점수를 매기지 않는 종류(술 · 영유아식 등). 점수 링 · 「점수 없음」 없이 태그 자리에 「점수를 매기지 않아요」(【최종】 2-4) */
   excluded?: boolean;
+  /** 영양소 정렬 값(「100g당 단백질 21g」). 있으면 태그 칸이 두 줄(`SortedTags`) */
+  sortText?: string | null;
+  /**
+   * 판매가 끝난 제품(단종 · 생산 중단). 사진 오른쪽 위에 회색 알약 「단종」(【최종】 10155:22494 메모). 「생산 중단 · 재고
+   * 판매 중」은 메모에 없어 붙이지 않는다(UI 남은 질문 93)
+   */
+  ended?: boolean;
 };
 
 /** 이름이 브랜드와 같은 말로 시작하면 이름에서 뺀다(【최종】 2-4 메모 — 4-3 줄 이름도 같은 규칙) */
@@ -58,12 +66,23 @@ export function ProductCard({
         fluid ? "min-w-0" : "w-[114px]",
       )}
     >
-      <ProductCardPhoto
-        key={product.image}
-        src={product.image}
-        size={product.imageSize}
-        fluid={fluid}
-      />
+      <span className="relative block">
+        <ProductCardPhoto
+          key={product.image}
+          src={product.image}
+          size={product.imageSize}
+          fluid={fluid}
+        />
+        {product.ended && (
+          // 화면 읽기는 이름 뒤에서 읽는다(아래 sr-only)
+          <span
+            aria-hidden
+            className="absolute top-1.5 right-1.5 flex h-5 items-center rounded-full bg-text-sub px-1.5 text-[11px] font-semibold text-white"
+          >
+            단종
+          </span>
+        )}
+      </span>
       <span className="flex h-8 items-center gap-1.5">
         <span className="min-w-0 flex-1 truncate text-[12px] leading-4 text-text-sub">
           {product.brand}
@@ -80,27 +99,37 @@ export function ProductCard({
       </span>
       <span className="line-clamp-2 h-9 text-[13px] leading-[18px] font-medium break-keep text-text-strong">
         {name}
+        {product.ended && <span className="sr-only"> · 단종</span>}
       </span>
-      <span className="flex h-11 flex-wrap content-start gap-1 overflow-hidden">
-        {product.excluded && (
-          <span className="rounded-[4px] bg-bg-band px-1.5 py-0.5 text-[11px] leading-4 font-bold text-text-sub">
-            점수를 매기지 않아요
-          </span>
-        )}
-        {product.tags.map((t) => (
-          <span
-            key={t.label}
-            className={cn(
-              "rounded-[4px] px-1.5 py-0.5 text-[11px] leading-4",
-              t.warn
-                ? "bg-accent-pink-weak text-accent-pink-text"
-                : "bg-bg-band text-text-body",
-            )}
-          >
-            {t.label}
-          </span>
-        ))}
-      </span>
+      {product.sortText ? (
+        <SortedTags
+          sortText={product.sortText}
+          tags={product.tags}
+          excluded={product.excluded}
+          size={11}
+        />
+      ) : (
+        <span className="flex h-11 flex-wrap content-start gap-1 overflow-hidden">
+          {product.excluded && (
+            <span className="rounded-[4px] bg-bg-band px-1.5 py-0.5 text-[11px] leading-4 font-bold text-text-sub">
+              점수를 매기지 않아요
+            </span>
+          )}
+          {product.tags.map((t) => (
+            <span
+              key={t.label}
+              className={cn(
+                "rounded-[4px] px-1.5 py-0.5 text-[11px] leading-4",
+                t.warn
+                  ? "bg-accent-pink-weak text-accent-pink-text"
+                  : "bg-bg-band text-text-body",
+              )}
+            >
+              {t.label}
+            </span>
+          ))}
+        </span>
+      )}
     </ProductLink>
   );
 }

@@ -15,7 +15,7 @@ import type { ProductCardDto } from "@/lib/product/types";
 /** 요청에서 빼면 서버가 감량(`WEIGHT_LOSS`)으로 계산한다. 화면은 늘 기기 목표를 보낸다 */
 export type RankingGoal = Goal;
 
-/** 정렬 6가지(백엔드 `ListSort` · SRCH_007 · SRCH_010 12-06). 2-2 기본은 점수 높은 순, 2-4 기본은 추천순 */
+/** 정렬 6가지(백엔드 `ListSort` · SRCH_007 · SRCH_010 12-06). 2-2 기본은 인기순(12-20), 2-4 기본은 추천순 */
 export type RankingSort =
   | "RECOMMENDED"
   | "POPULAR"
@@ -42,12 +42,43 @@ export type Seller =
   | "OLIVE_YOUNG"
   | "KURLY";
 
-/** 필터 세 탭. 탭끼리 AND, 탭 안 값끼리 OR */
+/**
+ * 원재료 칩 21개(백엔드 `IngredientChip`, #106). 「무○○」(FREE)는 원재료가 빠짐없이 적혔고 그 원료가 없는 제품(여럿이면
+ * 모두), 「포함」(감미료 포함 줄 · 단백질 종류 · 유기농)은 든 제품(같은 칸 안은 하나라도, 칸끼리는 모두). 거르기는 서버가 한다
+ */
+export type IngredientChip =
+  | "WHEY"
+  | "WPI"
+  | "SOY_PROTEIN"
+  | "MILK_PROTEIN"
+  | "PEA_PROTEIN"
+  | "NO_SWEETENER"
+  | "NO_SUGAR"
+  | "NO_ASPARTAME"
+  | "NO_SACCHARIN"
+  | "NO_ERYTHRITOL"
+  | "NO_MALTITOL"
+  | "STEVIA"
+  | "ALLULOSE"
+  | "XYLITOL"
+  | "NO_PRESERVATIVE"
+  | "NO_TAR_COLOR"
+  | "NO_COLOR_FIXATIVE"
+  | "NO_MSG"
+  | "NO_PALM_OIL"
+  | "NO_SHORTENING"
+  | "ORGANIC";
+
+/**
+ * 필터 네 탭. 탭끼리 AND, 탭 안 값끼리 OR. 원재료만 다르다: 「무○○」끼리는 AND, 「포함」 칩은 같은 칸 안에서만 OR이고
+ * 칸끼리 · 「무○○」 묶음과는 AND(서버 `INGREDIENTS_DOC`)
+ */
 export type RankingFilters = {
   /** 브랜드 줄 이름 그대로(「제조 ○○」 포함) */
   brands?: string[];
   nutrients?: NutrientFilter[];
   sellers?: Seller[];
+  ingredients?: IngredientChip[];
 };
 
 // ── DTO ──────────────────────────────────────────────────────────────────────
@@ -148,6 +179,27 @@ export type SellerCountDto = {
   available: boolean;
 };
 
+/** 원재료 칩 하나. `rule`은 칩을 누르면 그 줄 아래 회색 상자에 보이는 기준 글 */
+export type IngredientChipDto = {
+  code: IngredientChip;
+  label: string;
+  rule: string;
+};
+
+/** 원재료 칸 안의 한 줄. 감미료 칸만 「미포함」(FREE) · 「포함」(INCLUDED) 두 줄이고 줄 이름을 보인다 */
+export type IngredientRowDto = {
+  row: "FREE" | "INCLUDED";
+  label: string;
+  chips: IngredientChipDto[];
+};
+
+/** 원재료 칸 — 단백질 종류 · 감미료 · 첨가물 · 기름 · 유기농 순. 띄울 칩이 없는 칸은 오지 않는다 */
+export type IngredientSectionDto = {
+  code: "PROTEIN" | "SWEETENER" | "ADDITIVE" | "OIL" | "ORGANIC";
+  label: string;
+  rows: IngredientRowDto[];
+};
+
 /** `GET /rankings/filters` */
 export type FilterSheetDto = {
   /** 「000개 제품 보기」 */
@@ -155,6 +207,10 @@ export type FilterSheetDto = {
   nutrients: NutrientChipDto[];
   brands: { top: BrandItemDto[]; totalBrands: number };
   sellers: SellerCountDto[];
+  /**
+   * 그 범위에 띄울 원재료 칸(백엔드 #106). 빈 배열이면 원재료 탭 · 2-2 「원재료」 칩을 숨긴다. 배포 전 서버는 필드가 없다
+   */
+  ingredients?: IngredientSectionDto[];
 };
 
 /** `GET /rankings/brands` */

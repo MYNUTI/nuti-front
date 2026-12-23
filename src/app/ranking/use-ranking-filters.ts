@@ -14,6 +14,7 @@ const FILTER_LOG_TYPE = {
   sellers: "seller",
   brands: "brand",
   nutrients: "nutrient",
+  ingredients: "ingredient",
 } as const;
 
 /** 새로 건 값마다 필터 로그 한 건(뺀 값 · 그대로 둔 값은 보내지 않는다) */
@@ -48,6 +49,7 @@ export function useRankingFilters(
       searchParams.getAll("seller"),
       searchParams.getAll("brand"),
       searchParams.getAll("nutrient"),
+      searchParams.getAll("ingredient"),
     ),
   );
   const [tab, setTab] = useState<FilterTab | null>(null);
@@ -68,23 +70,26 @@ export function useRankingFilters(
   const [entry] = useState(filters);
   const prunable =
     category !== undefined &&
-    (entry.nutrients.length > 0 || entry.brands.length > 0);
-  const sheet = useQuery({
-    ...rankingQueries.filters(category ?? null),
-    enabled: prunable && entry.nutrients.length > 0,
-  });
+    (entry.nutrients.length > 0 ||
+      entry.brands.length > 0 ||
+      entry.ingredients.length > 0);
+  // 정리 말고도 2-2 「원재료」 칩을 보일지(그 범위에 뜨는 원재료 칩이 있는지) 알아야 해서 늘 부른다.
+  // 원재료 칸은 종류로만 정해지고 고른 필터와 상관없다(백엔드 `RankingService.ingredientChips`)
+  const sheet = useQuery(rankingQueries.filters(category ?? null));
   const brandList = useQuery({
     ...rankingQueries.brands(category ?? null),
     enabled: prunable && entry.brands.length > 0,
   });
   const [brandReleased, setBrandReleased] = useState(false);
   // 못 받은 쪽은(실패) 그 탭을 그대로 두고 나머지로 정리한다(`pruneFilters`의 null)
-  const nutrientsReady =
-    entry.nutrients.length === 0 || !!sheet.data || sheet.isError;
+  const sheetReady =
+    (entry.nutrients.length === 0 && entry.ingredients.length === 0) ||
+    !!sheet.data ||
+    sheet.isError;
   const brandsReady =
     entry.brands.length === 0 || !!brandList.data || brandList.isError;
   // 받은 값으로 한 번만 고친다. 받은 값에서 정해지는 상태라 effect 대신 그리는 중에 고친다(React 「이전 값으로 상태 고치기」)
-  if (prunable && !pruned && nutrientsReady && brandsReady) {
+  if (prunable && !pruned && sheetReady && brandsReady) {
     setPruned(true);
     const result = pruneFilters(entry, {
       hiddenNutrients: sheet.data
@@ -92,6 +97,12 @@ export function useRankingFilters(
         : null,
       brandNames: brandList.data
         ? brandList.data.items.map((b) => b.name)
+        : null,
+      // 배포 전 서버(필드 없음)는 모르는 것으로 보고 그대로 둔다
+      ingredientCodes: sheet.data?.ingredients
+        ? sheet.data.ingredients.flatMap((s) =>
+            s.rows.flatMap((r) => r.chips.map((c) => c.code)),
+          )
         : null,
     });
     if (result) {
@@ -117,5 +128,12 @@ export function useRankingFilters(
     sellerChip,
     /** 들어올 때 이 종류에 없는 브랜드를 풀었으면 true(「이 종류에 없는 브랜드라 풀었어요」) */
     brandReleased,
+    /**
+     * 2-2 「원재료」 칩을 보일지 — 그 범위에 뜨는 원재료 칩이 하나라도 있을 때(9306:17692). 아직 모르면(불러오는 중 ·
+     * 실패 · 배포 전 서버) 숨긴다. 걸린 원재료가 있으면 풀 수 있게 늘 보인다
+     */
+    ingredientTab:
+      filters.ingredients.length > 0 ||
+      (sheet.data?.ingredients?.length ?? 0) > 0,
   };
 }

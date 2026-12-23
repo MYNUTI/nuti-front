@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   isChosungOnly,
   matchRange,
+  particleEulReul,
+  particleEunNeun,
   particleRo,
   particleWa,
   toChosung,
@@ -78,5 +80,16 @@ describe("particleWa", () => {
     expect(particleWa("단백질")).toBe("과");
     expect(particleWa("ㄷㄷㅂ")).toBe("(와)과");
     expect(particleWa("닭가슴살".normalize("NFD"))).toBe("과");
+  });
+});
+
+describe("particleEulReul · particleEunNeun", () => {
+  it("받침 있음 · 없음 · 한글 아님", () => {
+    expect(particleEulReul("자일리톨")).toBe("을");
+    expect(particleEulReul("무감미료")).toBe("를");
+    expect(particleEulReul("무MSG")).toBe("을(를)");
+    expect(particleEunNeun("자일리톨")).toBe("은");
+    expect(particleEunNeun("스테비아")).toBe("는");
+    expect(particleEunNeun("WPI")).toBe("은(는)");
   });
 });

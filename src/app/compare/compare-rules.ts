@@ -54,3 +54,18 @@ export function roundValue(value: number, unit: "kcal" | "g" | "mg"): number {
 export function formatValue(value: number, unit: "kcal" | "g" | "mg"): string {
   return `${roundValue(value, unit).toLocaleString("ko-KR", { maximumFractionDigits: 1 })}${unit}`;
 }
+
+/**
+ * 「+ 제품 추가」가 열 중분류(【최종】 3-5 메모 「담긴 제품의 과반 중분류로 연 2-2」). 표에 보이는 제품 중 절반을 넘는
+ * 중분류 코드, 없으면 null(하단 탭 「랭킹」과 같은 화면). 분류가 없는 제품도 개수에 넣는다
+ */
+export function majorityCategory(
+  categories: readonly (string | null)[],
+): string | null {
+  const counts = new Map<string, number>();
+  for (const code of categories)
+    if (code !== null) counts.set(code, (counts.get(code) ?? 0) + 1);
+  for (const [code, count] of counts)
+    if (count * 2 > categories.length) return code;
+  return null;
+}

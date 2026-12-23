@@ -25,6 +25,10 @@ export type CompareProduct = {
   perServing: Record<CompareRowKey, number | null>;
   /** 1회 제공량의 양(g · mL). 모르면 null(3-5 1회 제공량으로 볼 때 「1회 제공량 표시 없음」) */
   serving: number | null;
+  /** 중분류 코드. 분류가 없으면 null */
+  category: string | null;
+  /** 점수를 매기지 않는 카테고리(점수 칸에 회색 두 줄 「점수를 매기지 않는 / 카테고리」, 【최종】 10162:17736) */
+  excluded: boolean;
 };
 
 const ROW_NUTRIENT: Record<CompareRowKey, NutrientCode> = {
@@ -66,6 +70,8 @@ export function toCompareProduct(
     per100: values((key) => row(key)?.per100g.value ?? null),
     perServing: values((key) => row(key)?.perServing?.value ?? null),
     serving: item.serving?.amount ?? null,
+    category: item.category?.code ?? null,
+    excluded: product.state === "SCORE_EXCLUDED",
   };
 }
 

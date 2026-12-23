@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 
 import type { RankingGoal, RankingMajor, RankingSort } from "./model";
 import {
+  DEFAULT_RANKING_SORT,
   hasFilters,
   noResultTitle,
   parseRankingShown,
@@ -121,7 +122,7 @@ export function RankingList({
   // 기록은 쌓지 않고, 다른 주소 값(목표 · 미리 보기)은 그대로 둔다
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (sort !== "SCORE") params.set("sort", sort);
+    if (sort !== DEFAULT_RANKING_SORT) params.set("sort", sort);
     else params.delete("sort");
     writeFilterParams(params, filters);
     if (loaded > PAGE_SIZE) params.set("n", String(loaded));
@@ -186,6 +187,7 @@ export function RankingList({
           onFilterClick={filter.open}
           onReset={filter.reset}
           sellerChipRef={filter.sellerChip}
+          ingredientTab={filter.ingredientTab}
         />
         <div className="flex h-11 items-center justify-between pr-2 pl-4">
           {/* 개수 · 날짜 줄은 두지 않는다(SRCH_007 12-11 · 【최종】은 「목표」 글자만) */}
@@ -343,6 +345,7 @@ export function RankingList({
           }
           applied={filters}
           onApply={filter.apply}
+          ingredientTab={filter.ingredientTab}
         />
       )}
       {filter.brandReleased && (

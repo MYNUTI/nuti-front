@@ -32,6 +32,7 @@ function filterParams(filters: RankingFilters = {}) {
     brands: filters.brands?.length ? filters.brands : undefined,
     nutrients: filters.nutrients?.length ? filters.nutrients : undefined,
     sellers: filters.sellers?.length ? filters.sellers : undefined,
+    ingredients: filters.ingredients?.length ? filters.ingredients : undefined,
   };
 }
 
