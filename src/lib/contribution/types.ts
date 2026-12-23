@@ -99,7 +99,7 @@ export type MyContributionsDto = {
     kind: MyRequestKind;
     /** 제품이 있으면 제품 이름, 없으면 보낸 값(바코드 숫자 · 검색어 · 「브랜드 이름」) */
     displayName?: string;
-    /** 성분 보강(PRODUCT)만 있다. 새 제품 요청은 분석이 끝나도 오지 않는다 */
+    /** 성분 보강(PRODUCT)의 제품, 또는 완료된 새 제품 요청으로 등록된 제품 */
     productId?: number;
     status: AnalysisRequestStatus;
     statusLabel: string;

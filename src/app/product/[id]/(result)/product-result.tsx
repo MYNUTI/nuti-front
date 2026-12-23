@@ -205,7 +205,7 @@ export function ProductResultView({
       }}
       saved={product.saved}
       grade={grade}
-      category={data.category?.code}
+      category={data.category?.code ?? undefined}
       previewing={Boolean(previewView)}
     >
       {/* 「이 제품인가요?」에서 왔으면 바코드를 이 제품으로 알리고 알림(3-2 바코드를 이 제품으로 이었을 때) */}

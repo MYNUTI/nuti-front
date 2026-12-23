@@ -3,7 +3,7 @@
  * 기준: 배포 Swagger(2026-11-21)와 백엔드 `main` `1ddb9b4`의 `MeSummaryResponse`, `MeSettingsResponse`,
  * `UserResponse`, `PoliciesResponse`. 날짜는 타임존 없는 ISO 문자열이다.
  *
- * 응답의 `goal`은 계정에 저장한 목표다(비로그인·「목표 계정 저장」 미동의면 저장한 값이 없어 대개 WEIGHT_LOSS. v3 전 익명 기록에 목표가 있으면 그 값). 화면의 내
+ * 응답의 `goal`은 계정에 저장한 목표다(비로그인이면 저장한 값이 없어 대개 WEIGHT_LOSS. v3 전 익명 기록에 목표가 있으면 그 값). 화면의 내
  * 목표는 기기 목표(`useDeviceGoal`)를 쓴다(v3 기능명세 ACCT_002)
  */
 import type { LoginProvider } from "@/lib/auth/types";

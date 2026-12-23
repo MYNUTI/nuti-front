@@ -76,14 +76,14 @@ export type SignedInTokenDto = Exclude<TokenDto, { signupRequired: true }>;
 /**
  * `POST /auth/signup` 요청(5-6 「동의하고 시작하기」). `agreements`는 항목 코드 → 동의 여부이고 필수
  * AGE_14·TERMS·PRIVACY가 모두 true여야 한다(아니면 400 `REQUIRED_CONSENT_MISSING`). 빠진 선택 항목은 false로
- * 기록된다. `goal`은 「목표 계정 저장」에 동의했을 때 계정에 저장된다
+ * 기록된다. `goal`은 동의 없이 계정에 저장된다(ONB_009)
  */
 export type SignupRequestDto = {
   signupToken: string;
   agreements: Partial<Record<ConsentItemCode, boolean>>;
   termsVersion?: string;
   privacyVersion?: string;
-  /** 항목 코드 → 동의문 판(목표 저장·몸 정보) */
+  /** 항목 코드 → 동의문 판(몸 정보) */
   documentVersions?: Partial<Record<ConsentItemCode, string>>;
   goal?: Goal;
 };
@@ -119,6 +119,6 @@ export type SignedIn = Extract<LoginResult, { status: "SIGNED_IN" }>;
 
 /**
  * 가입 입력. 약관·처리방침 판은 가입 동의 항목(`useConsentItems`)이 준 값을 그대로 보낸다. 목표는 넣지
- * 않는다 — 「목표 계정 저장」에 동의했을 때만 가입할 때 지금 기기 목표를 읽어 보낸다(`authMutations.signup`)
+ * 않는다 — 가입할 때 지금 기기 목표를 읽어 보낸다(`authMutations.signup`)
  */
 export type SignupInput = Omit<SignupRequestDto, "goal">;

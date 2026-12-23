@@ -16,20 +16,18 @@ const state = (item: ConsentState["item"], agreed: boolean): ConsentState => ({
 });
 
 describe("toConsents", () => {
-  it("선택 항목 3개를 줄로 옮기고 필수 항목은 보지 않는다", () => {
+  it("선택 항목 2개를 줄로 옮기고 필수 항목은 보지 않는다", () => {
     expect(
       toConsents([
         state("TERMS", true),
-        state("GOAL_ACCOUNT", true),
         state("BODY_PROFILE", false),
         state("MARKETING", true),
       ]),
-    ).toEqual({ goalSave: true, body: false, ads: true });
+    ).toEqual({ body: false, ads: true });
   });
 
   it("기록이 없는 항목은 꺼짐", () => {
     expect(toConsents([])).toEqual({
-      goalSave: false,
       body: false,
       ads: false,
     });
@@ -37,17 +35,16 @@ describe("toConsents", () => {
 });
 
 describe("withPending", () => {
-  const server = { goalSave: true, body: false, ads: false };
+  const server = { body: true, ads: false };
 
   it("저장 중인 줄만 고른 값으로 덮는다", () => {
     expect(withPending(server, { item: "MARKETING", agreed: true })).toEqual({
-      goalSave: true,
-      body: false,
+      body: true,
       ads: true,
     });
     expect(
-      withPending(server, { item: "GOAL_ACCOUNT", agreed: false }),
-    ).toEqual({ goalSave: false, body: false, ads: false });
+      withPending(server, { item: "BODY_PROFILE", agreed: false }),
+    ).toEqual({ body: false, ads: false });
   });
 
   it("저장 중이 아니면(끝났거나 실패해 풀림) 서버 값 그대로", () => {

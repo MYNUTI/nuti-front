@@ -25,7 +25,7 @@ export function fetchMyConsents(http: AxiosInstance, signal?: AbortSignal) {
 
 /**
  * 로그인 전용(401). 선택 항목만 바꿀 수 있다. 같은 상태면 기록하지 않고 그대로 돌려준다. 철회하면 그 동의로
- * 저장한 데이터(계정 목표, 몸 정보·칼로리 구간)를 서버가 바로 지운다
+ * 저장한 데이터(몸 정보·칼로리 구간)를 서버가 바로 지운다
  */
 export function putConsent(
   http: AxiosInstance,

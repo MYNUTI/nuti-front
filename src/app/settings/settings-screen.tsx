@@ -106,7 +106,7 @@ export function SettingsScreen({
             title="동의 관리"
             description={
               loggedIn
-                ? "목표와 몸 정보 저장, 광고성 정보 수신"
+                ? "몸 정보 저장, 광고성 정보 수신"
                 : // 로그인 전에는 받은 동의가 없고 몸 정보는 이 기기에만 저장한다(【최종】 메모)
                   "로그인하면 동의를 바꿀 수 있어요"
             }

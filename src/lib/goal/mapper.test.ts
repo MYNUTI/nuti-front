@@ -7,12 +7,10 @@ describe("goal mapper", () => {
       toMyGoal({
         goal: "WEIGHT_LOSS",
         label: "체중 감량",
-        goalAccountConsented: false,
       }),
     ).toEqual({
       goal: "WEIGHT_LOSS",
       label: "체중 감량",
-      goalAccountConsented: false,
       appliedAt: null,
     });
   });

@@ -41,7 +41,7 @@ describe("toCardInput", () => {
           value: 21,
           unit: "g",
           basis: "100g",
-          text: "단백질 21g · 100g당",
+          text: "100g당 단백질 21g",
         },
       }),
     );
@@ -59,8 +59,8 @@ describe("toCardInput", () => {
       value: 21,
       unit: "g",
       basis: "100g",
-      text: "단백질 21g · 100g당",
-    };
+      text: "100g당 단백질 21g",
+    } as const;
     const excluded = toCardInput(
       toProductCard(productCardDto({ state: "SCORE_EXCLUDED", sortValue })),
       "WEIGHT_LOSS",

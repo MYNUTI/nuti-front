@@ -35,7 +35,7 @@ export type SearchDto = {
   /** 이 목록을 정한 정렬 규칙 판. 다음 페이지에 다시 보낸다(`lib/api/list-page.ts`) */
   sortVersion: number;
   /** 이 목록을 정한 새벽 계산 판(없으면 null). 다음 페이지에 다시 보낸다 */
-  snapshotId?: number | null;
+  snapshotId: number | null;
   /** 검색어가 제품 이름 전체와 같은 제품. 첫 페이지에서만 오고 `items`에는 없다 */
   pinned?: ProductCardDto;
   /** 검색어가 중분류 이름과 같으면 「○○ 순위로 보기」 */

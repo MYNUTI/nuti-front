@@ -50,7 +50,7 @@ export function toGoalView(result: GoalResult): GoalView {
       good: result.goods.map((p) => p.text),
       bad: result.bads.map((p) => p.text),
     },
-    badsNote: result.badsNote ?? null,
+    badsNote: result.badsNote,
   };
 }
 

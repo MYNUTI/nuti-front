@@ -3,16 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 
-import type { Goal } from "@/app/my/_fixtures";
-import { GOAL_LABEL } from "@/app/my/goals";
 import { BottomCta } from "@/components/common/bottom-cta";
 import { Button } from "@/components/common/button";
 import { CheckRow } from "@/components/common/check-row";
 import { ConfirmSheet } from "@/components/common/sheet";
-import {
-  BodyConsentSheet,
-  GoalSaveConsentSheet,
-} from "@/components/consent/consent-sheets";
+import { BodyConsentSheet } from "@/components/consent/consent-sheets";
 import { ApiError } from "@/lib/api/errors";
 import {
   clearPendingSignup,
@@ -34,29 +29,23 @@ const NONE: Checks = {
   terms: false,
   privacy: false,
   ads: false,
-  goalSave: false,
   body: false,
 };
 
 // bodyFromSkip: 「맞춤형 영양 점수를 받을 수 없어요」 시트의 「몸 정보 동의 보기」로 연 몸 정보 시트(동의하면 바로 다음 화면)
-type Sheet = "goalSave" | "body" | "bodyFromSkip" | "skipBody" | null;
+type Sheet = "body" | "bodyFromSkip" | "skipBody" | null;
 
 /*
  * 5-6 동의 줄과 「동의하고 시작하기」. 메모 규칙:
- * - 전체 동의 = 필수 3개 + 광고성 정보. 목표 저장 · 몸 정보는 각 줄의 시트에서 「동의하기」를 눌러야 켜진다
+ * - 전체 동의 = 필수 3개 + 광고성 정보. 몸 정보는 그 줄의 시트에서 「동의하기」를 눌러야 켜진다
  * - 필수가 꺼져 있으면 첫 꺼진 필수 줄로 스크롤 + 빨간 문장(만 14세가 꺼져 있으면 그 문장만)
  * - 몸 정보가 꺼져 있으면 「맞춤형 영양 점수를 받을 수 없어요」를 한 번만 띄운다(필수 문장이 먼저)
  * 「시작하기」는 콜백이 이 탭에 둔 가입 토큰으로 가입한다(`POST /auth/signup`, 기기 기록은 서버가 계정으로 옮긴다).
  * 가입 토큰이 없거나 30분이 지났거나 서버가 거절하면(401 `SIGNUP_TOKEN_INVALID`) 다시 로그인하러 5-6a로 보낸다.
+ * 고른 목표는 필수 「개인정보 수집 · 이용」에 들어가 따로 묻지 않는다(ONB_009 12-18).
  * 가입하면 결과와 5-6c가 쓸 동의 값을 이 탭에 두고 5-6c로 간다(가입을 마쳐 이 화면으로 돌아오지 않게 바꿔 간다).
  */
-export function AgreeForm({
-  goal,
-  failed,
-}: {
-  goal: Goal | undefined;
-  failed: boolean;
-}) {
+export function AgreeForm({ failed }: { failed: boolean }) {
   const router = useRouter();
   const signup = useSignup();
   const consentItems = useConsentItems();
@@ -89,10 +78,10 @@ export function AgreeForm({
     setError(null);
   }
 
-  // 선택 동의 줄은 켤 때만 시트를 거친다. 끌 때는 바로 끈다
-  function toggleSheetRow(key: "goalSave" | "body") {
-    if (checks[key]) set(key, false);
-    else setSheet(key);
+  // 몸 정보 줄은 켤 때만 시트를 거친다. 끌 때는 바로 끈다
+  function toggleBody() {
+    if (checks.body) set("body", false);
+    else setSheet("body");
   }
 
   // body는 「몸 정보 없이 시작할 때」 시트에서 바로 동의한 경우 상태가 바뀌기 전이라 따로 받는다
@@ -194,7 +183,7 @@ export function AgreeForm({
           label={<b>필수 항목과 광고성 정보 수신에 동의</b>}
         />
         <p className="pr-5 pb-2 pl-14 text-body2 text-text-sub">
-          목표와 몸 정보 저장은 각 줄에서 따로 골라요.
+          몸 정보 저장은 그 줄에서 따로 골라요.
         </p>
         <div aria-hidden className="mx-5 h-px bg-line-default" />
 
@@ -203,7 +192,7 @@ export function AgreeForm({
           {requiredRow("terms", "이용약관 동의", "/terms")}
           {requiredRow("privacy", "개인정보 수집 · 이용 동의", "/privacy")}
           <p className="pr-5 pb-2 pl-14 text-body2 text-text-sub">
-            이메일, 닉네임, 계정 식별자
+            이메일, 닉네임, 계정 식별자, 고른 목표
           </p>
           {error && (
             <p
@@ -217,29 +206,8 @@ export function AgreeForm({
 
           <div aria-hidden className="h-3" />
           <CheckRow
-            checked={checks.goalSave}
-            onChange={() => toggleSheetRow("goalSave")}
-            onDetailClick={() => setSheet("goalSave")}
-            // 두 줄 글이라 체크 · 보기를 첫 줄에 맞춘다(【최종】)
-            className="items-start [&>label]:items-start"
-            label={
-              <>
-                <b>[선택]</b>{" "}
-                {goal ? (
-                  <>
-                    고른 목표({GOAL_LABEL[goal]})를
-                    <br />
-                    계정에 저장
-                  </>
-                ) : (
-                  "고른 목표를 계정에 저장"
-                )}
-              </>
-            }
-          />
-          <CheckRow
             checked={checks.body}
-            onChange={() => toggleSheetRow("body")}
+            onChange={toggleBody}
             onDetailClick={() => setSheet("body")}
             label={
               <>
@@ -285,12 +253,6 @@ export function AgreeForm({
         </Button>
       </BottomCta>
 
-      <GoalSaveConsentSheet
-        open={sheet === "goalSave"}
-        onOpenChange={(open) => !open && setSheet(null)}
-        goalLabel={goal && GOAL_LABEL[goal]}
-        onAgree={() => set("goalSave", true)}
-      />
       <BodyConsentSheet
         open={sheet === "body" || sheet === "bodyFromSkip"}
         onOpenChange={(open) => !open && setSheet(null)}

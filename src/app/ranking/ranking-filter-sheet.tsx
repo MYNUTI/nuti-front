@@ -405,16 +405,16 @@ export function RankingFilterSheet({
                   className="min-h-0 flex-1 overflow-y-auto outline-none"
                 >
                   {!sections ? (
-                    // 불러오는 중 · 실패 그림은 없어 브랜드 탭과 같게 둔다. 배포 전 서버(필드 없음)도 실패로 본다
+                    // 불러오는 중 · 실패 그림은 없어 브랜드 탭과 같게 둔다
                     <div className="flex items-center gap-1 px-5 pt-4">
                       <p role="status" className="text-body2 text-text-sub">
-                        {sheetQuery.isError || sheet ? (
+                        {sheetQuery.isError ? (
                           "원재료를 불러오지 못했어요"
                         ) : (
                           <LoadingText />
                         )}
                       </p>
-                      {(sheetQuery.isError || sheet) && (
+                      {sheetQuery.isError && (
                         <Button
                           kind="text"
                           size="S"

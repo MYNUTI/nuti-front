@@ -14,8 +14,6 @@ export type Goal = "WEIGHT_LOSS" | "MUSCLE_GAIN";
 export type GoalDto = {
   goal: Goal;
   label: string;
-  /** 「목표 계정 저장」 동의. false면 목표는 기기에만 둔다 */
-  goalAccountConsented: boolean;
   /** 미설정이면 없다 */
   appliedAt?: string;
 };
@@ -39,7 +37,9 @@ export type GoalUpdateDto = {
 export type RecalculationDto = {
   productId: number;
   name: string;
-  before: RecalculatedGradeDto;
+  /** 바뀌기 전 목표의 등급이 없으면 둘 다 null */
+  before: { [K in keyof RecalculatedGradeDto]: RecalculatedGradeDto[K] | null };
+  /** Swagger는 null을 허용하지만, 새 목표의 등급이 없으면 서버가 `recalculation`을 통째로 null로 준다 */
   after: RecalculatedGradeDto;
   /** false(변화 없음)도 정상이다 */
   changed: boolean;

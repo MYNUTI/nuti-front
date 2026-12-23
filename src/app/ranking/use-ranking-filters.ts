@@ -104,8 +104,7 @@ export function useRankingFilters(
       brandNames: brandList.data
         ? brandList.data.items.map((b) => b.name)
         : null,
-      // 배포 전 서버(필드 없음)는 모르는 것으로 보고 그대로 둔다
-      ingredientCodes: sheet.data?.ingredients
+      ingredientCodes: sheet.data
         ? sheet.data.ingredients.flatMap((s) =>
             s.rows.flatMap((r) => r.chips.map((c) => c.code)),
           )
@@ -136,10 +135,10 @@ export function useRankingFilters(
     brandReleased,
     /**
      * 2-2 「원재료」 칩을 보일지 — 그 범위에 뜨는 원재료 칩이 하나라도 있을 때(9306:17692). 아직 모르면(불러오는 중 ·
-     * 실패 · 배포 전 서버) 숨긴다. 걸린 원재료가 있으면 풀 수 있게 늘 보인다
+     * 실패) 숨긴다. 걸린 원재료가 있으면 풀 수 있게 늘 보인다
      */
     ingredientTab:
       filters.ingredients.length > 0 ||
-      (sheet.data?.ingredients?.length ?? 0) > 0,
+      (sheet.data?.ingredients.length ?? 0) > 0,
   };
 }

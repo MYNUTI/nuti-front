@@ -4,8 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import type { Goal } from "@/app/my/_fixtures";
-import { GOAL_LABEL } from "@/app/my/goals";
 import { BackButton } from "@/components/common/back-button";
 import { Button } from "@/components/common/button";
 import { ErrorState } from "@/components/common/empty-state";
@@ -14,10 +12,7 @@ import { ConfirmSheet } from "@/components/common/sheet";
 import { Toast } from "@/components/common/toast";
 import { TopBar, TopBarButton } from "@/components/common/top-bar";
 import { adsConsentMessage } from "@/components/consent/ads-consent";
-import {
-  BodyConsentSheet,
-  GoalSaveConsentSheet,
-} from "@/components/consent/consent-sheets";
+import { BodyConsentSheet } from "@/components/consent/consent-sheets";
 import { IconSearch } from "@/components/icons";
 import { LoadingText } from "@/components/common/loading-line";
 import { useIsLoggedIn } from "@/lib/auth/session";
@@ -32,29 +27,22 @@ import {
   type Consents,
 } from "./to-consents";
 
-// 미리보기(`?state=login`) 처음 값. 【최종】 그림대로 목표 저장 켬 · 몸 정보 켬 · 광고성 정보 꺼짐
-const PREVIEW_CONSENTS: Consents = { goalSave: true, body: true, ads: false };
+// 미리보기(`?state=login`) 처음 값. 【최종】 그림대로 몸 정보 켬 · 광고성 정보 꺼짐
+const PREVIEW_CONSENTS: Consents = { body: true, ads: false };
 
-/** 켤 때(goalSave · body는 알릴 4가지 시트) · 끌 때(철회 확인 시트) 띄우는 시트 */
+/** 켤 때(body는 알릴 4가지 시트) · 끌 때(철회 확인 시트) 띄우는 시트 */
 type Sheet = { key: Key; action: "agree" | "revoke" } | null;
 
 const ROW_LABEL: Record<Key, string> = {
-  goalSave: "목표 저장(민감정보)",
   body: "몸 정보 수집 · 이용(민감정보)",
   ads: "광고성 정보 수신",
 };
 
-// 철회 확인 시트(5-5b 동의 철회 확인 · 목표 저장 철회 확인). 광고성 정보는 같은 틀이고 문장이 그림에 없다(UI 플랜 남은 질문 70)
+// 철회 확인 시트(5-5b 동의 철회 확인). 광고성 정보는 같은 틀이고 문장이 그림에 없다(UI 플랜 남은 질문 70)
 const REVOKE: Record<
   Key,
   { title: string; description: string; confirm: string }
 > = {
-  goalSave: {
-    title: "목표 저장 동의를 철회할까요?",
-    description:
-      "철회하면 계정에 저장한 목표가 바로 지워지고,\n점수는 이 기기에 저장한 목표로 계산해요.",
-    confirm: "철회하고 지우기",
-  },
   body: {
     title: "몸 정보 동의를 철회할까요?",
     description:
@@ -73,18 +61,15 @@ const ROW_CLASS = "py-3.5";
 
 /*
  * 로그인했으면 내 동의(`GET /me/consents`)를 보이고, 켜고 끄면 서버에 저장한다(`PUT /me/consents/{item}`, `useChangeConsent`).
- * 목표 저장을 켜면 기기 목표도 계정에 저장되고, 철회하면 서버가 계정 목표 · 몸 정보를 지운다(시트 문구와 같음).
+ * 몸 정보를 철회하면 서버가 저장한 몸 정보를 지운다(시트 문구와 같음). 목표는 동의 없이 계정에 저장해 줄이 없다(ONB_009 12-18).
  * 보내는 동안은 고른 값으로 보이고, 실패하면 원래 값으로 돌아가며 공통 알림 띠가 뜬다. 「철회했어요」 · 광고성 정보
  * 날짜 알림은 저장된 뒤에만 띄운다(법 의무 알림이 실제 기록과 어긋나지 않게).
  * 미리보기(`?state=login`, 토큰 없음)는 API를 부르지 않고 화면 안 상태로만 바꾼다
  */
 export function ConsentScreen({
   previewLoggedIn,
-  goal,
 }: {
   previewLoggedIn: boolean;
-  /** 이 기기의 목표(목표 저장 시트 문장). 고른 적이 없으면 없음 */
-  goal: Goal | undefined;
 }) {
   const router = useRouter();
   const signedIn = useIsLoggedIn();
@@ -127,7 +112,7 @@ export function ConsentScreen({
   }
 
   // 시트가 떠 있는 동안 스위치는 바꾸기 전 모습으로 둔다(메모). 그래서 바로 바꾸지 않고 시트를 띄운다.
-  // 하나를 저장하는 동안은 다른 줄을 바꾸지 않는다(응답이 항목 6개 전체라 늦게 온 응답이 먼저 바꾼 값을 덮는다)
+  // 하나를 저장하는 동안은 다른 줄을 바꾸지 않는다(응답이 항목 전체라 늦게 온 응답이 먼저 바꾼 값을 덮는다)
   function press(key: Key) {
     if (!consents || change.isPending) return;
     const on = consents[key];
@@ -161,7 +146,7 @@ export function ConsentScreen({
       {loggedIn ? (
         <main className="flex flex-col pb-1">
           <p className="px-5 pt-3.5 pb-1 text-body2 text-text-sub">
-            끄면 계정에 저장한 목표나 몸 정보가 지워져요.
+            끄면 계정에 저장한 몸 정보가 지워져요.
           </p>
           {consents ? (
             (Object.keys(ROW_LABEL) as Key[]).map((key) => (
@@ -214,12 +199,6 @@ export function ConsentScreen({
         </main>
       )}
 
-      <GoalSaveConsentSheet
-        open={sheet?.key === "goalSave" && sheet.action === "agree"}
-        onOpenChange={closeSheet}
-        goalLabel={goal && GOAL_LABEL[goal]}
-        onAgree={() => set("goalSave", true)}
-      />
       <BodyConsentSheet
         open={sheet?.key === "body" && sheet.action === "agree"}
         onOpenChange={closeSheet}

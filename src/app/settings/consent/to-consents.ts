@@ -3,22 +3,20 @@ import type {
   OptionalConsentItemCode,
 } from "@/lib/consent/types";
 
-/** 5-5b 줄 3개의 켜짐 */
-export type Consents = { goalSave: boolean; body: boolean; ads: boolean };
+/** 5-5b 줄 2개의 켜짐 */
+export type Consents = { body: boolean; ads: boolean };
 export type ConsentKey = keyof Consents;
 
 export const CONSENT_ITEM: Record<ConsentKey, OptionalConsentItemCode> = {
-  goalSave: "GOAL_ACCOUNT",
   body: "BODY_PROFILE",
   ads: "MARKETING",
 };
 
-/** 내 동의(`GET /me/consents`, 항목 6개) → 5-5b 줄. 기록이 없는 항목은 꺼짐으로 본다 */
+/** 내 동의(`GET /me/consents`, 항목 5개) → 5-5b 줄. 기록이 없는 항목은 꺼짐으로 본다 */
 export function toConsents(items: ConsentState[]): Consents {
   const agreed = (key: ConsentKey) =>
     items.some((s) => s.item === CONSENT_ITEM[key] && s.agreed);
   return {
-    goalSave: agreed("goalSave"),
     body: agreed("body"),
     ads: agreed("ads"),
   };

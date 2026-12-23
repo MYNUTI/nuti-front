@@ -20,7 +20,7 @@ export default async function Page({ searchParams }: PageProps<"/my/goal">) {
   /*
    * 주소 값
    *   ?next= — 바꾼 뒤 돌아갈 홈 · 검색 결과 · 랭킹 주소. 없으면 5-1
-   * 미리보기: ?state=synced — 로그인하고 「목표 계정 저장」에 동의한 사람(아래 글이 「이 기기와 계정에」)
+   * 미리보기: ?state=synced — 로그인한 사람(아래 글이 「이 기기와 계정에」)
    */
   const { next, state } = await searchParams;
   // 지금 목표는 기기 목표. 고른 적이 없으면 다이어트(ONB_008)
