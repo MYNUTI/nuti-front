@@ -8,8 +8,6 @@ import { api } from "@/lib/api/client";
 import { bodyKeys } from "@/lib/body/keys";
 import { consentKeys } from "@/lib/consent/keys";
 import { consentMutations } from "@/lib/consent/queries";
-import { clearDeviceGoal } from "@/lib/goal/device";
-import { DEVICE_GOAL_COOKIE } from "@/lib/goal/device-cookie";
 import { goalKeys } from "@/lib/goal/keys";
 import { meKeys } from "@/lib/me/keys";
 import { onboardingKeys } from "@/lib/onboarding/keys";
@@ -32,14 +30,14 @@ function run<TData, TVariables>(
 
 const consents = [
   {
-    item: "GOAL_ACCOUNT",
-    label: "목표 계정 저장",
+    item: "BODY_PROFILE",
+    label: "몸 정보 수집·이용",
     required: false,
     agreed: true,
     changedAt: "2026-11-24T10:00:00",
     termsVersion: null,
     privacyVersion: null,
-    documentVersion: "g1",
+    documentVersion: "b1",
   },
 ];
 
@@ -58,7 +56,6 @@ describe("consentMutations.change", () => {
       queryClient.setQueryData(key, {});
   });
   afterEach(() => {
-    clearDeviceGoal();
     api.defaults.adapter = originalAdapter;
     vi.unstubAllGlobals();
   });
@@ -66,46 +63,26 @@ describe("consentMutations.change", () => {
   const isInvalidated = (key: readonly unknown[]) =>
     queryClient.getQueryState(key)?.isInvalidated;
 
-  it("목표 저장을 켜면 기기 목표를 함께 보내고, 내 동의를 바꾼 뒤 계정 목표에 딸린 조회를 다시 부른다", async () => {
-    stubDocumentCookie({ [DEVICE_GOAL_COOKIE]: "MUSCLE_GAIN" });
+  it("동의 값과 동의문 판을 보내고, 응답으로 내 동의를 바꾼다", async () => {
+    stubDocumentCookie();
     const mock = mockAdapter(() => success({ items: consents }));
     api.defaults.adapter = mock.adapter;
 
     await run(consentMutations.change(queryClient), queryClient, {
-      item: "GOAL_ACCOUNT",
+      item: "BODY_PROFILE",
       agreed: true,
-      documentVersion: "g1",
+      documentVersion: "b1",
     });
 
+    expect(mock.requests[0]).toMatchObject({
+      method: "put",
+      url: "/me/consents/BODY_PROFILE",
+    });
     expect(JSON.parse(mock.requests[0].data as string)).toEqual({
       agreed: true,
-      documentVersion: "g1",
-      goal: "MUSCLE_GAIN",
+      documentVersion: "b1",
     });
     expect(queryClient.getQueryData(consentKeys.mine())).toEqual(consents);
-    expect(isInvalidated(goalKeys.mine())).toBe(true);
-    expect(isInvalidated(meKeys.summary())).toBe(true);
-    expect(isInvalidated(onboardingKeys.bootstrap())).toBe(true);
-  });
-
-  it("철회나 다른 항목에는 목표를 보내지 않는다", async () => {
-    stubDocumentCookie({ [DEVICE_GOAL_COOKIE]: "MUSCLE_GAIN" });
-    const mock = mockAdapter(() => success({ items: consents }));
-    api.defaults.adapter = mock.adapter;
-
-    await run(consentMutations.change(queryClient), queryClient, {
-      item: "GOAL_ACCOUNT",
-      agreed: false,
-    });
-    await run(consentMutations.change(queryClient), queryClient, {
-      item: "MARKETING",
-      agreed: true,
-    });
-
-    expect(mock.requests.map((r) => JSON.parse(r.data as string))).toEqual([
-      { agreed: false },
-      { agreed: true },
-    ]);
   });
 
   it("몸 정보 동의를 바꾸면 칼로리 구간을 쓰는 조회(상품·검색·저장)와 bootstrap을 다시 부른다", async () => {
@@ -170,19 +147,5 @@ describe("consentMutations.change", () => {
     expect(isInvalidated(goalKeys.mine())).toBe(false);
     expect(isInvalidated(meKeys.summary())).toBe(false);
     expect(isInvalidated(productKeys.detail("7"))).toBe(false);
-  });
-
-  it("기기 목표가 없으면 목표 저장을 켜도 목표를 보내지 않는다", async () => {
-    stubDocumentCookie();
-    const mock = mockAdapter(() => success({ items: consents }));
-    api.defaults.adapter = mock.adapter;
-
-    await run(consentMutations.change(queryClient), queryClient, {
-      item: "GOAL_ACCOUNT",
-      agreed: true,
-    });
-    expect(JSON.parse(mock.requests[0].data as string)).toEqual({
-      agreed: true,
-    });
   });
 });

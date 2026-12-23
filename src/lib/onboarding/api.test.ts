@@ -12,7 +12,6 @@ describe("bootstrap API", () => {
   it("bootstrap을 조회한다", async () => {
     const { http, requests } = client({
       isLoggedIn: false,
-      goalAccountConsented: false,
       bodyProfileConsented: false,
       marketingConsented: false,
       goal: "WEIGHT_LOSS",

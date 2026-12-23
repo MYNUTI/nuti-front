@@ -6,14 +6,12 @@ describe("onboarding mapper", () => {
     expect(
       toBootstrap({
         isLoggedIn: false,
-        goalAccountConsented: false,
         bodyProfileConsented: false,
         marketingConsented: false,
         goal: "WEIGHT_LOSS",
       }),
     ).toEqual({
       isLoggedIn: false,
-      goalAccountConsented: false,
       bodyProfileConsented: false,
       marketingConsented: false,
       goal: "WEIGHT_LOSS",
@@ -26,7 +24,6 @@ describe("onboarding mapper", () => {
     expect(
       toBootstrap({
         isLoggedIn: true,
-        goalAccountConsented: true,
         bodyProfileConsented: true,
         marketingConsented: false,
         kcalBand: 2500,

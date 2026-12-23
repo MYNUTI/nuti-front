@@ -21,7 +21,6 @@ const SERVER_ERROR_MESSAGES = {
   // 서버 기본 문구는 「아이디 또는 비밀번호가 일치하지 않습니다.」인데 소셜 로그인뿐이라 바꿔 쓴다
   LOGIN_FAILED: "로그인에 실패했어요. 다시 시도해 주세요.",
   FORBIDDEN: "접근 권한이 없습니다.",
-  GOAL_CONSENT_REQUIRED: "목표 계정 저장 동의가 필요합니다.",
   BODY_CONSENT_REQUIRED: "몸 정보 수집·이용 동의가 필요합니다.",
   RESOURCE_NOT_FOUND: "요청한 리소스를 찾을 수 없습니다.",
   USER_NOT_FOUND: "해당 사용자를 찾을 수 없습니다.",
