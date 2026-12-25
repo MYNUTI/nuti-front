@@ -1,3 +1,4 @@
+import { isAutomatedBrowser } from "@/lib/analytics/automated-browser";
 import { api } from "@/lib/api/client";
 import {
   postCtaLog,
@@ -19,9 +20,10 @@ import type {
 /**
  * 개발 중에도 배포 서버(운영 데이터)를 쓰는데, 서버가 개발 트래픽을 구분하지 못해 검색어가 사용자에게
  * 보이는 인기 검색어와 운영 통계에 섞인다. 그래서 `NEXT_PUBLIC_LOGGING_ENABLED`로 켜고 끄고, 비워 두면
- * 프로덕션 빌드만 보낸다
+ * 프로덕션 빌드만 보낸다. 자동 점검 브라우저는 설정과 상관없이 보내지 않는다
  */
 export function isLoggingEnabled(): boolean {
+  if (isAutomatedBrowser()) return false;
   const flag = process.env.NEXT_PUBLIC_LOGGING_ENABLED;
   if (flag) return flag === "true";
   return process.env.NODE_ENV === "production";
