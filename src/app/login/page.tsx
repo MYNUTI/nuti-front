@@ -12,8 +12,14 @@ export default async function Page({ searchParams }: PageProps<"/login">) {
   /*
    * 주소 값
    *   ?error=1 — 소셜 로그인을 취소했거나 실패해 돌아왔을 때(⑩ 상태표: 버튼 위 안내 문장)
+   *   ?entry=notification — 5-1 알림 띠의 「로그인」에서 왔을 때(이벤트 `login_complete`의 `entry`)
    * 소셜 로그인은 인가 화면 → 백엔드 콜백 → 루트(`?code&provider`) → `/login/callback`으로 이어진다(API 플랜 12-20).
    */
-  const { error } = await searchParams;
-  return <LoginScreen failed={error === "1"} />;
+  const { error, entry } = await searchParams;
+  return (
+    <LoginScreen
+      failed={error === "1"}
+      entry={entry === "notification" ? "notification_prompt" : null}
+    />
+  );
 }

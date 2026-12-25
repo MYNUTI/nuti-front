@@ -39,6 +39,7 @@ export default async function Page({ searchParams }: PageProps<"/login/done">) {
       records={FIXTURE_DONE.records}
       state={preview}
       fromBody={from === "body"}
+      preview
     />
   );
 }

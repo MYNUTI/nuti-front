@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   beginLogin,
+  takeLoginEntry,
   clearPendingSignup,
   markAdsNoticeShown,
   readPendingSignup,
@@ -113,6 +114,17 @@ describe("로그인 표식", () => {
     beginLogin("GOOGLE", "s1");
     expect(takeLoginIntent(null, null)).toBe(false);
     expect(jar.size).toBe(0);
+  });
+
+  it("시작한 곳은 한 번만 읽히고, 다른 곳에서 다시 시작하면 지워진다", () => {
+    const jar = stubCookies();
+    beginLogin("KAKAO", "s1", "notification_prompt");
+    expect(takeLoginEntry()).toBe("notification_prompt");
+    expect(takeLoginEntry()).toBeNull();
+    beginLogin("KAKAO", "s2", "notification_prompt");
+    beginLogin("KAKAO", "s3");
+    expect(takeLoginEntry()).toBeNull();
+    expect([...jar.keys()]).toEqual(["nuti_login"]);
   });
 
   it("표식은 10분짜리 쿠키다", () => {

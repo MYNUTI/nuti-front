@@ -110,11 +110,23 @@ export function MyScreen({
           },
         }
       : toast?.action === "login"
-        ? { label: "로그인", onClick: () => router.push("/login") }
+        ? {
+            label: "로그인",
+            onClick: () => {
+              logEvent("notification_login_tap", { screen: "5-1" });
+              router.push("/login?entry=notification");
+            },
+          }
         : undefined;
 
   // 분석 완료 알림은 앱 출시 때 추가(RTN_008). 그때까지 알림 줄은 알림 띠만 띄운다
   function showNotifyToast() {
+    // 미리 보기 계정으로 연 화면은 세지 않는다
+    if (info.account === null)
+      logEvent("notification_menu_tap", {
+        screen: "5-1",
+        props: { logged_in: loggedIn },
+      });
     setToast((prev) => {
       const id = (prev?.id ?? 0) + 1;
       return signedIn

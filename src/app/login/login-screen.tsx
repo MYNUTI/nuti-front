@@ -10,7 +10,7 @@ import { TopBar, TopBarButton } from "@/components/common/top-bar";
 import { IconClose } from "@/components/icons";
 import { useCameraPlace } from "@/components/scan/use-camera-place";
 import { authorizeUrl, type OAuthProvider } from "@/lib/auth/oauth";
-import { beginLogin } from "@/lib/auth/progress";
+import { beginLogin, type LoginEntry } from "@/lib/auth/progress";
 
 /*
  * 소셜 인가 화면으로 보낸다. 로그인을 마치면 백엔드가 루트(`?code&state&provider`) → 로그인 처리(`/login/callback`)로
@@ -18,25 +18,35 @@ import { beginLogin } from "@/lib/auth/progress";
  * `state`는 누를 때마다 새로 만들어(그려 둔 주소에 박으면 서버 · 브라우저 값이 달라진다) 링크 대신 버튼으로 이동한다.
  * 앱 ID가 설정되지 않았으면 「로그인하지 못했어요」를 띄운다
  */
-function startLogin(provider: OAuthProvider, onUnavailable: () => void) {
+function startLogin(
+  provider: OAuthProvider,
+  entry: LoginEntry | null,
+  onUnavailable: () => void,
+) {
   const state = crypto.randomUUID();
   const url = authorizeUrl(provider, { state });
   if (!url) {
     onUnavailable();
     return;
   }
-  beginLogin(provider, state);
+  beginLogin(provider, state, entry);
   window.location.assign(url);
 }
 
-export function LoginScreen({ failed }: { failed: boolean }) {
+export function LoginScreen({
+  failed,
+  entry,
+}: {
+  failed: boolean;
+  entry: LoginEntry | null;
+}) {
   const goBack = useGoBack("/my");
   const place = useCameraPlace();
   // 앱 안 브라우저에서 구글을 눌렀을 때만 띄우는 안내(구글은 앱 안 브라우저 로그인을 막는다)
   const [googleBlocked, setGoogleBlocked] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const start = (provider: OAuthProvider) =>
-    startLogin(provider, () => setUnavailable(true));
+    startLogin(provider, entry, () => setUnavailable(true));
   const inApp = place?.kind === "in-app" ? place : null;
   const openExternal = inApp?.openExternal;
 

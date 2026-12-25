@@ -27,6 +27,7 @@ import {
   stubDocumentCookie,
   stubWebLocks,
 } from "@/test/browser";
+import { captureEvents } from "@/test/events";
 import { failure, jwtExpiringIn, mockAdapter, success } from "@/test/http";
 
 const originalAdapter = api.defaults.adapter;
@@ -384,6 +385,139 @@ describe("authMutations", () => {
 
     expect(readSignedIn()).toBeNull();
     expect(readPendingSignup()).toBeNull();
+  });
+
+  describe("이벤트", () => {
+    /** 요청을 보낸 뒤 `/events`로 나간 이벤트와 그때의 익명 ID */
+    async function eventsOf(
+      name: "logout" | "withdraw",
+      answer: ReturnType<typeof success>,
+      count = 1,
+    ) {
+      stubDocumentCookie({
+        [IDENTITY_COOKIES.accessToken]: jwtExpiringIn(600_000),
+        [IDENTITY_COOKIES.refreshToken]: "refresh-1",
+        [IDENTITY_COOKIES.anonymousId]: "anon-1",
+      });
+      const events = captureEvents();
+      reply(() => answer);
+      // 실제 브라우저는 락을 따로 도는 task에서 준다. `stubWebLocks`는 바로 줘 요청 헤더보다 먼저 토큰이 지워진다
+      vi.stubGlobal("navigator", {
+        locks: {
+          request: async (_: string, callback: () => unknown) => {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            return callback();
+          },
+        },
+      });
+      await run(
+        authMutations[name](queryClient) as MutationObserverOptions<
+          unknown,
+          Error,
+          undefined
+        >,
+        queryClient,
+        undefined,
+      ).catch(() => undefined);
+      return (await events.sent(count)).map((e) => ({
+        name: e.name,
+        props: e.props,
+        sameDevice: e.headers.get("X-Anonymous-Id") === "anon-1",
+        signedIn: e.headers.has("Authorization"),
+      }));
+    }
+
+    it("logout은 토큰과 익명 ID를 바꾸기 전 값으로 보낸다", async () => {
+      expect(await eventsOf("logout", success(null))).toEqual([
+        { name: "logout", props: undefined, sameDevice: true, signedIn: true },
+      ]);
+    });
+
+    it("로그아웃하지 못했으면 logout을 보내지 않는다", async () => {
+      expect(
+        await eventsOf("logout", failure(503, "INTERNAL_SERVER_ERROR"), 0),
+      ).toEqual([]);
+    });
+
+    it("탈퇴에 성공하면 지운 계정 · 이전 익명 ID와 잇지 않고 보낸다", async () => {
+      expect(await eventsOf("withdraw", success())).toEqual([
+        {
+          name: "account_delete",
+          props: { success: true },
+          sameDevice: false,
+          signedIn: false,
+        },
+      ]);
+    });
+
+    it("서버가 이미 로그아웃으로 봐도(401) logout을 보낸다", async () => {
+      expect(await eventsOf("logout", failure(401, "UNAUTHORIZED"))).toEqual([
+        { name: "logout", props: undefined, sameDevice: true, signedIn: true },
+      ]);
+    });
+
+    it("탈퇴가 401이면 이 기기를 정리한 뒤 success: false로 보낸다", async () => {
+      expect(await eventsOf("withdraw", failure(401, "UNAUTHORIZED"))).toEqual([
+        {
+          name: "account_delete",
+          props: { success: false },
+          sameDevice: false,
+          signedIn: false,
+        },
+      ]);
+    });
+
+    it("서버에서 지운 뒤 이 기기 정리가 실패해도 success: true 하나만 보낸다", async () => {
+      stubDocumentCookie();
+      const events = captureEvents();
+      reply(() => success());
+      vi.stubGlobal("navigator", {
+        locks: { request: () => Promise.reject(new Error("락 실패")) },
+      });
+      await run(
+        authMutations.withdraw(queryClient),
+        queryClient,
+        undefined,
+      ).catch(() => undefined);
+      expect((await events.sent(1)).map((e) => [e.name, e.props])).toEqual([
+        ["account_delete", { success: true }],
+      ]);
+    });
+
+    it("가입하면 onSignedUp을 결과와 입력으로 한 번 부른다", async () => {
+      stubDocumentCookie();
+      reply(() =>
+        success({
+          accessToken: jwtExpiringIn(600_000),
+          refreshToken: "refresh-1",
+          newUser: true,
+        }),
+      );
+      const onSignedUp = vi.fn();
+      const input = { signupToken: "signup-1", agreements: { AGE_14: true } };
+      await run(
+        authMutations.signup(queryClient, onSignedUp),
+        queryClient,
+        input,
+      );
+      expect(onSignedUp).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ status: "SIGNED_IN", newUser: true }),
+        input,
+      );
+    });
+
+    it("탈퇴에 실패하면 success: false로 보낸다", async () => {
+      expect(
+        await eventsOf("withdraw", failure(503, "INTERNAL_SERVER_ERROR")),
+      ).toEqual([
+        {
+          name: "account_delete",
+          props: { success: false },
+          sameDevice: true,
+          signedIn: true,
+        },
+      ]);
+    });
   });
 
   it("로그아웃이 5xx로 실패하면 쿠키와 캐시를 그대로 둔다", async () => {

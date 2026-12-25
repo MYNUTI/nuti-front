@@ -8,6 +8,7 @@ import { ListRow } from "@/components/common/list-row";
 import { ConfirmSheet } from "@/components/common/sheet";
 import { Toast } from "@/components/common/toast";
 import { ensureAnonymousId } from "@/lib/api/identity";
+import { logEvent } from "@/lib/logging/track";
 
 /*
  * 5-10b 이 기기의 기록 삭제 요청(【최종】). 5-10 처리방침 맨 아래 · 5-5 설정(로그인 전)의 줄을 누르면 그 화면 위에 뜬다.
@@ -40,6 +41,7 @@ function DeviceDeleteSheet({
     try {
       // https가 아니면 navigator.clipboard 자체가 없다(타입은 늘 있다고 본다)
       await navigator.clipboard.writeText(deviceId);
+      logEvent("device_id_copy", { screen: "5-10b" });
     } catch {
       // 【최종】 메모: 브라우저가 복사를 막으면 번호를 길게 눌러 고르게 한다(번호는 select-all)
       message = "복사하지 못했어요. 길게 눌러 복사해 주세요.";

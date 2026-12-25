@@ -76,7 +76,7 @@ export function ConsentScreen({
   const preview = previewLoggedIn && !signedIn;
   const loggedIn = signedIn || preview;
   const mine = useMyConsents({ enabled: signedIn });
-  const change = useChangeConsent();
+  const change = useChangeConsent("5-5b");
   const [previewConsents, setPreviewConsents] = useState(PREVIEW_CONSENTS);
   const pending = change.isPending ? change.variables : undefined;
   const server = mine.data ? toConsents(mine.data) : null;

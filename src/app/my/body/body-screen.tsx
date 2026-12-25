@@ -134,8 +134,10 @@ export function BodyScreen({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
-  const changeConsent = useChangeConsent();
-  const saveBody = useSaveBodyProfile();
+  const changeConsent = useChangeConsent("5-7");
+  const saveBody = useSaveBodyProfile(
+    accountMode === "signup" ? "5-7" : "5-7b",
+  );
   const busy = changeConsent.isPending || saveBody.isPending;
   // 실제 화면은 계정 상태(동의 · 저장한 값)가 바뀌면 모양도 따라 바뀐다. 미리보기만 동의하면 화면 안에서 input으로 바꾼다
   const [previewMode, setPreviewMode] = useState(accountMode);

@@ -1,4 +1,7 @@
 import type { Goal } from "@/lib/goal/types";
+import type { LoginEntry } from "@/lib/auth/progress";
+import type { LoginProvider } from "@/lib/auth/types";
+import type { OptionalConsentItemCode } from "@/lib/consent/types";
 import type { ReportType } from "@/lib/contribution/types";
 import type { BarcodeScan, GradeLetter } from "@/lib/product/types";
 import type { ScanSource } from "@/lib/scan/types";
@@ -164,6 +167,27 @@ export type AppEventProps = {
     failed: number;
   };
   report_submit: { reasons: ReportType[] };
+  /** entry는 5-1 알림 띠의 「로그인」에서 시작했을 때만 */
+  login_complete: {
+    provider: LoginProvider;
+    new_user: boolean;
+    entry?: LoginEntry;
+  };
+  signup_consent: { marketing: boolean; body_profile: boolean };
+  /** 옮긴 기록이 있을 때만. merged는 이미 있던 계정에 합쳤는지(처음 가입이면 false) */
+  record_merge: {
+    saved_products: number;
+    goals: number;
+    history: number;
+    analysis_requests: number;
+    reports: number;
+    merged: boolean;
+  };
+  consent_change: { item: OptionalConsentItemCode; agreed: boolean };
+  account_delete: { success: boolean };
+  notification_menu_tap: { logged_in: boolean };
+  /** 동의문 판은 서버가 알려 줄 때만 */
+  body_profile_consent: { document_version?: string };
   /** 「○○로 보기」로 미리 보기를 켤 때만(내 목표로 돌아올 때는 보내지 않음). 목표 값은 goal_set처럼 우리 서버에만 남긴다 */
   // from_goal은 보이던 기준이다. 목표를 고른 적이 없으면 기본 기준(다이어트)이 들어간다
   goal_preview_tap: { from_goal: Goal; to_goal: Goal; grade_changed: boolean };
