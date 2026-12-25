@@ -2,6 +2,7 @@ import { MutationObserver, QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/lib/api/client";
 import { contributionMutations } from "@/lib/contribution/queries";
+import type { ReportInput } from "@/lib/contribution/types";
 import { meKeys } from "@/lib/me/keys";
 import { stubDocumentCookie, stubWebLocks } from "@/test/browser";
 import { mockAdapter, success } from "@/test/http";
@@ -34,10 +35,13 @@ describe("contributionMutations.requestAnalysis", () => {
     queryClient.setQueryData(meKeys.summary(), {});
     queryClient.setQueryData(meKeys.contributions(), {});
 
+    const onSent = vi.fn();
     await new MutationObserver(
       queryClient,
-      contributionMutations.requestAnalysis(queryClient),
+      contributionMutations.requestAnalysis(queryClient, onSent),
     ).mutate({ type: "NEW_PRODUCT", keyword: "두유" });
+
+    expect(onSent).toHaveBeenCalledOnce();
 
     expect(queryClient.getQueryState(meKeys.summary())?.isInvalidated).toBe(
       true,
@@ -72,10 +76,14 @@ describe("contributionMutations.reportProduct", () => {
     const queryClient = new QueryClient();
     queryClient.setQueryData(meKeys.contributions(), {});
 
+    const input: ReportInput = { productId: "7", reportTypes: ["NUTRITION"] };
+    const onSent = vi.fn();
     await new MutationObserver(
       queryClient,
-      contributionMutations.reportProduct(queryClient),
-    ).mutate({ productId: "7", reportTypes: ["NUTRITION"] });
+      contributionMutations.reportProduct(queryClient, onSent),
+    ).mutate(input);
+
+    expect(onSent).toHaveBeenCalledExactlyOnceWith(input);
 
     expect(
       queryClient.getQueryState(meKeys.contributions())?.isInvalidated,

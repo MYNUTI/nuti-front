@@ -9,6 +9,7 @@ import { BottomSheet } from "@/components/common/sheet";
 import { TextField } from "@/components/common/text-field";
 import { IconImage } from "@/components/icons";
 import { useReportProduct } from "@/lib/contribution/queries";
+import { logEvent } from "@/lib/logging/track";
 import { cn } from "@/lib/utils";
 
 import {
@@ -32,6 +33,7 @@ import {
  */
 
 export function ReportSheet({
+  screen,
   productId,
   barcode,
   open,
@@ -39,6 +41,8 @@ export function ReportSheet({
   onSent,
   failPreview = false,
 }: {
+  /** 시트를 연 화면 코드(이벤트 `report_submit`) */
+  screen: string;
   /** 상세 경로와 같은 문자열 ID. 없으면 서버로 보내지 않는다(화면을 API에 연결하기 전) */
   productId?: string;
   /** 바코드로 찾은 제품이면 그 바코드(운영자가 바코드 연결이 틀렸는지 본다) */
@@ -74,7 +78,9 @@ export function ReportSheet({
   const [failed, setFailed] = useState<string | null>(null);
   // 서버로 보내지 않을 때 같은 내용을 다시 보내면 「이미 보내 주신 내용이에요」(디자인 메모). 이 시트에서 보낸 것만 기억한다
   const [sent, setSent] = useState<string[]>([]);
-  const report = useReportProduct();
+  const report = useReportProduct(({ reportTypes }) =>
+    logEvent("report_submit", { screen, props: { reasons: reportTypes } }),
+  );
 
   const reset = () => {
     setPicked(new Set());

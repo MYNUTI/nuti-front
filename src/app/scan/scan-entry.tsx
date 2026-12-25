@@ -7,7 +7,7 @@ import { detectCameraPlace } from "@/components/scan/camera-place";
 import { consumeHandoff, scanHandoffUrl } from "@/components/scan/scan-handoff";
 import { ScanStage } from "@/components/scan/scan-stage";
 import { readDeviceGoal } from "@/lib/goal/device";
-import { logScanEvent } from "@/lib/logging/track";
+import { logEvent, logScanEvent } from "@/lib/logging/track";
 import {
   forgetCameraAllowed,
   isCameraAllowedBefore,
@@ -28,8 +28,13 @@ import { CameraPermission } from "./camera-permission";
  */
 type Step =
   | { name: "checking" | "ask" }
-  /** 3-1. inApp: 앱 안 브라우저라 막지 않고 카메라를 열어 본다(SCAN_005) */
-  | { name: "scan"; inApp?: { externalUrl: string | null } }
+  /** 3-1. inApp: 앱 안 브라우저라 막지 않고 카메라를 열어 본다(SCAN_005). primed: 0-3 권한 안내에서 왔다 */
+  | {
+      name: "scan";
+      /** alreadyDenied: 들어올 때 이미 권한이 꺼져 있었다 */
+      inApp?: { externalUrl: string | null; alreadyDenied: boolean };
+      primed?: boolean;
+    }
   /** 0-3x. stillOff: 「카메라 다시 켜기」를 눌렀는데 아직 꺼져 있음 */
   | { name: "denied"; stillOff?: boolean }
   /** 0-3x의 카메라 없이 찾기. 카메라가 꺼진 채로 스캔 화면의 사진·번호 입력을 쓴다 */
@@ -53,6 +58,15 @@ function queryCamera(): Promise<PermissionState | "unknown"> {
     (status) => status.state,
     () => "unknown" as const,
   );
+}
+
+/** 카메라를 켜는 창에서 거부했다 */
+function logCameraDenied(primed: boolean) {
+  logScanEvent({ result: "PERMISSION_DENIED", surface: "3-1" });
+  logEvent("permission_denied", {
+    screen: "3-1",
+    props: { type: "camera", primed },
+  });
 }
 
 export function ScanEntry({
@@ -102,6 +116,7 @@ export function ScanEntry({
         setStep({
           name: "scan",
           inApp: {
+            alreadyDenied: state === "denied",
             externalUrl: place.openExternal
               ? place.openExternal(
                   scanHandoffUrl(window.location.origin, readDeviceGoal()),
@@ -147,7 +162,11 @@ export function ScanEntry({
     case "checking":
       return null;
     case "ask":
-      return <CameraPermission onAllow={() => setStep({ name: "scan" })} />;
+      return (
+        <CameraPermission
+          onAllow={() => setStep({ name: "scan", primed: true })}
+        />
+      );
     case "denied":
       return (
         <CameraOff
@@ -194,16 +213,15 @@ export function ScanEntry({
                 ? undefined
                 : step.inApp
                   ? // 앱 안 브라우저는 거부여도 0-3x가 아니라 홈 위 시트(inApp.onCameraFail)라 로그만 남긴다
-                    () =>
-                      logScanEvent({
-                        result: "PERMISSION_DENIED",
-                        surface: "3-1",
-                      })
+                    step.inApp.alreadyDenied
+                    ? () =>
+                        logScanEvent({
+                          result: "PERMISSION_DENIED",
+                          surface: "3-1",
+                        })
+                    : () => logCameraDenied(false)
                   : () => {
-                      logScanEvent({
-                        result: "PERMISSION_DENIED",
-                        surface: "3-1",
-                      });
+                      logCameraDenied(!!step.primed);
                       forgetCameraAllowed();
                       // 「카메라 다시 켜기」로 열었다가 다시 거부되면 「아직 꺼져 있어요」(권한 상태를 읽을 수 없는 브라우저)
                       setStep({ name: "denied", stillOff: retried });

@@ -1,5 +1,7 @@
 import type { Goal } from "@/lib/goal/types";
-import type { GradeLetter } from "@/lib/product/types";
+import type { ReportType } from "@/lib/contribution/types";
+import type { BarcodeScan, GradeLetter } from "@/lib/product/types";
+import type { ScanSource } from "@/lib/scan/types";
 import type {
   IngredientChip,
   NutrientFilter,
@@ -132,6 +134,36 @@ export type AppEventProps = {
   goal_set: { goal: Goal; from_screen: string };
   /** 0-4가 처음 뜬 때부터. 0-4를 거치지 않았으면 뺀다 */
   onboarding_complete: { total_elapsed_ms?: number };
+  /** 카메라를 켜는 창에서 거부했을 때만(이미 꺼진 채 들어온 것은 뺀다). primed는 바로 앞에 0-3 권한 안내를 봤는지 */
+  permission_denied: { type: "camera"; primed: boolean };
+  /** 체크 숫자가 맞는 바코드를 받은 방법 */
+  scan_path: { path: ScanSource };
+  /** seq는 세션 안 몇 번째 스캔(1부터), category는 중분류 코드(제품 하나일 때만), found는 우리 데이터에 제품이 있는지 */
+  scan_complete: {
+    seq: number;
+    category?: string;
+    found: boolean;
+    db_type: BarcodeScan["outcome"];
+  };
+  scan_not_found: { barcode: string; db_type: BarcodeScan["outcome"] };
+  /** input은 틀린 바코드 번호(GTIN-14) */
+  scan_checksum_fail: { input: string };
+  /** 20초 못 읽어 시트를 띄울 때. attempt_n은 3-1을 연 뒤 몇 번째 시트인지 */
+  scan_recognize_fail: { attempt_n: number };
+  barcode_candidate_answer: { answer: "yes" | "no" | "close" };
+  /** picked_rank는 1부터. 「목록에 없어요」면 not_listed */
+  barcode_multi_pick: { picked_rank: number } | { not_listed: true };
+  /** 이름 요청만 있다(사진은 기여 API가 생기면) */
+  contribute_submit: { type: "name" };
+  /** 상태별 줄 수 */
+  contribution_list_view: {
+    analyzing: number;
+    checking: number;
+    done: number;
+    rejected: number;
+    failed: number;
+  };
+  report_submit: { reasons: ReportType[] };
   /** 「○○로 보기」로 미리 보기를 켤 때만(내 목표로 돌아올 때는 보내지 않음). 목표 값은 goal_set처럼 우리 서버에만 남긴다 */
   // from_goal은 보이던 기준이다. 목표를 고른 적이 없으면 기본 기준(다이어트)이 들어간다
   goal_preview_tap: { from_goal: Goal; to_goal: Goal; grade_changed: boolean };
