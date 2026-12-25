@@ -19,6 +19,11 @@ export function shouldLogSearch(query: string) {
   return pending === query || documentEntry;
 }
 
+/** 다른 말로 다시 찾아 새 결과로 가는 중인지 */
+export function isSearchPending() {
+  return pending !== null;
+}
+
 /** 결과 화면이 붙은 뒤 한 번 부른다. 다음에 붙는 결과 화면(뒤로 · 앞으로)은 로그를 보내지 않는다 */
 export function settleSearchLog(query: string) {
   documentEntry = false;

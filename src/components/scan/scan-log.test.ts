@@ -7,7 +7,9 @@ const logEvent = vi.hoisted(() => vi.fn());
 const logScanEvent = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/logging/track", () => ({ logEvent, logScanEvent }));
 
-const { logChecksumFail, logScanComplete } = await import("./scan-log");
+const { logChecksumFail, logRecognizeFail, logScanComplete } =
+  await import("./scan-log");
+const { forgetOnboardingCompleted } = await import("@/lib/onboarding/storage");
 
 const missing: BarcodeScan = { outcome: "NOT_FOUND", barcode: "0880" };
 const multiple: BarcodeScan = {
@@ -24,8 +26,39 @@ describe("logScanComplete", () => {
   beforeEach(() => {
     logEvent.mockClear();
     logScanEvent.mockClear();
-    stubLocalStorage();
+    stubLocalStorage({ nuti_first_scan_done: "1" });
     stubDocumentCookie();
+  });
+
+  describe("이 기기의 첫 스캔", () => {
+    const fallbacks = () =>
+      logEvent.mock.calls
+        .filter(([name]) => name === "onboarding_fallback")
+        .map(([, { props }]) => props.type);
+    beforeEach(() => {
+      stubLocalStorage();
+      forgetOnboardingCompleted();
+    });
+
+    it("데이터에 없으면 not_found를 한 번만 남긴다", () => {
+      logScanComplete(missing);
+      logScanComplete(missing);
+      logRecognizeFail(1);
+      expect(fallbacks()).toEqual(["not_found"]);
+    });
+
+    it("못 읽으면 recognize_fail을 한 번만 남긴다", () => {
+      logRecognizeFail(1);
+      logRecognizeFail(2);
+      expect(fallbacks()).toEqual(["recognize_fail"]);
+    });
+
+    it("첫 스캔이 성공했으면 뒤에 실패해도 남기지 않는다", () => {
+      logScanComplete(multiple);
+      logScanComplete(missing);
+      logRecognizeFail(1);
+      expect(fallbacks()).toEqual([]);
+    });
   });
 
   it("데이터에 없는 바코드면 scan_not_found도 남긴다", () => {

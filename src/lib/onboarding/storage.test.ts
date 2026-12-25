@@ -88,9 +88,9 @@ describe("첫 실행 시각", () => {
     stubLocalStorage();
     vi.useFakeTimers();
     expect(firstRunElapsedMs()).toBeUndefined();
-    rememberFirstRun();
+    expect(rememberFirstRun()).toBe(true);
     vi.advanceTimersByTime(3_000);
-    rememberFirstRun();
+    expect(rememberFirstRun()).toBe(false);
     vi.advanceTimersByTime(2_000);
     expect(firstRunElapsedMs()).toBe(5_000);
     forgetOnboardingCompleted();

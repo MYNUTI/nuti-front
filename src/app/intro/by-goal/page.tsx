@@ -6,6 +6,7 @@ import { TopBar } from "@/components/common/top-bar";
 
 import { IntroLayout } from "../intro-layout";
 import { LeaveIfGoal } from "../leave-if-goal";
+import { OnboardingAbandon } from "../onboarding-abandon";
 
 export const metadata: Metadata = { title: "서비스 소개" };
 
@@ -14,6 +15,7 @@ export default function Page() {
   return (
     <>
       <LeaveIfGoal />
+      <OnboardingAbandon screen="0-4b" />
       <IntroLayout
         top={<TopBar left={<BackButton fallbackHref="/intro" />} />}
         visual={

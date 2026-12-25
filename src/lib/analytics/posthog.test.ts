@@ -102,6 +102,32 @@ describe("maskNetworkRequest", () => {
 });
 
 describe("sanitizeEvent", () => {
+  it("주소에서 뽑은 유입 표시 · 광고 클릭 번호 · 검색어를 지운다", () => {
+    const result = sanitizeEvent(
+      event(
+        "$pageview",
+        {
+          utm_source: "instagram",
+          $session_entry_utm_campaign: "c1",
+          fbclid: "f1",
+          $session_entry_gclid: null,
+          ph_keyword: "당뇨 두유",
+          $session_entry_ph_keyword: "당뇨 두유",
+          $search_engine: "google",
+          $pathname: "/intro",
+        },
+        {
+          $set_once: { $initial_utm_source: "instagram", $initial_gclid: "g" },
+        },
+      ),
+    );
+    expect(result?.properties).toEqual({
+      $search_engine: "google",
+      $pathname: "/intro",
+    });
+    expect(result?.$set_once).toEqual({});
+  });
+
   it("주소 칸 전부(속성 · $set · $set_once)의 「?」 뒤를 뺀다", () => {
     const result = sanitizeEvent(
       event(

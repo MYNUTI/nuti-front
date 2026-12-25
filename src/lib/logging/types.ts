@@ -127,6 +127,9 @@ export type AppEventName =
   // 세션
   | "session_end";
 
+/** 2-4b에서 고른 행동. correct는 바꿔 찾을 말, contribute는 요청 · 영양성분표 찍기, category는 같은 종류의 비슷한 제품 */
+export type ZeroResultAction = "correct" | "contribute" | "category" | "exit";
+
 /**
  * 이벤트별 속성(기능명세 LOG_002). 서버는 `props`를 검사하지 않고 그대로 저장해, 이름이 틀려도 오류가 나지 않는다.
  * 추천순 · 인기순 계산이 `product_id` · `removed` · `view_id` · `dwell_ms`를 이 이름으로 읽는다(백엔드
@@ -135,6 +138,23 @@ export type AppEventName =
 export type AppEventProps = {
   /** from_screen은 목표를 고른 화면 코드. 목표 값은 우리 서버에만 남기고 GA · PostHog에는 보내지 않는다(LOG_001) */
   goal_set: { goal: Goal; from_screen: string };
+  /** source는 `visitSource` */
+  onboarding_start: { source: string };
+  /** 본 가이드 장 */
+  onboarding_step: { screen: "2-1g-1" | "2-1g-2" };
+  /** elapsed_ms는 0-4가 처음 뜬 때부터. 0-4를 거치지 않았으면 뺀다 */
+  onboarding_abandon: { last_screen: string; elapsed_ms?: number };
+  /** 이 기기의 첫 스캔이 실패했을 때만 */
+  onboarding_fallback: { type: "not_found" | "recognize_fail" };
+  search_zero_result: { query: string };
+  zero_result_next_action: { action: ZeroResultAction };
+  /** restored는 홈 안내 줄로 다시 연 것(true), 7일이 지나 지운 것(false) */
+  compare_tray_expired: { n_products: number; restored: boolean };
+  pwa_prompt_view: { platform: "android" | "ios" | "samsung" };
+  /** add 추가하기 · later 나중에 · ok 알겠어요 · dismiss 바깥 눌러 닫기 · install_cancel 설치 창에서 취소 */
+  pwa_prompt_action: {
+    action: "add" | "later" | "ok" | "dismiss" | "install_cancel";
+  };
   /** 0-4가 처음 뜬 때부터. 0-4를 거치지 않았으면 뺀다 */
   onboarding_complete: { total_elapsed_ms?: number };
   /** 카메라를 켜는 창에서 거부했을 때만(이미 꺼진 채 들어온 것은 뺀다). primed는 바로 앞에 0-3 권한 안내를 봤는지 */

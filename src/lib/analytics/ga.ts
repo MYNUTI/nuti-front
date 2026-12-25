@@ -49,7 +49,7 @@ export function toAnalyticsUrl(href: string): string {
   }
 }
 
-const UTM_PARAM = /^utm_(source|medium|campaign|term|content|id)$/;
+export const UTM_PARAM = /^utm_(source|medium|campaign|term|content|id)$/;
 
 /**
  * 저장소를 읽을 수 있는가. 못 읽는 브라우저(쿠키·사이트 데이터를 통째로 막음)는 켬 값을 기억할 수 없어,

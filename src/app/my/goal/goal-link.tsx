@@ -16,10 +16,12 @@ import { goalPickerHref } from "./next-path";
 export function GoalLink({
   fallback,
   className,
+  onClick,
 }: {
   /** 서버 렌더 · 고른 적이 없을 때 보일 목표. 서버가 쿠키로 읽은 목표를 넘기면 그려진 뒤 바뀌지 않는다 */
   fallback: Goal;
   className?: string;
+  onClick?: () => void;
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -30,6 +32,7 @@ export function GoalLink({
     <Link
       href={goalPickerHref(`${pathname}${query ? `?${query}` : ""}`)}
       className={className}
+      onClick={onClick}
     >
       목표: {GOAL_LABEL[goal]} <span aria-hidden>›</span>
     </Link>

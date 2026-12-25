@@ -9,6 +9,7 @@ import { FirstRun } from "./first-run";
 import { InAppBrowserSheet } from "./in-app-sheet";
 import { IntroLayout } from "./intro-layout";
 import { LeaveIfGoal } from "./leave-if-goal";
+import { OnboardingAbandon } from "./onboarding-abandon";
 
 export const metadata: Metadata = publicPage("/intro", {
   title: "서비스 소개",
@@ -62,6 +63,7 @@ export default function Page() {
       <InAppBrowserSheet />
       <LeaveIfGoal />
       <FirstRun />
+      <OnboardingAbandon screen="0-4" />
     </>
   );
 }

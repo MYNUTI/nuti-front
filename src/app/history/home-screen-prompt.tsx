@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { ConfirmSheet } from "@/components/common/sheet";
 import { StepList } from "@/components/common/step-list";
@@ -10,6 +10,9 @@ import {
   showInstallPrompt,
   subscribeInstallPrompt,
 } from "@/components/pwa/install-prompt";
+
+import { logEvent } from "@/lib/logging/track";
+import type { AppEventProps } from "@/lib/logging/types";
 
 import {
   afterClose,
@@ -87,6 +90,7 @@ export function HomeScreenPrompt({
 }) {
   const [platform, setPlatform] = useState<HomeScreenPlatform | null>(preview);
   const [open, setOpen] = useState(preview !== null);
+  const answered = useRef(false);
   // 설치 창 신호가 늦게 와도(주소로 바로 들어온 경우 등) 다시 판단한다
   const canPrompt = useSyncExternalStore(
     subscribeInstallPrompt,
@@ -110,19 +114,35 @@ export function HomeScreenPrompt({
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 브라우저에서만 알 수 있는 값으로 한 번 정한다
     setPlatform(detected);
     setOpen(true);
+    logEvent("pwa_prompt_view", {
+      screen: "4-1",
+      props: { platform: detected },
+    });
   }, [hasItems, preview, platform, canPrompt]);
 
   if (!platform) return null;
 
+  const act = (action: AppEventProps["pwa_prompt_action"]["action"]) => {
+    if (!preview)
+      logEvent("pwa_prompt_action", { screen: "4-1", props: { action } });
+  };
   const close = () => {
     setOpen(false);
     if (!preview) writeRecord(afterClose(readRecord(), Date.now()));
   };
 
+  const answer = (action: "add" | "later" | "ok") => {
+    answered.current = true;
+    act(action);
+  };
+
   const common = {
     open,
     onOpenChange: (next: boolean) => {
-      if (!next) close();
+      if (next) return;
+      // 버튼은 자기 동작을 먼저 부른 뒤 닫는다. 버튼 없이 닫혔으면 바깥(덮개 · Esc)이다
+      if (!answered.current) act("dismiss");
+      close();
     },
     title: "홈 화면에 마이뉴티를 추가할까요?",
     dismissible: true,
@@ -135,13 +155,16 @@ export function HomeScreenPrompt({
         description="다음부터 아이콘을 눌러 바로 열 수 있어요."
         cancelLabel="나중에"
         confirmLabel="추가하기"
+        onCancel={() => answer("later")}
         onConfirm={() => {
+          answer("add");
           // 누르면 시트가 닫히며(onOpenChange) 「나중에」처럼 한 번 센다. 설치 창은 이 누름 안에서 바로 띄워야 열린다.
           // 설치했으면 다시 띄우지 않게 남기고, 취소했으면 센 것 그대로(메모: 설치 창 취소도 14일)
           void showInstallPrompt().then(
             (outcome) => {
               if (outcome === "accepted" && !preview)
                 writeRecord({ ...readRecord(), installed: true });
+              if (outcome === "dismissed") act("install_cancel");
             },
             // 설치 창을 못 띄우면(브라우저가 막음) 「나중에」와 같다 — 이미 센 뒤라 할 일이 없다
             () => {},
@@ -160,6 +183,7 @@ export function HomeScreenPrompt({
       }
       cancelLabel="알겠어요"
       cancelKind="primary"
+      onCancel={() => answer("ok")}
     >
       <div className="-mx-5">
         <StepList steps={STEPS[platform]} />

@@ -23,6 +23,15 @@ describe("검색 로그 시점", () => {
     expect(log.shouldLogSearch("프로틴바")).toBe(false);
   });
 
+  it("다른 말로 찾아 새 결과가 붙기 전까지만 찾는 중이다", async () => {
+    const log = await fresh();
+    expect(log.isSearchPending()).toBe(false);
+    log.markSearchLog("두유");
+    expect(log.isSearchPending()).toBe(true);
+    log.settleSearchLog("두유");
+    expect(log.isSearchPending()).toBe(false);
+  });
+
   it("값을 읽기만 해서 두 번 물어도 같다", async () => {
     const log = await fresh();
     log.settleSearchLog("처음");

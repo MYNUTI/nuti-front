@@ -1,11 +1,13 @@
 import { useSyncExternalStore } from "react";
 
+import { logEvent } from "@/lib/logging/track";
+
 /*
  * 비교함(담은 제품 목록). 3-2·3-4에서 담고 3-5에서 비교한다. 서버에 비교함 API가 없어 브라우저(localStorage)에
  * 계속 저장한다(2026-11-21 결정 — 앱을 다시 열어도 남아 홈 「담아 둔 비교함이 있을 때」로 이어진다).
  * 비교 화면은 id만 쓰고, 이름·사진은 비교함 바를 서버 조회 없이 그리려고 같이 둔다.
  * 담은 시각(addedAt)은 홈 「담아 둔 비교함」(담은 지 24시간)을 계산하려고 저장소가 넣는다.
- * 비교함은 기기에 7일 둔다(COMP_005). 담은 지 7일이 지난 제품은 읽을 때 빼고, 다음에 저장할 때 저장소에서도 빠진다.
+ * 비교함은 기기에 7일 둔다(COMP_005). 담은 지 7일이 지난 제품은 읽을 때 빼고, 비교함을 쓰는 화면이 붙을 때 저장소에서 지운다(`dropExpired`).
  * 같은 원문은 다시 읽지 않아(스냅샷을 같게 두려는 캐시) 화면을 열어 둔 동안 7일이 지나면 다음 변경이나 새로 열 때 빠진다.
  */
 export const COMPARE_MAX = 4;
@@ -161,8 +163,32 @@ function clearOldKey() {
   }
 }
 
+/**
+ * 담은 지 7일이 지난 제품을 저장소에서 지우고 `compare_tray_expired`를 보낸다. 지우므로 같은 제품을 두 번 세지 않는다.
+ * 읽을 때(그리는 중)가 아니라 구독할 때 한다
+ */
+function dropExpired() {
+  try {
+    const value: unknown = JSON.parse(
+      localStorage.getItem(STORAGE_KEY) ?? "[]",
+    );
+    const items = Array.isArray(value) ? value.filter(isItem) : [];
+    const now = Date.now();
+    const kept = items.filter((item) => now - item.addedAt < COMPARE_KEEP_MS);
+    if (kept.length === items.length) return;
+    if (kept.length === 0) localStorage.removeItem(STORAGE_KEY);
+    else localStorage.setItem(STORAGE_KEY, JSON.stringify(kept));
+    logEvent("compare_tray_expired", {
+      props: { n_products: items.length - kept.length, restored: false },
+    });
+  } catch {
+    // 저장소를 못 쓰거나 값이 깨졌으면 지울 것이 없다
+  }
+}
+
 export function subscribeCompare(onChange: () => void) {
   clearOldKey();
+  dropExpired();
   const onStorage = (event: StorageEvent) => {
     if (event.key === STORAGE_KEY || event.key === null) onChange();
   };

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { UTM_PARAM } from "@/lib/analytics/ga";
 import { readServerDeviceGoal } from "@/lib/goal/device.server";
 
 /*
@@ -10,7 +11,8 @@ import { readServerDeviceGoal } from "@/lib/goal/device.server";
  * 「언제」), 목표를 고른 기기는 2-1 홈으로 보낸다. 목표는 1-5 · 5-2에서 고를 때 쿠키에 저장된다
  */
 export default async function Page({ searchParams }: PageProps<"/">) {
-  const { code, state, provider, error } = await searchParams;
+  const params = await searchParams;
+  const { code, state, provider, error } = params;
   if (
     typeof provider === "string" &&
     (typeof code === "string" || typeof error === "string")
@@ -20,5 +22,10 @@ export default async function Page({ searchParams }: PageProps<"/">) {
     if (typeof state === "string") callback.set("state", state);
     redirect(`/login/callback?${callback}`);
   }
-  redirect((await readServerDeviceGoal()) ? "/home" : "/intro");
+  // 광고 · 링크 표시는 넘겨야 들어온 곳(`onboarding_start`의 source · GA)을 안다
+  const utm = new URLSearchParams();
+  for (const [key, value] of Object.entries(params))
+    if (UTM_PARAM.test(key) && typeof value === "string") utm.set(key, value);
+  const query = utm.size > 0 ? `?${utm}` : "";
+  redirect(`${(await readServerDeviceGoal()) ? "/home" : "/intro"}${query}`);
 }

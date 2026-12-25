@@ -30,7 +30,11 @@ import {
 import { ScanMessageSheet } from "@/components/scan/scan-result-sheet";
 import { ScanNoScoreSheet } from "@/components/scan/scan-no-score-sheet";
 import { ReportSheet } from "@/components/product/report-sheet";
-import { logChecksumFail, logScanComplete } from "@/components/scan/scan-log";
+import {
+  logChecksumFail,
+  logRecognizeFail,
+  logScanComplete,
+} from "@/components/scan/scan-log";
 import { isRequestedHere } from "@/components/scan/requested-gtins";
 import {
   clearPendingGtin,
@@ -531,12 +535,8 @@ export function ScanStage({
                   onSlow={() => setSlow(true)}
                   onMiss={() => {
                     setMissOpen(true);
-                    logScanEvent({ result: "SCAN_FAIL", surface: "3-1" });
                     missCount.current += 1;
-                    logEvent("scan_recognize_fail", {
-                      screen: "3-1",
-                      props: { attempt_n: missCount.current },
-                    });
+                    logRecognizeFail(missCount.current);
                   }}
                 />
               )}
