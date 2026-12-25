@@ -23,6 +23,7 @@ import { ProductLink } from "@/components/common/product-link";
 
 import type { Goal } from "@/lib/goal/types";
 
+import { logAlternativeTap } from "../../alternative-log";
 import { MorePages, useBetterPages } from "../better-pages";
 
 type Current = CompareItem & {
@@ -48,7 +49,7 @@ export function PickList({
   /** 「다이어트 목표로, 지금 제품과 100g당 값을 비교했어요」 */
   basis: string;
 }) {
-  const { items, query } = useBetterPages(productId, goal);
+  const { items, query, currentGrade } = useBetterPages(productId, goal);
   // 단종 1위면 더 높은 제품이 아니라 다음 순위 제품이다(RSLT_010, 3-4 전체와 같은 문구)
   const nextRank = query.data?.pages[0]?.nextRank ?? false;
   const compare = useCompare();
@@ -142,6 +143,9 @@ export function PickList({
                 />
                 <ProductLink
                   href={`/product/${item.id}`}
+                  onClick={() =>
+                    logAlternativeTap("3-4", currentGrade, item.band)
+                  }
                   className="flex min-w-0 flex-1 items-center gap-3"
                 >
                   <PickThumb src={item.image} />
@@ -167,6 +171,7 @@ export function PickList({
 
       {compare.length > 0 && (
         <CompareBar
+          screen="3-4"
           items={compare}
           onTooFew={() => showToast("비교하려면 하나 더 담아 주세요")}
           className="bottom-0 pb-[max(var(--safe-bottom),12px)]"

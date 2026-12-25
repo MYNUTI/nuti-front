@@ -7,6 +7,7 @@ import { CheckboxMark } from "@/components/common/check-mark";
 import { Chip } from "@/components/common/chip";
 import { TopBarButton } from "@/components/common/top-bar";
 import { IconSearch } from "@/components/icons";
+import { logEvent } from "@/lib/logging/track";
 import { cn } from "@/lib/utils";
 
 import { NO_FILTERS, type RankingChip, type RankingFilters } from "./model";
@@ -141,6 +142,12 @@ export function CriteriaRow({ lines }: { lines: [string, string | null] }) {
       </p>
       <Link
         href="/grade-guide"
+        onClick={() =>
+          logEvent("grade_criteria_view", {
+            screen: "2-2",
+            props: { entry: "ranking" },
+          })
+        }
         className="shrink-0 font-medium whitespace-nowrap text-brand-link"
       >
         점수 기준 보기 <span aria-hidden>›</span>

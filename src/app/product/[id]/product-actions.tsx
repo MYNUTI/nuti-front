@@ -223,6 +223,10 @@ export function ShareButton({ path, title }: { path: string; title: string }) {
     if (navigator.share) {
       try {
         await navigator.share({ title, url });
+        logEvent("result_share", {
+          screen: "3-2",
+          props: { method: "share_sheet" },
+        });
         if (previewing)
           showToast({ message: "받는 사람의 목표 기준으로 보여요" });
         return;
@@ -246,6 +250,7 @@ export function ShareButton({ path, title }: { path: string; title: string }) {
       });
       return;
     }
+    logEvent("result_share", { screen: "3-2", props: { method: "copy" } });
     showToast({
       message: previewing
         ? "주소를 복사했어요. 받는 사람의 목표 기준으로 보여요"
@@ -308,6 +313,7 @@ export function ProductBottomBar({
       {count > 0 && (
         // 아래 고정 줄(위 선 1 + 위 여백 12 + 버튼 52 + 아래 여백) 바로 위에 붙인다. 바 높이 61 = 선 1 + 12 + 버튼 44 + 4
         <CompareBar
+          screen="3-2"
           items={compare}
           onTooFew={() =>
             showToast({ message: "비교하려면 하나 더 담아 주세요" })

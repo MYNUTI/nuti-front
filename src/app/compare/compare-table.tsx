@@ -36,6 +36,7 @@ import {
 import { isRejectedByServer } from "@/lib/api/errors";
 import { useDeviceGoal } from "@/lib/goal/device";
 import type { Goal } from "@/lib/goal/types";
+import { logEvent } from "@/lib/logging/track";
 import { productQueries } from "@/lib/product/queries";
 import { cn } from "@/lib/utils";
 import { ProductLink } from "@/components/common/product-link";
@@ -148,6 +149,13 @@ export function CompareTable({
     for (const child of el.children) observer.observe(child);
     return () => observer.disconnect();
   }, [products.length]);
+
+  useEffect(() => {
+    const count = readCompare().length;
+    // 비었으면 홈으로 보내 비교 화면을 본 것이 아니다
+    if (count > 0)
+      logEvent("compare_view", { screen: "3-5", props: { n_products: count } });
+  }, []);
 
   const empty = client && compare.length === 0;
   // 비우기로 비었을 때는 들어온 화면으로 가는 중이라 홈으로 보내지 않는다

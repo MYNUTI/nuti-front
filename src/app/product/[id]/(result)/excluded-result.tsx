@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { Button } from "@/components/common/button";
+import { logEvent } from "@/lib/logging/track";
 import { EmptyState } from "@/components/common/empty-state";
 import { ProductHero } from "@/components/common/product-hero";
 import { SectionHeader } from "@/components/common/section-header";
@@ -94,6 +95,12 @@ export function ExcludedResultView({
                 {/* 【최종】 메모: → 5-4 점수는 어떻게 매기나(「점수를 매기지 않는 카테고리」 줄 — 5-4 그림의 제목) */}
                 <Link
                   href="/grade-guide#score-excluded"
+                  onClick={() =>
+                    logEvent("grade_criteria_view", {
+                      screen: "3-2",
+                      props: { entry: "result" },
+                    })
+                  }
                   className="flex items-center text-[14px] leading-5 font-medium text-text-sub"
                 >
                   점수 기준 보기

@@ -132,6 +132,13 @@ export type AppEventProps = {
   goal_set: { goal: Goal; from_screen: string };
   /** 0-4가 처음 뜬 때부터. 0-4를 거치지 않았으면 뺀다 */
   onboarding_complete: { total_elapsed_ms?: number };
+  /** 「○○로 보기」로 미리 보기를 켤 때만(내 목표로 돌아올 때는 보내지 않음). 목표 값은 goal_set처럼 우리 서버에만 남긴다 */
+  // from_goal은 보이던 기준이다. 목표를 고른 적이 없으면 기본 기준(다이어트)이 들어간다
+  goal_preview_tap: { from_goal: Goal; to_goal: Goal; grade_changed: boolean };
+  /** 5-4로 가는 링크를 누른 곳. 명세의 `home`은 홈에 링크가 없어 보내지 않는다 */
+  grade_criteria_view: { entry: "result" | "ranking" | "my" };
+  /** 공유 창을 닫았거나 복사하지 못했으면 보내지 않는다 */
+  result_share: { method: "share_sheet" | "copy" };
   /** sort_version은 서버가 목록과 함께 준 정렬 규칙 판(SRCH_010) */
   search_use: { query: string; result_count: number; sort_version: number };
   /** rank는 1부터. 맨 위 한 칸(이름이 같은 제품)도 센다 */
@@ -162,6 +169,14 @@ export type AppEventProps = {
   };
   /** n_products는 담거나 뺀 뒤의 수 */
   compare_add: { product_id: number; n_products: number; removed: boolean };
+  /** 바가 있는 화면을 열거나 바가 새로 나타날 때 한 번(랭킹은 중분류를 옮기면 다시). 떠 있는 동안 담은 수가 바뀌어도 다시 보내지 않는다 */
+  compare_bar_view: { n_products: number };
+  compare_view: { n_products: number };
+  /** 내 목표 기준 등급. from은 보던 제품, to는 누른 제품 */
+  alternative_tap: {
+    from_grade: GradeLetter | null;
+    to_grade: GradeLetter | null;
+  };
   product_save: {
     product_id: number;
     from_screen: string;

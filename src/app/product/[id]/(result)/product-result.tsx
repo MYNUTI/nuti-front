@@ -14,6 +14,8 @@ import { IconChevronRight } from "@/components/icons";
 import { useProductDetail } from "@/lib/product/queries";
 import type { Alternative } from "@/lib/product/types";
 import { cn } from "@/lib/utils";
+import { logEvent } from "@/lib/logging/track";
+import { logAlternativeTap } from "../alternative-log";
 import { scoreRankingHref } from "@/app/ranking/format";
 
 import type { CoupangPrice, Goal, GoalView } from "../model";
@@ -180,7 +182,11 @@ export function ProductResultView({
         <div className="flex gap-2.5 overflow-x-auto px-5 pt-1 pb-6">
           {/* 【최종】 메모 · COMP_001: 사진 카드 3장, 나머지는 「전체」 */}
           {product.better.slice(0, 3).map((p) => (
-            <ProductCard key={p.id} product={p} />
+            <ProductCard
+              key={p.id}
+              product={p}
+              onClick={() => logAlternativeTap("3-2", grade, p.band)}
+            />
           ))}
         </div>
       </section>
@@ -259,6 +265,12 @@ export function ProductResultView({
                   {/* 디자인 메모: 점수 기준 보기 › → 5-4 */}
                   <Link
                     href="/grade-guide"
+                    onClick={() =>
+                      logEvent("grade_criteria_view", {
+                        screen: "3-2",
+                        props: { entry: "result" },
+                      })
+                    }
                     className="flex items-center text-[13px] leading-5 font-medium text-text-sub"
                   >
                     점수 기준 보기
@@ -306,6 +318,17 @@ export function ProductResultView({
                   {views[otherGoal] && (
                     <PreviewLink
                       href={productHref(`preview=${otherGoal}`)}
+                      onClick={() =>
+                        logEvent("goal_preview_tap", {
+                          screen: "3-2",
+                          props: {
+                            from_goal: API_GOAL[goal],
+                            to_goal: API_GOAL[otherGoal],
+                            grade_changed:
+                              grade !== data.goals?.[API_GOAL[otherGoal]].grade,
+                          },
+                        })
+                      }
                       className="flex h-9 items-center rounded-full border border-line-strong bg-bg-page px-3.5 text-body2-medium text-text-strong"
                     >
                       {OTHER_GOAL_LABEL[goal]}

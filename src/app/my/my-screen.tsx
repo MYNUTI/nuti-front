@@ -11,6 +11,7 @@ import { Toast } from "@/components/common/toast";
 import { TopBar, TopBarButton } from "@/components/common/top-bar";
 import { IconChevronRight, IconSearch, IconSettings } from "@/components/icons";
 
+import { logEvent } from "@/lib/logging/track";
 import type { Goal, MyAccount, MyInfo } from "./_fixtures";
 import { useIsLoggedIn } from "@/lib/auth/session";
 import { useBodyProfile } from "@/lib/body/queries";
@@ -210,7 +211,16 @@ export function MyScreen({
         />
 
         <Band />
-        <ListRow title="점수 기준 보기" href="/grade-guide" />
+        <ListRow
+          title="점수 기준 보기"
+          href="/grade-guide"
+          onClick={() =>
+            logEvent("grade_criteria_view", {
+              screen: "5-1",
+              props: { entry: "my" },
+            })
+          }
+        />
         <Divider />
         {signedIn ? (
           // 【최종】 메모 「안 정함: 켜고 끄기 모양(출시 때 다시 정함)」. 지금은 꺼진 채로 두고 누르면 알림 띠만 띄운다

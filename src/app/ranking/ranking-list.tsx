@@ -304,6 +304,7 @@ export function RankingList({
       </main>
       {compare.length > 0 && (
         <CompareBar
+          screen="2-2"
           items={compare}
           onTooFew={() => setTooFew((n) => n + 1)}
           // 하단 탭이 뒤에 그려져 솟은 스캔 버튼이 바 위에 보이도록 바를 탭보다 아래 층에 둔다
