@@ -127,6 +127,9 @@ export type AppEventName =
   // 세션
   | "session_end";
 
+/** 스캔한 곳 추정. 매장 · 집 · 알 수 없음(LOG_005) */
+export type ScanContext = "store" | "home" | "unknown";
+
 /** 2-4b에서 고른 행동. correct는 바꿔 찾을 말, contribute는 요청 · 영양성분표 찍기, category는 같은 종류의 비슷한 제품 */
 export type ZeroResultAction = "correct" | "contribute" | "category" | "exit";
 
@@ -138,6 +141,15 @@ export type ZeroResultAction = "correct" | "contribute" | "category" | "exit";
 export type AppEventProps = {
   /** from_screen은 목표를 고른 화면 코드. 목표 값은 우리 서버에만 남기고 GA · PostHog에는 보내지 않는다(LOG_001) */
   goal_set: { goal: Goal; from_screen: string };
+  /** source는 `visitSource` */
+  first_visit: { source: string };
+  /** 한국 시간 기준. 같은 날 다시 왔으면 days_since_last는 0 */
+  app_return_open: { days_since_last: number; hour_of_day: number };
+  /** 다음에 앱을 쓸 때 지난 방문의 세션 ID · 시각으로 보낸다. duration_ms는 마지막으로 쓴 때까지 */
+  session_end: { last_screen?: string; duration_ms: number };
+  /** 이 기기의 첫 방문이 끝났을 때만 */
+  session_scan_count: { count: number };
+  scan_context: { context: ScanContext };
   /** source는 `visitSource` */
   onboarding_start: { source: string };
   /** 본 가이드 장 */

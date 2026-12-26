@@ -31,6 +31,7 @@ import type {
   SignupInput,
 } from "@/lib/auth/types";
 import { logEvent } from "@/lib/logging/track";
+import { forgetVisit } from "@/lib/logging/visit";
 import { deleteUser } from "@/lib/me/api";
 
 // 조회 API가 없어 쿼리 키를 두지 않는다
@@ -149,6 +150,7 @@ export const authMutations = {
       onSuccess: async () => {
         clearDeviceGoal();
         forgetOnboardingCompleted();
+        forgetVisit();
         await endSession(queryClient).finally(() => logAccountDelete(true));
       },
       onError: async (error) => {
@@ -161,6 +163,7 @@ export const authMutations = {
         // 방문 상태로 돌린다
         clearDeviceGoal();
         forgetOnboardingCompleted();
+        forgetVisit();
         await endSession(queryClient);
         logAccountDelete(false);
       },

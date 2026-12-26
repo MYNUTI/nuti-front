@@ -562,7 +562,10 @@ describe("authMutations", () => {
   });
 
   it("탈퇴하면 기기 목표·온보딩 완료 기록도 지워 처음 방문 상태로 돌린다. 로그아웃은 남긴다", async () => {
-    const store = new Map([["nuti_onboarding_completed", "1"]]);
+    const store = new Map([
+      ["nuti_onboarding_completed", "1"],
+      ["nuti_visit", "{}"],
+    ]);
     vi.stubGlobal("localStorage", {
       getItem: (key: string) => store.get(key) ?? null,
       setItem: (key: string, value: string) => store.set(key, value),
@@ -582,10 +585,14 @@ describe("authMutations", () => {
     await run(authMutations.withdraw(queryClient), queryClient, undefined);
     expect(cookies.get(DEVICE_GOAL_COOKIE)).toBeUndefined();
     expect(store.has("nuti_onboarding_completed")).toBe(false);
+    expect(store.has("nuti_visit")).toBe(false);
   });
 
   it("탈퇴가 401이어도 이 기기는 처음 방문 상태로 돌린다", async () => {
-    const store = new Map([["nuti_onboarding_completed", "1"]]);
+    const store = new Map([
+      ["nuti_onboarding_completed", "1"],
+      ["nuti_visit", "{}"],
+    ]);
     vi.stubGlobal("localStorage", {
       getItem: (key: string) => store.get(key) ?? null,
       setItem: (key: string, value: string) => store.set(key, value),
@@ -605,5 +612,6 @@ describe("authMutations", () => {
     ).catch(() => undefined);
     expect(cookies.get(DEVICE_GOAL_COOKIE)).toBeUndefined();
     expect(store.has("nuti_onboarding_completed")).toBe(false);
+    expect(store.has("nuti_visit")).toBe(false);
   });
 });

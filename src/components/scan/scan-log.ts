@@ -1,37 +1,9 @@
-import { touchSessionId } from "@/lib/api/identity";
 import { notInDataBarcode } from "@/lib/logging/mapper";
 import { logEvent, logScanEvent } from "@/lib/logging/track";
+import { countScan } from "@/lib/logging/visit";
 import { takeFirstScan } from "@/lib/onboarding/storage";
 import type { BarcodeScan } from "@/lib/product/types";
 import type { Gtin } from "@/lib/scan/types";
-
-const SEQ_KEY = "nuti_scan_seq";
-type Seq = { sessionId: string; count: number };
-// 저장이 막힌 브라우저는 이 탭에 있는 동안만 센다
-let memory: Seq | null = null;
-
-function readSeq(): Seq | null {
-  try {
-    const raw = localStorage.getItem(SEQ_KEY);
-    return raw ? (JSON.parse(raw) as Seq) : memory;
-  } catch {
-    return memory;
-  }
-}
-
-/** 이 방문 세션(30분 무활동이면 끝)에서 몇 번째 스캔인지. 1부터 */
-function nextScanSeq(): number {
-  const sessionId = touchSessionId();
-  const last = readSeq();
-  const count = last?.sessionId === sessionId ? last.count + 1 : 1;
-  memory = { sessionId, count };
-  try {
-    localStorage.setItem(SEQ_KEY, JSON.stringify(memory));
-  } catch {
-    // 위 memory 설명 참고
-  }
-  return count;
-}
 
 /** 바코드 조회 결과 하나(`scan_complete`). 우리 데이터에 없는 바코드면 `scan_not_found`, 그것이 이 기기의 첫
  * 스캔이면 `onboarding_fallback`도 남긴다 */
@@ -41,7 +13,7 @@ export function logScanComplete(result: BarcodeScan) {
   logEvent("scan_complete", {
     screen: "3-1",
     props: {
-      seq: nextScanSeq(),
+      seq: countScan(missing === null),
       category:
         result.outcome === "RESULT" || result.outcome === "NO_SCORE"
           ? (result.product.category?.code ?? undefined)

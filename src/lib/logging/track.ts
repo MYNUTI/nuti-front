@@ -65,14 +65,27 @@ export function logEvent<Name extends AppEventName>(
   {
     screen,
     props,
+    sessionId,
+    occurredAt = new Date(),
   }: {
     screen?: string;
+    /** 지난 방문의 이벤트를 나중에 보낼 때만(`session_end`) */
+    sessionId?: string;
+    occurredAt?: Date;
     props?: Name extends keyof AppEventProps ? AppEventProps[Name] : never;
   } = {},
 ) {
   send(() =>
     postEvents(api, {
-      events: [{ name, screen, occurredAt: new Date().toISOString(), props }],
+      events: [
+        {
+          name,
+          sessionId,
+          screen,
+          occurredAt: occurredAt.toISOString(),
+          props,
+        },
+      ],
     }),
   );
 }

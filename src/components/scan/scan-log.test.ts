@@ -9,6 +9,7 @@ vi.mock("@/lib/logging/track", () => ({ logEvent, logScanEvent }));
 
 const { logChecksumFail, logRecognizeFail, logScanComplete } =
   await import("./scan-log");
+const { forgetVisit } = await import("@/lib/logging/visit");
 const { forgetOnboardingCompleted } = await import("@/lib/onboarding/storage");
 
 const missing: BarcodeScan = { outcome: "NOT_FOUND", barcode: "0880" };
@@ -27,7 +28,9 @@ describe("logScanComplete", () => {
     logEvent.mockClear();
     logScanEvent.mockClear();
     stubLocalStorage({ nuti_first_scan_done: "1" });
-    stubDocumentCookie();
+    // 전부터 쓰던 기기(목표 있음)라 첫 방문 이벤트가 섞이지 않는다
+    stubDocumentCookie({ nuti_goal: "WEIGHT_LOSS" });
+    forgetVisit();
   });
 
   describe("이 기기의 첫 스캔", () => {
@@ -63,7 +66,9 @@ describe("logScanComplete", () => {
 
   it("데이터에 없는 바코드면 scan_not_found도 남긴다", () => {
     logScanComplete(missing);
-    expect(logEvent.mock.calls).toEqual([
+    expect(
+      logEvent.mock.calls.filter(([name]) => name !== "scan_context"),
+    ).toEqual([
       [
         "scan_complete",
         {
@@ -89,8 +94,11 @@ describe("logScanComplete", () => {
       barcode: "0880",
       product: { category: { code: "0103" } },
     } as BarcodeScan);
-    expect(logEvent).toHaveBeenCalledOnce();
-    expect(logEvent.mock.calls[0][1].props).toMatchObject({
+    expect(logEvent.mock.calls.map(([name]) => name)).toEqual([
+      "scan_context",
+      "scan_complete",
+    ]);
+    expect(logEvent.mock.calls[1][1].props).toMatchObject({
       category: "0103",
       found: true,
       db_type: "RESULT",
@@ -98,10 +106,16 @@ describe("logScanComplete", () => {
   });
 
   it("seq는 세션 안에서 늘고 세션이 바뀌면 1부터 다시 센다", () => {
-    stubDocumentCookie({ nuti_session_id: "seq-a" });
+    stubDocumentCookie({
+      nuti_goal: "WEIGHT_LOSS",
+      nuti_session_id: "seq-a",
+    });
     logScanComplete(multiple);
     logScanComplete(multiple);
-    stubDocumentCookie({ nuti_session_id: "seq-b" });
+    stubDocumentCookie({
+      nuti_goal: "WEIGHT_LOSS",
+      nuti_session_id: "seq-b",
+    });
     logScanComplete(multiple);
     expect(seqs()).toEqual([1, 2, 1]);
   });
