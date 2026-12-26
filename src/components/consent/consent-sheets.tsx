@@ -59,7 +59,7 @@ export function BodyConsentSheet(props: SheetProps) {
       dismissible
       title="몸 정보로 점수를 맞출까요?"
       description={
-        "동의하면 하루 필요 칼로리를 계산해\n다이어트 점수를 맞추고 계정에 저장해요."
+        "동의하면 하루 필요 칼로리와 영양성분 기준을 계산해\n점수와 성분 비교를 맞추고 계정에 저장해요."
       }
       cancelLabel="취소"
       confirmLabel="동의하기"
@@ -81,9 +81,11 @@ export function BodyConsentSheet(props: SheetProps) {
             label: "목적",
             body: (
               <>
-                내 몸에 맞춘 다이어트 점수 계산,
+                내 몸에 맞춘 다이어트 점수와
                 <br />
-                계정에 저장해 다른 기기에서도 이어 보기
+                영양성분 기준 계산, 계정에 저장해
+                <br />
+                다른 기기에서도 이어 보기
               </>
             ),
           },
@@ -96,7 +98,7 @@ export function BodyConsentSheet(props: SheetProps) {
                 <br />
                 동의하지 않아도 스캔, 점수, 비교는
                 <br />
-                그대로 쓸 수 있고, 점수는
+                그대로 쓸 수 있고, 점수와 성분 비교는
                 <br />
                 <b>기본(하루 2,000kcal 기준)</b>으로 계산합니다.
               </>

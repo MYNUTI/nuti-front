@@ -10,6 +10,7 @@ import { useMyConsents } from "@/lib/consent/queries";
 
 import { FIXTURE_BODY_PROFILE } from "./_fixtures";
 import { EMPTY_BODY_INPUT, toBodyInput } from "./body-input";
+import { estimateDailyKcal, toKcalBand } from "./body-kcal";
 import { BodyScreen, type BodyMode } from "./body-screen";
 
 /*
@@ -55,6 +56,11 @@ export function BodyFromAccount({
           previewMode === "saved"
             ? toBodyInput(FIXTURE_BODY_PROFILE)
             : EMPTY_BODY_INPUT
+        }
+        savedBand={
+          previewMode === "saved"
+            ? toKcalBand(estimateDailyKcal(FIXTURE_BODY_PROFILE))
+            : undefined
         }
         step={step}
         preview
@@ -108,6 +114,7 @@ export function BodyFromAccount({
       mode={!bodyConsented ? "consent" : values ? "saved" : "input"}
       // 처음 그릴 때의 값만 쓴다(그 뒤 입력은 화면 안 상태). 저장한 값은 받은 뒤에 그려 비어 있지 않다
       initial={values ? toBodyInput(values) : EMPTY_BODY_INPUT}
+      savedBand={values ? body.data?.kcalBand : undefined}
       step={step}
       preview={false}
     />
