@@ -87,11 +87,17 @@ export function isSensitivePath(pathname: string): boolean {
 
 // 주소가 들어가는 칸 이름(예: $current_url · $referrer · $initial_current_url · $session_entry_url)
 const URL_KEY = /(url|referrer)$/i;
+// posthog-js 가 주소의 「?」 뒤에서 따로 뽑아 싣는 유입 표시 · 광고 클릭 번호(1.450 의 목록 전체). 그대로의 이름과
+// 앞에 $session_entry_ · $initial_ 이 붙은 이름으로 온다. 처리방침 10항은 이 값을 GA 에만 남긴다.
+// ph_keyword 는 바로 전 검색 사이트 주소에서 꺼낸 검색어다
+const CAMPAIGN_KEY =
+  /^(\$session_entry_|\$initial_)?(utm_(source|medium|campaign|content|term)|gad_source|mc_cid|gclid|gclsrc|dclid|gbraid|wbraid|fbclid|msclkid|twclid|li_fat_id|igshid|ttclid|rdt_cid|epik|qclid|sccid|oppref|bfcid|irclid|_kx|ph_keyword)$/;
 
 function stripUrlValues(properties: Record<string, unknown> | undefined) {
   if (!properties) return;
   for (const [key, value] of Object.entries(properties)) {
-    if (typeof value === "string" && URL_KEY.test(key))
+    if (CAMPAIGN_KEY.test(key)) delete properties[key];
+    else if (typeof value === "string" && URL_KEY.test(key))
       properties[key] = stripQuery(value);
   }
 }

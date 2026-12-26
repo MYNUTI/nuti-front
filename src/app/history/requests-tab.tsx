@@ -3,9 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useMyContributions } from "@/lib/contribution/queries";
+import { logEvent } from "@/lib/logging/track";
 
 import { Button } from "@/components/common/button";
 import { EmptyState, ErrorState } from "@/components/common/empty-state";
@@ -74,6 +75,27 @@ export function RequestsTab({
     params.delete("id");
     router.replace(`/history?${params}`, { scroll: false });
   }, [sent, router]);
+
+  // 상태별 줄 수를 알아야 해 목록을 받은 뒤 한 번 남긴다
+  const logged = useRef(false);
+  const latest = contributions.isFetching ? undefined : contributions.data;
+  useEffect(() => {
+    if (preview || !latest || logged.current) return;
+    logged.current = true;
+    const items = toRequestItems(latest);
+    const count = (status: RequestItem["status"]) =>
+      items.filter((item) => item.status === status).length;
+    logEvent("contribution_list_view", {
+      screen: "4-3",
+      props: {
+        analyzing: count("ANALYZING"),
+        checking: count("CHECKING"),
+        done: count("DONE"),
+        rejected: count("REJECTED"),
+        failed: count("FAILED"),
+      },
+    });
+  }, [preview, latest]);
 
   const requests =
     preview === "empty" || !contributions.data

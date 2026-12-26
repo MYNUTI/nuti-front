@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { Coachmark } from "@/components/common/coachmark";
+import { logEvent } from "@/lib/logging/track";
 import {
   isHomeGuideSeen,
   rememberHomeGuideSeen,
@@ -15,7 +16,7 @@ import {
  * 3-1, 검색 → 2-3). 11-04에는 누를 수 없게 했으나 【최종】 메모 · 기능명세가 그대로라 맞췄다(2026-12-14).
  * 건너뛰기·시작하기·Esc는 가이드를 닫고 홈(첫 방문)을 그대로 보인다. 말풍선 밖(막)을 누르면 1/2는 2/2로, 2/2는 닫는다.
  * 닫으면(어느 쪽이든) 본 사실을 기기에 남기고, 이미 본 기기는 주소에 `?guide=1`이 있어도 띄우지 않는다(새로 고침 · 뒤로 가기).
- * 이벤트 `onboarding_step`은 속성 정의(LOG_002)가 아직 없어 보내지 않는다.
+ * 장이 보일 때마다 이벤트 `onboarding_step`을 보낸다.
  * 단계마다 key를 달리해 2/2로 넘어갈 때 초점을 새 말풍선으로 다시 옮긴다.
  */
 const subscribe = () => () => {};
@@ -44,7 +45,14 @@ export function HomeGuide() {
     if (seen) router.replace("/home", { scroll: false });
   }, [seen, router]);
 
-  if (seen !== false) return null;
+  const shown = seen === false;
+  useEffect(() => {
+    if (!shown) return;
+    const screen = step === 1 ? "2-1g-1" : "2-1g-2";
+    logEvent("onboarding_step", { screen, props: { screen } });
+  }, [shown, step]);
+
+  if (!shown) return null;
 
   const linkClass = "text-body2-bold text-brand-link";
 

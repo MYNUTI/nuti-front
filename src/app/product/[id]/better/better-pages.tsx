@@ -23,7 +23,10 @@ export function useBetterPages(productId: string, goal: Goal) {
     joinAlternativePages(query.data?.pages ?? []),
     SCREEN_GOAL[goal],
   );
-  return { items, query };
+  // 지금 제품의 내 목표 기준 등급(이벤트 `alternative_tap`)
+  const currentGrade =
+    query.data?.pages[0]?.current.goals?.[goal].grade ?? null;
+  return { items, query, currentGrade };
 }
 
 /** 목록 끝. 보이면 다음 페이지를 부르고, 받는 동안 「더 불러오는 중」, 실패하면 「더 불러오지 못했어요 · 다시 시도」(2-4와 같다) */

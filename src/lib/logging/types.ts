@@ -1,5 +1,10 @@
 import type { Goal } from "@/lib/goal/types";
-import type { GradeLetter } from "@/lib/product/types";
+import type { LoginEntry } from "@/lib/auth/progress";
+import type { LoginProvider } from "@/lib/auth/types";
+import type { OptionalConsentItemCode } from "@/lib/consent/types";
+import type { ReportType } from "@/lib/contribution/types";
+import type { BarcodeScan, GradeLetter } from "@/lib/product/types";
+import type { ScanSource } from "@/lib/scan/types";
 import type {
   IngredientChip,
   NutrientFilter,
@@ -122,6 +127,12 @@ export type AppEventName =
   // 세션
   | "session_end";
 
+/** 스캔한 곳 추정. 매장 · 집 · 알 수 없음(LOG_005) */
+export type ScanContext = "store" | "home" | "unknown";
+
+/** 2-4b에서 고른 행동. correct는 바꿔 찾을 말, contribute는 요청 · 영양성분표 찍기, category는 같은 종류의 비슷한 제품 */
+export type ZeroResultAction = "correct" | "contribute" | "category" | "exit";
+
 /**
  * 이벤트별 속성(기능명세 LOG_002). 서버는 `props`를 검사하지 않고 그대로 저장해, 이름이 틀려도 오류가 나지 않는다.
  * 추천순 · 인기순 계산이 `product_id` · `removed` · `view_id` · `dwell_ms`를 이 이름으로 읽는다(백엔드
@@ -130,8 +141,92 @@ export type AppEventName =
 export type AppEventProps = {
   /** from_screen은 목표를 고른 화면 코드. 목표 값은 우리 서버에만 남기고 GA · PostHog에는 보내지 않는다(LOG_001) */
   goal_set: { goal: Goal; from_screen: string };
+  /** source는 `visitSource` */
+  first_visit: { source: string };
+  /** 한국 시간 기준. 같은 날 다시 왔으면 days_since_last는 0 */
+  app_return_open: { days_since_last: number; hour_of_day: number };
+  /** 다음에 앱을 쓸 때 지난 방문의 세션 ID · 시각으로 보낸다. duration_ms는 마지막으로 쓴 때까지 */
+  session_end: { last_screen?: string; duration_ms: number };
+  /** 이 기기의 첫 방문이 끝났을 때만 */
+  session_scan_count: { count: number };
+  scan_context: { context: ScanContext };
+  /** source는 `visitSource` */
+  onboarding_start: { source: string };
+  /** 본 가이드 장 */
+  onboarding_step: { screen: "2-1g-1" | "2-1g-2" };
+  /** elapsed_ms는 0-4가 처음 뜬 때부터. 0-4를 거치지 않았으면 뺀다 */
+  onboarding_abandon: { last_screen: string; elapsed_ms?: number };
+  /** 이 기기의 첫 스캔이 실패했을 때만 */
+  onboarding_fallback: { type: "not_found" | "recognize_fail" };
+  search_zero_result: { query: string };
+  zero_result_next_action: { action: ZeroResultAction };
+  /** restored는 홈 안내 줄로 다시 연 것(true), 7일이 지나 지운 것(false) */
+  compare_tray_expired: { n_products: number; restored: boolean };
+  pwa_prompt_view: { platform: "android" | "ios" | "samsung" };
+  /** add 추가하기 · later 나중에 · ok 알겠어요 · dismiss 바깥 눌러 닫기 · install_cancel 설치 창에서 취소 */
+  pwa_prompt_action: {
+    action: "add" | "later" | "ok" | "dismiss" | "install_cancel";
+  };
   /** 0-4가 처음 뜬 때부터. 0-4를 거치지 않았으면 뺀다 */
   onboarding_complete: { total_elapsed_ms?: number };
+  /** 카메라를 켜는 창에서 거부했을 때만(이미 꺼진 채 들어온 것은 뺀다). primed는 바로 앞에 0-3 권한 안내를 봤는지 */
+  permission_denied: { type: "camera"; primed: boolean };
+  /** 체크 숫자가 맞는 바코드를 받은 방법 */
+  scan_path: { path: ScanSource };
+  /** seq는 세션 안 몇 번째 스캔(1부터), category는 중분류 코드(제품 하나일 때만), found는 우리 데이터에 제품이 있는지 */
+  scan_complete: {
+    seq: number;
+    category?: string;
+    found: boolean;
+    db_type: BarcodeScan["outcome"];
+  };
+  scan_not_found: { barcode: string; db_type: BarcodeScan["outcome"] };
+  /** input은 틀린 바코드 번호(GTIN-14) */
+  scan_checksum_fail: { input: string };
+  /** 20초 못 읽어 시트를 띄울 때. attempt_n은 3-1을 연 뒤 몇 번째 시트인지 */
+  scan_recognize_fail: { attempt_n: number };
+  barcode_candidate_answer: { answer: "yes" | "no" | "close" };
+  /** picked_rank는 1부터. 「목록에 없어요」면 not_listed */
+  barcode_multi_pick: { picked_rank: number } | { not_listed: true };
+  /** 이름 요청만 있다(사진은 기여 API가 생기면) */
+  contribute_submit: { type: "name" };
+  /** 상태별 줄 수 */
+  contribution_list_view: {
+    analyzing: number;
+    checking: number;
+    done: number;
+    rejected: number;
+    failed: number;
+  };
+  report_submit: { reasons: ReportType[] };
+  /** entry는 5-1 알림 띠의 「로그인」에서 시작했을 때만 */
+  login_complete: {
+    provider: LoginProvider;
+    new_user: boolean;
+    entry?: LoginEntry;
+  };
+  signup_consent: { marketing: boolean; body_profile: boolean };
+  /** 옮긴 기록이 있을 때만. merged는 이미 있던 계정에 합쳤는지(처음 가입이면 false) */
+  record_merge: {
+    saved_products: number;
+    goals: number;
+    history: number;
+    analysis_requests: number;
+    reports: number;
+    merged: boolean;
+  };
+  consent_change: { item: OptionalConsentItemCode; agreed: boolean };
+  account_delete: { success: boolean };
+  notification_menu_tap: { logged_in: boolean };
+  /** 동의문 판은 서버가 알려 줄 때만 */
+  body_profile_consent: { document_version?: string };
+  /** 「○○로 보기」로 미리 보기를 켤 때만(내 목표로 돌아올 때는 보내지 않음). 목표 값은 goal_set처럼 우리 서버에만 남긴다 */
+  // from_goal은 보이던 기준이다. 목표를 고른 적이 없으면 기본 기준(다이어트)이 들어간다
+  goal_preview_tap: { from_goal: Goal; to_goal: Goal; grade_changed: boolean };
+  /** 5-4로 가는 링크를 누른 곳. 명세의 `home`은 홈에 링크가 없어 보내지 않는다 */
+  grade_criteria_view: { entry: "result" | "ranking" | "my" };
+  /** 공유 창을 닫았거나 복사하지 못했으면 보내지 않는다 */
+  result_share: { method: "share_sheet" | "copy" };
   /** sort_version은 서버가 목록과 함께 준 정렬 규칙 판(SRCH_010) */
   search_use: { query: string; result_count: number; sort_version: number };
   /** rank는 1부터. 맨 위 한 칸(이름이 같은 제품)도 센다 */
@@ -162,6 +257,14 @@ export type AppEventProps = {
   };
   /** n_products는 담거나 뺀 뒤의 수 */
   compare_add: { product_id: number; n_products: number; removed: boolean };
+  /** 바가 있는 화면을 열거나 바가 새로 나타날 때 한 번(랭킹은 중분류를 옮기면 다시). 떠 있는 동안 담은 수가 바뀌어도 다시 보내지 않는다 */
+  compare_bar_view: { n_products: number };
+  compare_view: { n_products: number };
+  /** 내 목표 기준 등급. from은 보던 제품, to는 누른 제품 */
+  alternative_tap: {
+    from_grade: GradeLetter | null;
+    to_grade: GradeLetter | null;
+  };
   product_save: {
     product_id: number;
     from_screen: string;

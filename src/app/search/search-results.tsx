@@ -32,6 +32,7 @@ import {
   readResultParams,
 } from "./result-params";
 import { settleSearchLog, shouldLogSearch } from "./search-log";
+import { useZeroResultLog } from "./use-zero-result-log";
 import {
   API_SORT,
   DEFAULT_SEARCH_SORT,
@@ -157,6 +158,8 @@ export function SearchResults({
       screen: "2-4",
       props: { query, result_count: total, sort_version: sortVersion },
     });
+    if (total === 0)
+      logEvent("search_zero_result", { screen: "2-4b", props: { query } });
   }, [logWanted, query, total, sortVersion]);
 
   // 정렬 · 불러온 개수를 주소에 남긴다. 기록은 쌓지 않고 서버도 다시 부르지 않는다
@@ -180,6 +183,7 @@ export function SearchResults({
         didYouMean={null}
         similar={[]}
         canRequest={false}
+        counted={false}
         headingRef={headingRef}
         onSearch={onSearch}
       />
@@ -216,6 +220,7 @@ export function SearchResults({
         didYouMean={result.didYouMean}
         similar={result.sameCategoryTop}
         canRequest={result.canRequestAnalysis}
+        counted={logWanted}
         headingRef={headingRef}
         onSearch={onSearch}
       />
@@ -409,6 +414,7 @@ function NoResults({
   didYouMean,
   similar,
   canRequest,
+  counted,
   headingRef,
   onSearch,
 }: {
@@ -423,9 +429,12 @@ function NoResults({
    * 서버를 부르지 않은 검색어(글자 · 숫자 없음)는 이름으로 요청할 말이 아니라 false
    */
   canRequest: boolean;
+  /** 이 화면으로 `search_zero_result`를 보냈는지. 그때만 다음 행동을 센다 */
+  counted: boolean;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   onSearch: (word: string) => void;
 }) {
+  const act = useZeroResultLog(counted);
   const alternatives = didYouMean && didYouMean !== query ? [didYouMean] : [];
   return (
     <>
@@ -453,7 +462,10 @@ function NoResults({
               <li key={word}>
                 <button
                   type="button"
-                  onClick={() => onSearch(word)}
+                  onClick={() => {
+                    act("correct");
+                    onSearch(word);
+                  }}
                   className="flex h-9 items-center rounded-full border border-line-strong bg-bg-page px-3.5 text-body2-medium text-text-strong"
                 >
                   {word}
@@ -471,11 +483,15 @@ function NoResults({
           가지고 있는 제품이라면
         </h3>
         <Button kind="secondary" asChild>
-          <Link href="/scan">바코드 찍기</Link>
+          <Link href="/scan" onClick={() => act(null)}>
+            바코드 찍기
+          </Link>
         </Button>
         {/* 3-7 영양성분표 찍기(08단계). 경로는 UI 플랜 라우트 표의 /contribute/* */}
         <Button kind="secondary" asChild>
-          <Link href="/contribute/label">영양성분표 찍고 점수 보기</Link>
+          <Link href="/contribute/label" onClick={() => act("contribute")}>
+            영양성분표 찍고 점수 보기
+          </Link>
         </Button>
       </section>
       {/* 추정한 종류가 없으면(빈 목록) 이 구역째 없다 */}
@@ -489,10 +505,16 @@ function NoResults({
               </h3>
               <GoalLink
                 fallback={SCREEN_GOAL[goal]}
+                onClick={() => act(null)}
                 className="self-start text-[12px] leading-5 font-medium text-brand-link"
               />
             </div>
-            <ResultGrid items={similar} goal={goal} className="pb-3" />
+            <ResultGrid
+              items={similar}
+              goal={goal}
+              className="pb-3"
+              onTap={() => act("category")}
+            />
           </section>
         </>
       )}
@@ -510,7 +532,9 @@ function NoResults({
               </p>
             </div>
             <Button kind="text" size="M" asChild>
-              <Link href={requestHref(query)}>제품 요청하기</Link>
+              <Link href={requestHref(query)} onClick={() => act("contribute")}>
+                제품 요청하기
+              </Link>
             </Button>
           </section>
         </>

@@ -10,6 +10,7 @@ import { Button } from "@/components/common/button";
 import { ListRow } from "@/components/common/list-row";
 import { Toast } from "@/components/common/toast";
 import { IconCheck } from "@/components/icons";
+import { logEvent } from "@/lib/logging/track";
 
 import type { MovedRecords } from "./_fixtures";
 import { doneSections } from "./to-done";
@@ -31,6 +32,7 @@ export function DoneScreen({
   records,
   state,
   fromBody,
+  preview = false,
 }: {
   provider: LoginProvider;
   nickname: string | null;
@@ -38,6 +40,8 @@ export function DoneScreen({
   records: MovedRecords;
   state: DoneState;
   fromBody: boolean;
+  /** 미리 보기 주소로 연 화면. 이벤트를 보내지 않는다 */
+  preview?: boolean;
 }) {
   const [toastId, setToastId] = useState(0);
   // 이미 가입한 계정도 합친 기록이 없으면 줄 · 부제를 숨긴다(제목은 그대로 「다시 로그인했어요」)
@@ -92,7 +96,14 @@ export function DoneScreen({
           title="분석이 끝나면 알림 받기"
           toggle={{
             checked: false,
-            onChange: () => setToastId((id) => id + 1),
+            onChange: () => {
+              if (!preview)
+                logEvent("notification_menu_tap", {
+                  screen: "5-6b",
+                  props: { logged_in: true },
+                });
+              setToastId((id) => id + 1);
+            },
           }}
         />
       </main>

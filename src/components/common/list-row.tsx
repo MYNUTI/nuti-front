@@ -21,7 +21,7 @@ export function ListRow({
   description?: React.ReactNode;
   /** 넘기면 줄 전체가 링크가 되고 오른쪽에 › 가 붙는다 */
   href?: string;
-  /** 이동 없이 화면 안 동작만 할 때. 모양은 href와 같다(›). href · toggle과 함께 쓰지 않는다(href가 우선) */
+  /** 이동 없이 화면 안 동작만 할 때. 모양은 href와 같다(›). href와 함께 넘기면 이동할 때 같이 부른다(이벤트 기록). toggle과 함께 쓰지 않는다 */
   onClick?: () => void;
   /** 오른쪽 값 글자 */
   value?: React.ReactNode;
@@ -41,7 +41,7 @@ export function ListRow({
 
   if (href) {
     return (
-      <Link href={href} className={cn(rowClass, className)}>
+      <Link href={href} onClick={onClick} className={cn(rowClass, className)}>
         {text}
         <IconChevronRight className="size-5 shrink-0 text-icon-sub" />
       </Link>

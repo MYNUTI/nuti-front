@@ -16,6 +16,7 @@ import { savedKeys } from "@/lib/saved/keys";
 import { rankingKeys } from "@/lib/ranking/keys";
 import { searchKeys } from "@/lib/search/keys";
 import { stubDocumentCookie, stubWebLocks } from "@/test/browser";
+import { captureEvents } from "@/test/events";
 import { mockAdapter, success } from "@/test/http";
 
 const originalAdapter = api.defaults.adapter;
@@ -68,7 +69,7 @@ describe("consentMutations.change", () => {
     const mock = mockAdapter(() => success({ items: consents }));
     api.defaults.adapter = mock.adapter;
 
-    await run(consentMutations.change(queryClient), queryClient, {
+    await run(consentMutations.change(queryClient, "5-5b"), queryClient, {
       item: "BODY_PROFILE",
       agreed: true,
       documentVersion: "b1",
@@ -102,7 +103,7 @@ describe("consentMutations.change", () => {
     for (const key of scoreKeys) queryClient.setQueryData(key, {});
     queryClient.setQueryData(bodyKeys.mine(), { values: { heightCm: 175 } });
 
-    await run(consentMutations.change(queryClient), queryClient, {
+    await run(consentMutations.change(queryClient, "5-5b"), queryClient, {
       item: "BODY_PROFILE",
       agreed: false,
     });
@@ -121,7 +122,7 @@ describe("consentMutations.change", () => {
     ).adapter;
     queryClient.setQueryData(bodyKeys.mine(), { values: null });
 
-    await run(consentMutations.change(queryClient), queryClient, {
+    await run(consentMutations.change(queryClient, "5-5b"), queryClient, {
       item: "BODY_PROFILE",
       agreed: true,
     });
@@ -138,7 +139,7 @@ describe("consentMutations.change", () => {
       success({ items: consents }),
     ).adapter;
 
-    await run(consentMutations.change(queryClient), queryClient, {
+    await run(consentMutations.change(queryClient, "5-5b"), queryClient, {
       item: "MARKETING",
       agreed: true,
     });
@@ -148,4 +149,44 @@ describe("consentMutations.change", () => {
     expect(isInvalidated(meKeys.summary())).toBe(false);
     expect(isInvalidated(productKeys.detail("7"))).toBe(false);
   });
+
+  it.each([
+    [
+      "BODY_PROFILE",
+      true,
+      [
+        ["consent_change", { item: "BODY_PROFILE", agreed: true }],
+        ["body_profile_consent", { document_version: "b1" }],
+      ],
+    ],
+    [
+      "BODY_PROFILE",
+      false,
+      [
+        ["consent_change", { item: "BODY_PROFILE", agreed: false }],
+        ["body_profile_clear", undefined],
+      ],
+    ],
+    [
+      "MARKETING",
+      true,
+      [["consent_change", { item: "MARKETING", agreed: true }]],
+    ],
+  ] as const)(
+    "%s를 %s로 바꾸면 이벤트를 남긴다",
+    async (item, agreed, sent) => {
+      const events = captureEvents();
+      stubDocumentCookie();
+      const mock = mockAdapter(() => success({ items: consents }));
+      api.defaults.adapter = mock.adapter;
+
+      await run(consentMutations.change(queryClient, "5-5b"), queryClient, {
+        item,
+        agreed,
+      });
+      expect(
+        (await events.sent(sent.length)).map((e) => [e.name, e.props]),
+      ).toEqual(sent);
+    },
+  );
 });

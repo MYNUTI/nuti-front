@@ -30,6 +30,11 @@ import {
 import { ScanMessageSheet } from "@/components/scan/scan-result-sheet";
 import { ScanNoScoreSheet } from "@/components/scan/scan-no-score-sheet";
 import { ReportSheet } from "@/components/product/report-sheet";
+import {
+  logChecksumFail,
+  logRecognizeFail,
+  logScanComplete,
+} from "@/components/scan/scan-log";
 import { isRequestedHere } from "@/components/scan/requested-gtins";
 import {
   clearPendingGtin,
@@ -38,7 +43,7 @@ import {
 } from "@/components/scan/pending-gtin";
 import { isValidGtinChecksum } from "@/lib/scan/gtin";
 import { notInDataBarcode } from "@/lib/logging/mapper";
-import { logScanEvent } from "@/lib/logging/track";
+import { logEvent, logScanEvent } from "@/lib/logging/track";
 import {
   usePickBarcodeProduct,
   useProductByBarcode,
@@ -62,6 +67,8 @@ const MISS_AFTER_MS = 20_000;
 // 이 탭에서 이미 보낸 스캔 실패 로그. 「데이터에 없음」은 서버 응답(바코드:받은 시각)마다, 주소로 넘어온 체크섬 오류는 바코드마다
 const loggedResponses = new Set<string>();
 const loggedInitialInvalid = new Set<string>();
+// 주소(`?gtin=`)로 넘어와 이미 센 바코드. 뒤로 가기로 다시 붙은 것은 새 스캔이 아니다
+const loggedInitialScans = new Set<Gtin>();
 
 /**
  * 3-1 스캔. 화면 전체가 카메라이고 아래에 버튼 3개(사진 올리기·바코드 번호 입력·이름으로 찾기).
@@ -117,12 +124,20 @@ export function ScanStage({
     if (!initialInvalid || initialGtin === null) return;
     if (loggedInitialInvalid.has(initialGtin)) return;
     loggedInitialInvalid.add(initialGtin);
-    logScanEvent({
-      result: "CHECKSUM_FAIL",
-      barcode: initialGtin,
-      surface: "3-1",
-    });
+    logChecksumFail(initialGtin, "3-1");
   }, [initialInvalid, initialGtin]);
+  // 0-3x · 카메라를 못 여는 곳에서 넘어온 바코드는 사진으로 읽은 것이다
+  const [revisited] = useState(
+    () =>
+      initialFromUrl &&
+      initialGtin !== null &&
+      loggedInitialScans.has(initialGtin),
+  );
+  useEffect(() => {
+    if (initialGtin === null || initialInvalid || revisited) return;
+    if (initialFromUrl) loggedInitialScans.add(initialGtin);
+    logEvent("scan_path", { screen: "3-1", props: { path: "photo" } });
+  }, [initialInvalid, initialGtin, initialFromUrl, revisited]);
   const [picked, setGtin] = useState<Gtin | null>(
     initialGtin !== null && !initialInvalid ? initialGtin : null,
   );
@@ -160,6 +175,7 @@ export function ScanStage({
   const goBack = useGoBack("/home");
   const [slow, setSlow] = useState(false);
   const [missOpen, setMissOpen] = useState(false);
+  const missCount = useRef(0);
   // 시트를 닫고 다시 비출 때마다 올려 시간을 처음부터 다시 센다
   const [readRound, setReadRound] = useState(0);
 
@@ -179,9 +195,12 @@ export function ScanStage({
     // 【최종】 3-1 메모: 체크 디지트가 틀리면 조회하지 않는다. 직접 입력은 입력 칸에서 이미 거른다
     if (source !== "manual" && !isValidGtinChecksum(value)) {
       showNotice(CHECKSUM_NOTICE);
-      logScanEvent({ result: "CHECKSUM_FAIL", barcode: value, surface: "3-1" });
+      logChecksumFail(value, "3-1");
       return;
     }
+    // 결과가 떠 있는 바코드를 계속 비추면 다시 남기지 않는다
+    if (value !== gtin)
+      logEvent("scan_path", { screen: "3-1", props: { path: source } });
     setGtin(value);
     setSource(source);
     setBackFromReport(false);
@@ -243,6 +262,21 @@ export function ScanStage({
     });
   }, [missingBarcode, responseAt]);
 
+  // 앱 이벤트 `scan_complete`: 위 로그와 달리 스캔마다 센다(캐시된 결과도). 같은 바코드의 결과가 떠 있는 동안에는 한 번
+  const completedGtin = useRef<Gtin | null>(revisited ? initialGtin : null);
+  useEffect(() => {
+    if (gtin === null) completedGtin.current = null;
+    if (
+      gtin === null ||
+      gtin === completedGtin.current ||
+      !lookup.data ||
+      lookup.data.outcome === "CHECKSUM_INVALID"
+    )
+      return;
+    completedGtin.current = gtin;
+    logScanComplete(lookup.data);
+  }, [gtin, lookup.data]);
+
   // 【최종】 3-1 메모: 찾으면 시트가 아닌 3-2 제품 결과 전체 화면으로 바로 간다. 기기 뒤로 가기는 다시 3-1.
   // 주소(`?gtin=`)로 넘어온 바코드는 바꿔 가서 뒤로 가기가 들어오기 전 화면으로 간다
   const replaceOnFound = initialFromUrl && gtin === initialGtin;
@@ -258,6 +292,8 @@ export function ScanStage({
   }, [foundId, unscoredFullId, replaceOnFound, router]);
 
   const pick = usePickBarcodeProduct();
+  // 고르는 중에 시트를 닫고 다른 바코드를 찍을 수 있어, 앞 바코드의 고르기가 지금 시트를 막지 않게 바코드까지 본다
+  const pickedThis = pick.variables?.barcode === gtin;
   // 「맞아요」를 보낸 후보. 응답을 기다리는 사이 시트를 닫으면 비운다
   const confirmTarget = useRef<string | null>(null);
   // 고르기를 받은 바코드. 서버는 다음 조회부터 바로 결과를 주는데 조회 캐시(staleTime Infinity)가 옛 후보 시트를 가려서,
@@ -309,39 +345,55 @@ export function ScanStage({
     }
     if (lookup.data.outcome === "MULTIPLE") {
       // 고르면 서버에 쌓고(기기마다 기억해 다음 스캔부터 바로 결과) 그 제품 결과로 간다. 점수가 없는 제품은 3-2 주소가 3-6을 그린다
-      const { barcode } = lookup.data;
+      const { barcode, candidates } = lookup.data;
       return (
         <ScanMultipleSheet
           barcode={barcode}
-          candidates={lookup.data.candidates}
+          candidates={candidates}
           onPick={(candidate) => {
             // 이동하기 전에 다시 눌러도 한 번만 보내고 한 번만 간다
-            if (pick.isPending || pick.isSuccess) return;
+            if (pickedThis && (pick.isPending || pick.isSuccess)) return;
+            logEvent("barcode_multi_pick", {
+              screen: "3-1",
+              props: { picked_rank: candidates.indexOf(candidate) + 1 },
+            });
             pick.mutate(
               { barcode: gtin, productId: candidate.id, kind: "MULTIPLE" },
               { onSuccess: () => pickedGtins.current.add(gtin) },
             );
             router.push(`/product/${encodeURIComponent(candidate.id)}`);
           }}
-          onRequest={() =>
+          onRequest={() => {
+            logEvent("barcode_multi_pick", {
+              screen: "3-1",
+              props: { not_listed: true },
+            });
             router.push(
               `/contribute/request?gtin=${encodeURIComponent(barcode)}`,
-            )
-          }
+            );
+          }}
           onClose={later}
         />
       );
     }
     if (lookup.data.outcome === "CANDIDATE") {
       const { barcode, candidate, knownName: name } = lookup.data;
+      const logAnswer = (answer: "yes" | "no" | "close") =>
+        logEvent("barcode_candidate_answer", {
+          screen: "3-1",
+          props: { answer },
+        });
       return (
         <ScanConfirmSheet
           barcode={barcode}
           knownName={name}
           candidate={candidate}
-          busy={pick.isPending}
+          busy={pickedThis && pick.isPending}
           // 맞아요 → 서버에 알리고 3-2(바코드를 이 제품으로 이었을 때)에서 알림. 알리지 못했으면 알림 없이 결과만
           onYes={() => {
+            // 응답이 온 뒤 3-2로 옮기는 사이에 다시 누른 것
+            if (confirmTarget.current === candidate.id) return;
+            logAnswer("yes");
             confirmTarget.current = candidate.id;
             pick.mutate(
               { barcode: gtin, productId: candidate.id, kind: "CONFIRM" },
@@ -359,10 +411,15 @@ export function ScanStage({
           }}
           // 아니에요 → 2-3 검색. 이 탭에 바코드를 두고, 검색에서 고른 제품의 3-2가 이 바코드로 알린다(`lib/scan/pick.ts`)
           onNo={() => {
+            logAnswer("no");
             rememberPickFor(gtin);
             router.push("/search");
           }}
-          onClose={later}
+          onClose={() => {
+            // 「맞아요」를 누른 뒤 닫은 것은 이미 답했다
+            if (confirmTarget.current !== candidate.id) logAnswer("close");
+            later();
+          }}
         />
       );
     }
@@ -478,7 +535,8 @@ export function ScanStage({
                   onSlow={() => setSlow(true)}
                   onMiss={() => {
                     setMissOpen(true);
-                    logScanEvent({ result: "SCAN_FAIL", surface: "3-1" });
+                    missCount.current += 1;
+                    logRecognizeFail(missCount.current);
                   }}
                 />
               )}
@@ -550,6 +608,7 @@ export function ScanStage({
           // 바코드가 바뀌면 새 제품의 빈 시트로 연다
           // 형제인 3-6 시트의 key(바코드)와 겹치지 않게 앞말을 붙인다
           key={`report-${noScore}`}
+          screen="3-6"
           productId={unscored.id}
           barcode={noScore}
           open={reportOpen}

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { useCompare } from "@/components/compare/compare-store";
 import { IconClose } from "@/components/icons";
+import { logEvent } from "@/lib/logging/track";
 
 import {
   type CompareNotice as Notice,
@@ -67,6 +68,12 @@ export function CompareNotice() {
   return (
     <CompareNoticeView
       notice={notice}
+      onOpen={() =>
+        logEvent("compare_tray_expired", {
+          screen: "2-1",
+          props: { n_products: notice.count, restored: true },
+        })
+      }
       onClose={() => {
         setClosed(true);
         focusNext();
@@ -92,9 +99,11 @@ export function CompareNoticePreview({ notice }: { notice: Notice }) {
 
 function CompareNoticeView({
   notice,
+  onOpen,
   onClose,
 }: {
   notice: Notice;
+  onOpen?: () => void;
   onClose: () => void;
 }) {
   return (
@@ -102,6 +111,7 @@ function CompareNoticeView({
       <div className="flex items-start rounded-md bg-bg-field">
         <Link
           href="/compare"
+          onClick={onOpen}
           className="flex min-w-0 flex-1 items-start gap-2 py-3 pl-4 break-keep"
         >
           <span className="text-body2-medium text-text-strong">

@@ -13,6 +13,7 @@ import { pretendard } from "./font";
 import { GoogleAnalytics } from "./google-analytics";
 import { PosthogAnalytics } from "./posthog-analytics";
 import Providers from "./providers";
+import { VisitTracker } from "./visit-tracker";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -56,6 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Providers>{children}</Providers>
         </div>
         <InstallPromptCatcher />
+        <VisitTracker />
         <GoogleAnalytics />
         <PosthogAnalytics />
       </body>

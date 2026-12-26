@@ -8,6 +8,7 @@ import type { SignedIn, SignupProfile } from "@/lib/auth/types";
  */
 
 const LOGIN_COOKIE = "nuti_login";
+const LOGIN_ENTRY_COOKIE = "nuti_login_entry";
 // 소셜 인가 화면에 머무는 시간까지 고려한 여유
 const LOGIN_INTENT_SECONDS = 10 * 60;
 const SIGNUP_KEY = "nuti_signup";
@@ -57,8 +58,24 @@ function remove(key: string) {
  * 코드를 쓴다(백엔드 #109). 백엔드 안내는 세션 저장소지만 탭마다 따로라 쿠키에 둔다 — 앱(카카오톡 · 네이버) 로그인 뒤
  * 다른 탭으로 돌아와도 통과하게(UI 남은 질문 113 (d))
  */
-export function beginLogin(provider: OAuthProvider, state: string) {
+export function beginLogin(
+  provider: OAuthProvider,
+  state: string,
+  entry: LoginEntry | null = null,
+) {
   writeCookie(LOGIN_COOKIE, `${provider}:${state}`, LOGIN_INTENT_SECONDS);
+  if (entry) writeCookie(LOGIN_ENTRY_COOKIE, entry, LOGIN_INTENT_SECONDS);
+  else deleteCookie(LOGIN_ENTRY_COOKIE);
+}
+
+/** 로그인을 시작한 곳(이벤트 `login_complete`의 `entry`). 5-1 알림 띠의 「로그인」만 가른다 */
+export type LoginEntry = "notification_prompt";
+
+/** 이번 로그인을 시작한 곳. 한 번 읽으면 지운다 */
+export function takeLoginEntry(): LoginEntry | null {
+  const entry = readCookie(LOGIN_ENTRY_COOKIE);
+  deleteCookie(LOGIN_ENTRY_COOKIE);
+  return entry === "notification_prompt" ? entry : null;
 }
 
 /**
@@ -81,6 +98,8 @@ export type PendingSignup = {
   profile: SignupProfile;
   /** 받은 시각(ms). 가입 토큰 만료를 셈한다 */
   receivedAt: number;
+  /** 로그인을 시작한 곳. 가입을 마칠 때 이벤트에 싣는다 */
+  entry?: LoginEntry | null;
 };
 
 export function savePendingSignup(signup: PendingSignup) {

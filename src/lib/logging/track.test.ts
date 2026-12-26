@@ -149,6 +149,30 @@ describe("로그 전송", () => {
       ],
     });
     expect(Number.isNaN(Date.parse(body.events[0].occurredAt))).toBe(false);
+    // 세션은 헤더로 간다
+    expect(body.events[0]).not.toHaveProperty("sessionId");
+  });
+
+  it("지난 방문의 이벤트는 그때의 세션 ID · 시각을 본문에 싣는다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_LOGGING_ENABLED", "true");
+    const fetch = vi.fn<typeof globalThis.fetch>(async () =>
+      Response.json({ isSuccess: true, data: {} }),
+    );
+    api.defaults.env = { ...api.defaults.env, fetch };
+    api.defaults.baseURL = "http://nuti.test/api";
+
+    logEvent("session_end", {
+      props: { last_screen: "2-1", duration_ms: 1000 },
+      sessionId: "old-session",
+      occurredAt: new Date("2026-12-25T03:00:00Z"),
+    });
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+
+    const body = await (fetch.mock.calls[0][0] as Request).json();
+    expect(body.events[0]).toMatchObject({
+      sessionId: "old-session",
+      occurredAt: "2026-12-25T03:00:00.000Z",
+    });
   });
 
   it("실패해도 던지지 않는다", async () => {

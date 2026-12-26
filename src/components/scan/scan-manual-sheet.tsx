@@ -6,7 +6,7 @@ import { BottomCta } from "@/components/common/bottom-cta";
 import { Button } from "@/components/common/button";
 import { BottomSheet } from "@/components/common/sheet";
 import { TextField } from "@/components/common/text-field";
-import { logScanEvent } from "@/lib/logging/track";
+import { logChecksumFail } from "@/components/scan/scan-log";
 import { checkManualGtin, toGtin14 } from "@/lib/scan/gtin";
 import type { Gtin } from "@/lib/scan/types";
 
@@ -65,12 +65,8 @@ export function ScanManualSheet({
           if (check !== "valid") {
             setMismatch(true);
             if (check === "checksum-mismatch")
-              logScanEvent({
-                result: "CHECKSUM_FAIL",
-                // 카메라 · 사진 경로와 같은 14자리로 남긴다
-                barcode: toGtin14(digits),
-                surface,
-              });
+              // 카메라 · 사진 경로와 같은 14자리로 남긴다
+              logChecksumFail(toGtin14(digits), surface);
             // 「찾기」 버튼을 눌렀을 때 칸으로 돌려 오류 문장을 읽게 한다(칸에서 「이동」으로 보내면 이미 칸이라 다시 읽히지 않는다 — UI 남은 질문 45)
             inputRef.current?.focus();
             return;

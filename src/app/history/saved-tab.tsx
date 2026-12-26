@@ -17,6 +17,7 @@ import { IconHeart, IconHeartFill } from "@/components/icons";
 import { useIsLoggedIn } from "@/lib/auth/session";
 import { useDeviceGoal } from "@/lib/goal/device";
 import type { Goal } from "@/lib/goal/types";
+import { logEvent } from "@/lib/logging/track";
 import {
   savedQueries,
   useRemoveSavedProduct,
@@ -105,6 +106,10 @@ export function SavedTab({
     observer.observe(el);
     return () => observer.disconnect();
   }, [canFetchMore, fetchNextPage]);
+
+  useEffect(() => {
+    if (!preview) logEvent("saved_list_view", { screen: "4-4" });
+  }, [preview]);
 
   const { items, count } = toSavedCards(data?.pages ?? [], hidden, goal);
   const goalLabel = GOAL_LABEL[SCREEN_GOAL[goal]];
@@ -267,7 +272,11 @@ export function SavedTab({
       <ul className="grid grid-cols-3 gap-x-2.5 gap-y-5 px-5 pt-1 pb-5">
         {items.map((item) => (
           <li key={item.id} className="relative min-w-0">
-            <ProductCard product={item} fluid />
+            <ProductCard
+              product={item}
+              fluid
+              onClick={() => logEvent("saved_product_tap", { screen: "4-4" })}
+            />
             {/* 카드 링크 밖에 얹는다(링크 안에 버튼을 둘 수 없음). 사진 오른쪽 위 36 */}
             <button
               type="button"

@@ -9,10 +9,12 @@ import { CheckRow } from "@/components/common/check-row";
 import { ConfirmSheet } from "@/components/common/sheet";
 import { BodyConsentSheet } from "@/components/consent/consent-sheets";
 import { ApiError } from "@/lib/api/errors";
+import { logLoginComplete, logSignupConsent } from "@/lib/auth/auth-log";
 import {
   clearPendingSignup,
   readPendingSignup,
   saveSignedIn,
+  type PendingSignup,
 } from "@/lib/auth/progress";
 import { useSignup } from "@/lib/auth/queries";
 import { useConsentItems } from "@/lib/consent/queries";
@@ -47,7 +49,18 @@ type Sheet = "body" | "bodyFromSkip" | "skipBody" | null;
  */
 export function AgreeForm({ failed }: { failed: boolean }) {
   const router = useRouter();
-  const signup = useSignup();
+  // 보낸 가입 진행. 응답을 기다리는 동안 저장소의 값이 만료되거나 지워져도 이벤트에 쓴다
+  const submitted = useRef<PendingSignup | null>(null);
+  const signup = useSignup((result, input) => {
+    const pending = submitted.current;
+    if (pending)
+      logLoginComplete(result, {
+        screen: "5-6",
+        provider: pending.provider,
+        entry: pending.entry ?? null,
+      });
+    logSignupConsent(input);
+  });
   const consentItems = useConsentItems();
   const [signupFailed, setSignupFailed] = useState(false);
   const [checks, setChecks] = useState<Checks>(NONE);
@@ -93,6 +106,7 @@ export function AgreeForm({ failed }: { failed: boolean }) {
       return;
     }
     setSignupFailed(false);
+    submitted.current = pending;
     signup.mutate(
       toSignupInput(
         pending.signupToken,

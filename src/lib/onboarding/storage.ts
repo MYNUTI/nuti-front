@@ -39,15 +39,16 @@ function readFirstRunAt(): number | null {
   return firstRunAtInMemory;
 }
 
-/** 0-4가 뜰 때 부른다. 처음 뜬 시각만 남긴다(ONB_001 12-17) */
-export function rememberFirstRun() {
-  if (readFirstRunAt() !== null) return;
+/** 0-4가 뜰 때 부른다. 처음 뜬 시각만 남긴다(ONB_001 12-17). 이번이 처음이면 true */
+export function rememberFirstRun(): boolean {
+  if (readFirstRunAt() !== null) return false;
   firstRunAtInMemory = Date.now();
   try {
     localStorage.setItem(FIRST_RUN_AT_KEY, String(firstRunAtInMemory));
   } catch {
     // 위 주석 참고
   }
+  return true;
 }
 
 /** 첫 실행부터 지금까지(ms). 0-4를 거치지 않았거나 기기 시계가 뒤로 갔으면 undefined */
@@ -58,14 +59,33 @@ export function firstRunElapsedMs(): number | undefined {
   return elapsed >= 0 ? elapsed : undefined;
 }
 
-/** 계정 삭제 뒤 이 기기를 처음 방문 상태로 돌릴 때 부른다(ACCT_008). 홈 가이드 본 기록 · 첫 실행 시각도 지운다 */
+const FIRST_SCAN_KEY = "nuti_first_scan_done";
+// 저장이 막힌 브라우저는 이번 사용 동안만 기억한다
+let firstScanDoneInMemory = false;
+
+/** 스캔이 끝나거나(결과 · 데이터에 없음) 못 읽었을 때 부른다. 이 기기의 첫 스캔이면 true */
+export function takeFirstScan(): boolean {
+  if (firstScanDoneInMemory) return false;
+  firstScanDoneInMemory = true;
+  try {
+    if (localStorage.getItem(FIRST_SCAN_KEY) === "1") return false;
+    localStorage.setItem(FIRST_SCAN_KEY, "1");
+  } catch {
+    // 위 주석 참고
+  }
+  return true;
+}
+
+/** 계정 삭제 뒤 이 기기를 처음 방문 상태로 돌릴 때 부른다(ACCT_008). 홈 가이드 본 기록 · 첫 실행 시각 · 첫 스캔 기록도 지운다 */
 export function forgetOnboardingCompleted() {
   homeGuideSeenInMemory = false;
   firstRunAtInMemory = null;
+  firstScanDoneInMemory = false;
   try {
     localStorage.removeItem(ONBOARDING_COMPLETED_KEY);
     localStorage.removeItem(HOME_GUIDE_SEEN_KEY);
     localStorage.removeItem(FIRST_RUN_AT_KEY);
+    localStorage.removeItem(FIRST_SCAN_KEY);
   } catch {
     // 위 주석 참고
   }

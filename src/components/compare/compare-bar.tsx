@@ -2,12 +2,13 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/common/button";
+import { logEvent } from "@/lib/logging/track";
 import { cn } from "@/lib/utils";
 
-import type { CompareItem } from "./compare-store";
+import { readCompare, type CompareItem } from "./compare-store";
 
 /*
  * 비교함 바(하단 고정). 담은 제품 사진 · 「비교함 N」 · 비교하기. 3-2 제품 결과(아래 고정 줄 바로 위)와
@@ -17,14 +18,23 @@ import type { CompareItem } from "./compare-store";
  * 【최종】: 1개면 「1개 담음, 하나 더 담으면 비교해요」, 2개부터 「비교함 N」.
  */
 export function CompareBar({
+  screen,
   items,
   onTooFew,
   className,
 }: {
+  /** 바가 놓인 화면 코드(이벤트 `compare_bar_view`) */
+  screen: string;
   items: readonly CompareItem[];
   onTooFew: () => void;
   className?: string;
 }) {
+  useEffect(() => {
+    logEvent("compare_bar_view", {
+      screen,
+      props: { n_products: readCompare().length },
+    });
+  }, [screen]);
   return (
     <div
       className={cn(

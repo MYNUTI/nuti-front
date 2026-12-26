@@ -24,6 +24,7 @@ export function ReportAction({ productId }: { productId: string }) {
         정보 수정 요청
       </button>
       <ReportSheet
+        screen="3-6"
         productId={productId}
         open={open}
         onOpenChange={setOpen}

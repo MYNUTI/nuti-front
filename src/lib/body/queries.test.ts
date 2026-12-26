@@ -11,6 +11,7 @@ import { productKeys } from "@/lib/product/keys";
 import { rankingKeys } from "@/lib/ranking/keys";
 import { savedKeys } from "@/lib/saved/keys";
 import { stubDocumentCookie, stubWebLocks } from "@/test/browser";
+import { captureEvents } from "@/test/events";
 import { mockAdapter, success } from "@/test/http";
 
 const originalAdapter = api.defaults.adapter;
@@ -54,7 +55,7 @@ describe("bodyMutations.save", () => {
     ];
     for (const key of scoreKeys) queryClient.setQueryData(key, {});
 
-    await run(bodyMutations.save(queryClient), queryClient, {
+    await run(bodyMutations.save(queryClient, "5-7b"), queryClient, {
       gender: "FEMALE",
       birthYear: 1990,
       heightCm: 160,
@@ -69,5 +70,28 @@ describe("bodyMutations.save", () => {
     });
     for (const key of scoreKeys)
       expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
+  });
+
+  it("body_profile_set에 몸 정보나 칼로리 기준을 넣지 않는다", async () => {
+    const events = captureEvents();
+    stubWebLocks();
+    stubDocumentCookie();
+    api.defaults.adapter = mockAdapter(() =>
+      success({ consented: true, saved: true, kcalBand: 2500 }),
+    ).adapter;
+    const queryClient = new QueryClient();
+
+    await run(bodyMutations.save(queryClient, "5-7b"), queryClient, {
+      gender: "FEMALE",
+      birthYear: 1990,
+      heightCm: 160,
+      weightKg: 55,
+      activity: "ACTIVE",
+      dailyKcal: 2210,
+    });
+
+    expect(await events.sent(1)).toMatchObject([
+      { name: "body_profile_set", screen: "5-7b", props: undefined },
+    ]);
   });
 });

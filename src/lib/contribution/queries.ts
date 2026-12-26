@@ -34,34 +34,48 @@ export function useMyContributions() {
 }
 
 export const contributionMutations = {
-  requestAnalysis: (queryClient: QueryClient) =>
+  /** onSent는 화면을 떠난 뒤 응답이 와도 부른다(이벤트 기록용. `mutate`에 넘긴 콜백은 떠나면 불리지 않는다) */
+  requestAnalysis: (queryClient: QueryClient, onSent?: () => void) =>
     mutationOptions({
       mutationFn: (input: AnalysisRequestInput) =>
         postAnalysisRequest(api, input),
       // 3-6 제품 요청하기가 실패 문장을 폼 안에 보인다
       meta: { notifyError: false },
       // 마이는 내가 접수한 분석 요청 수를, 4-3은 내가 보낸 요청을 보여 준다
-      onSuccess: () =>
-        Promise.all([
+      onSuccess: () => {
+        onSent?.();
+        return Promise.all([
           queryClient.invalidateQueries({ queryKey: meKeys.summary() }),
           queryClient.invalidateQueries({ queryKey: meKeys.contributions() }),
-        ]),
+        ]);
+      },
     }),
   /** 4-3은 내가 보낸 제보를 보여 준다(마이 요약은 제보 수를 보여 주지 않는다) */
-  reportProduct: (queryClient: QueryClient) =>
+  reportProduct: (
+    queryClient: QueryClient,
+    onSent?: (input: ReportInput) => void,
+  ) =>
     mutationOptions({
       mutationFn: (input: ReportInput) => postProductReport(api, input),
       // 정보가 틀렸어요 시트가 실패 문장을 시트 안에 보인다
       meta: { notifyError: false },
-      onSuccess: () =>
-        queryClient.invalidateQueries({ queryKey: meKeys.contributions() }),
+      onSuccess: (_result, input) => {
+        onSent?.(input);
+        return queryClient.invalidateQueries({
+          queryKey: meKeys.contributions(),
+        });
+      },
     }),
 };
 
-export function useRequestAnalysis() {
-  return useMutation(contributionMutations.requestAnalysis(useQueryClient()));
+export function useRequestAnalysis(onSent?: () => void) {
+  return useMutation(
+    contributionMutations.requestAnalysis(useQueryClient(), onSent),
+  );
 }
 
-export function useReportProduct() {
-  return useMutation(contributionMutations.reportProduct(useQueryClient()));
+export function useReportProduct(onSent?: (input: ReportInput) => void) {
+  return useMutation(
+    contributionMutations.reportProduct(useQueryClient(), onSent),
+  );
 }

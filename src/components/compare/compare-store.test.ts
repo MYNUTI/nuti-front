@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { stubLocalStorage as stubStorage } from "@/test/browser";
 
+const logEvent = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/logging/track", () => ({ logEvent }));
+
 type Store = typeof import("./compare-store");
 
 const item = (id: string) => ({ id, name: `제품 ${id}`, image: null });
@@ -57,6 +60,29 @@ describe("비교함 저장소", () => {
         (i: { id: string }) => i.id,
       ),
     ).toEqual(["new", "3"]);
+  });
+
+  it("화면이 붙으면 7일이 지난 제품을 저장소에서 지우고 만료 이벤트를 한 번만 보낸다", async () => {
+    logEvent.mockClear();
+    const DAY = 24 * 60 * 60 * 1000;
+    const storage = stubStorage({
+      nuti_compare_v2: JSON.stringify([
+        { ...item("old1"), addedAt: Date.now() - 8 * DAY },
+        { ...item("old2"), addedAt: Date.now() - 7 * DAY },
+        stored("new"),
+      ]),
+    });
+    const store = await load();
+    store.subscribeCompare(() => {});
+    store.subscribeCompare(() => {});
+    expect(
+      JSON.parse(storage.get("nuti_compare_v2") ?? "[]").map(
+        (i: { id: string }) => i.id,
+      ),
+    ).toEqual(["new"]);
+    expect(logEvent.mock.calls).toEqual([
+      ["compare_tray_expired", { props: { n_products: 2, restored: false } }],
+    ]);
   });
 
   it("7일이 지난 제품만 남아도 비우면 저장소에서 지운다(로그아웃 · 탈퇴)", async () => {

@@ -26,9 +26,12 @@ import {
 } from "@/lib/auth/session";
 import type {
   OAuthLoginRequestDto,
+  SignedIn,
   SignedInTokenDto,
   SignupInput,
 } from "@/lib/auth/types";
+import { logEvent } from "@/lib/logging/track";
+import { forgetVisit } from "@/lib/logging/visit";
 import { deleteUser } from "@/lib/me/api";
 
 // 조회 API가 없어 쿼리 키를 두지 않는다
@@ -90,7 +93,10 @@ export const authMutations = {
    * `usePickGoal`이 계정 목표도 바꾼다). 고른 목표는 필수 「개인정보 수집 · 이용」에 들어 있다(ONB_009). 약관·처리방침
    * 판이 바뀌어 거절되면 가입 동의 항목을 다시 불러 새 판을 보이게 한다
    */
-  signup: (queryClient: QueryClient) =>
+  signup: (
+    queryClient: QueryClient,
+    onSignedUp?: (result: SignedIn, input: SignupInput) => void,
+  ) =>
     mutationOptions({
       // 실패하면 5-6 가입 동의가 「가입을 마치지 못했어요」를 보인다
       meta: { notifyError: false },
@@ -101,7 +107,10 @@ export const authMutations = {
         });
         return signIn(dto);
       },
-      onSuccess: () => afterSignIn(queryClient),
+      onSuccess: (result, input) => {
+        onSignedUp?.(result, input);
+        return afterSignIn(queryClient);
+      },
       onError: (error) => {
         if (
           error instanceof ApiError &&
@@ -116,9 +125,15 @@ export const authMutations = {
   logout: (queryClient: QueryClient) =>
     mutationOptions({
       mutationFn: () => postLogout(api),
-      onSuccess: () => endSession(queryClient),
+      // 이벤트는 익명 ID를 바꾸기 전에 보내 로그아웃한 사람의 기록에 이어지게 한다
+      onSuccess: () => {
+        logEvent("logout", { screen: "5-5" });
+        return endSession(queryClient);
+      },
       onError: (error) => {
-        if (isSessionGone(error)) return endSession(queryClient);
+        if (!isSessionGone(error)) return;
+        logEvent("logout", { screen: "5-5" });
+        return endSession(queryClient);
       },
     }),
   /**
@@ -130,28 +145,44 @@ export const authMutations = {
       // 실패하면 계정 삭제 화면이 「계정을 삭제하지 못했어요」를 보인다
       meta: { notifyError: false },
       mutationFn: () => deleteUser(api),
-      onSuccess: () => {
+      // 삭제한 뒤의 이벤트는 익명 ID를 바꾼 다음 보내 지운 계정 · 이전 기기 번호를 싣지 않는다(세션 ID는 바뀌지 않아 같다).
+      // 이 기기를 정리하다 실패해도 서버에서는 지워졌으므로 성공으로 남긴다
+      onSuccess: async () => {
         clearDeviceGoal();
         forgetOnboardingCompleted();
-        return endSession(queryClient);
+        forgetVisit();
+        await endSession(queryClient).finally(() => logAccountDelete(true));
       },
-      onError: (error) => {
-        if (!isSessionGone(error)) return;
+      onError: async (error) => {
+        if (!isSessionGone(error)) {
+          // onSuccess에서 난 오류도 여기로 온다. 서버 요청이 실패했을 때만 센다
+          if (error instanceof ApiError) logAccountDelete(false);
+          return;
+        }
         // 계정이 이미 없거나 세션이 끝나 서버에서 지우지 못했어도 사용자는 탈퇴를 골랐다. 이 기기는 처음
         // 방문 상태로 돌린다
         clearDeviceGoal();
         forgetOnboardingCompleted();
-        return endSession(queryClient);
+        forgetVisit();
+        await endSession(queryClient);
+        logAccountDelete(false);
       },
     }),
 };
+
+function logAccountDelete(success: boolean) {
+  logEvent("account_delete", { screen: "5-5", props: { success } });
+}
 
 export function useLogin() {
   return useMutation(authMutations.login(useQueryClient()));
 }
 
-export function useSignup() {
-  return useMutation(authMutations.signup(useQueryClient()));
+/** onSignedUp은 화면을 떠난 뒤 응답이 와도 부른다(이벤트 기록용) */
+export function useSignup(
+  onSignedUp?: (result: SignedIn, input: SignupInput) => void,
+) {
+  return useMutation(authMutations.signup(useQueryClient(), onSignedUp));
 }
 
 export function useLogout() {

@@ -12,6 +12,7 @@ import { TopBar } from "@/components/common/top-bar";
 import { IconImage } from "@/components/icons";
 import { addRequestedHere } from "@/components/scan/requested-gtins";
 import { useRequestAnalysis } from "@/lib/contribution/queries";
+import { logEvent } from "@/lib/logging/track";
 import { cn } from "@/lib/utils";
 import type { Gtin } from "@/lib/scan/types";
 
@@ -53,7 +54,9 @@ export function RequestForm({
   const [brand, setBrand] = useState("");
   const [nameError, setNameError] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
-  const request = useRequestAnalysis();
+  const request = useRequestAnalysis(() =>
+    logEvent("contribute_submit", { screen: "3-6", props: { type: "name" } }),
+  );
   const nameInput = useRef<HTMLInputElement>(null);
   const brandInput = useRef<HTMLInputElement>(null);
 

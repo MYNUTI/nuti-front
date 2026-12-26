@@ -7,8 +7,10 @@ import { toOAuthProvider } from "@/lib/auth/oauth";
 import {
   savePendingSignup,
   saveSignedIn,
+  takeLoginEntry,
   takeLoginIntent,
 } from "@/lib/auth/progress";
+import { logLoginComplete } from "@/lib/auth/auth-log";
 import { useLogin } from "@/lib/auth/queries";
 
 /*
@@ -35,6 +37,7 @@ export function LoginCallback() {
     window.history.replaceState(window.history.state, "", "/login/callback");
     // 표식은 취소로 돌아왔을 때도 지운다. 이 브라우저에서 시작하지 않은 로그인(남이 보낸 콜백 링크)은 코드를 보내지 않는다
     const intended = takeLoginIntent(provider, state);
+    const entry = takeLoginEntry();
     if (!code || !provider || !state || !intended) {
       router.replace("/login?error=1");
       return;
@@ -50,9 +53,11 @@ export function LoginCallback() {
             signupToken: result.signupToken,
             profile: result.profile,
             receivedAt: Date.now(),
+            entry,
           });
           router.replace("/login/agree");
         } else {
+          logLoginComplete(result, { screen: "5-6a", provider, entry });
           saveSignedIn({ ...result, provider });
           router.replace("/login/done");
         }

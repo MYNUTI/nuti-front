@@ -5,6 +5,7 @@ import { TopBar } from "@/components/common/top-bar";
 
 import { GoalForm } from "./goal-form";
 import { LeaveIfGoal } from "../leave-if-goal";
+import { OnboardingAbandon } from "../onboarding-abandon";
 import { toNextPath } from "./next-path";
 
 export const metadata: Metadata = { title: "목표 선택" };
@@ -17,6 +18,7 @@ export default async function Page({ searchParams }: PageProps<"/intro/goal">) {
     <div className="flex min-h-dvh flex-col bg-bg-page pt-safe">
       {/* 3-2 공유 링크(`?next=`)에서 온 1-5는 목표가 없을 때만 열리는 길이라 보지 않는다 */}
       {!next && <LeaveIfGoal />}
+      <OnboardingAbandon screen="1-5" />
       <TopBar left={<BackButton fallbackHref="/intro/by-goal" />} />
       <GoalForm
         next={next}
