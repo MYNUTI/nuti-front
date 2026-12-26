@@ -107,7 +107,7 @@ export function SettingsScreen({
             description={
               loggedIn
                 ? "몸 정보 저장, 광고성 정보 수신"
-                : // 로그인 전에는 받은 동의가 없고 몸 정보는 이 기기에만 저장한다(【최종】 메모)
+                : // 로그인 전에는 받은 동의가 없다(【최종】 메모)
                   "로그인하면 동의를 바꿀 수 있어요"
             }
             // 미리보기(토큰 없음)만 주소로 로그인 후를 넘긴다. 실제 로그인은 5-5b가 토큰으로 안다
@@ -166,7 +166,7 @@ export function SettingsScreen({
         danger
         title="로그아웃할까요?"
         description={
-          "기록은 계정에 남아 다시 로그인하면 볼 수 있어요.\n이 기기의 몸 정보와 비교함은 지워져요."
+          "기록은 계정에 남아 다시 로그인하면 볼 수 있어요.\n이 기기의 비교함은 지워져요."
         }
         cancelLabel="그대로 두기"
         confirmLabel="로그아웃"

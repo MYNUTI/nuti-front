@@ -61,7 +61,7 @@ export function BodyResult({
         ))}
       </div>
       <p className="px-5 pt-4 text-body2 text-text-sub">
-        입력한 몸 정보는 이 기기와 계정에 저장돼요.
+        입력한 몸 정보는 계정에 저장돼요.
       </p>
     </>
   );

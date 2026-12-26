@@ -420,7 +420,7 @@ export function BodyScreen({
         dismissible
         danger
         title="내 몸에 맞춘 값을 지울까요?"
-        description="이 기기에 저장한 몸 정보를 지우고 다이어트 점수와 성분 비교를 기본 2,000kcal로 다시 계산해요. 계정에 저장한 몸 정보도 지우고 몸 정보 동의도 철회돼요."
+        description="계정에 저장한 몸 정보를 지우고 다이어트 점수와 성분 비교를 기본 2,000kcal로 다시 계산해요. 몸 정보 동의도 철회돼요."
         cancelLabel="그대로 두기"
         confirmLabel="철회하고 지우기"
         // replace: 뒤로 가기로 지운 값이 채워진 5-7에 돌아오지 않게 한다
