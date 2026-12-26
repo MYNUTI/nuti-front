@@ -24,16 +24,17 @@ describe("estimateDailyKcal", () => {
     expect(ageOf(MAN, new Date(Date.UTC(2026, 11, 31, 15)))).toBe(29);
   });
 
-  // 활동량 계수(PaLevel) 8개를 모두 값으로 고정한다. 괄호 안: 남성 28세 175cm 70kg = 1791.16, 여성 28세 162cm 55kg = 1497.44
+  // 기능명세 CORE_008 「하루 필요 칼로리 식」 19세 이상. 나이 항에는 활동 계수를 곱하지 않는다
+  // 남성 28세 175cm 70kg = 395.16 + 계수 × 2058.00, 여성 28세 162cm 55kg = 160.52 + 계수 × 1690.92
   it.each([
-    ["MALE", "SEDENTARY", 2450], // 662 + 1.00 × 1791.16 = 2453.16
-    ["MALE", "LOW_ACTIVE", 2650], // 662 + 1.11 × 1791.16 = 2650.19
-    ["MALE", "ACTIVE", 2900], // 662 + 1.25 × 1791.16 = 2900.95
-    ["MALE", "VERY_ACTIVE", 3310], // 662 + 1.48 × 1791.16 = 3312.92
-    ["FEMALE", "SEDENTARY", 1850], // 354 + 1.00 × 1497.44 = 1851.44
-    ["FEMALE", "LOW_ACTIVE", 2030], // 354 + 1.12 × 1497.44 = 2031.13
-    ["FEMALE", "ACTIVE", 2260], // 354 + 1.27 × 1497.44 = 2255.75
-    ["FEMALE", "VERY_ACTIVE", 2530], // 354 + 1.45 × 1497.44 = 2525.29
+    ["MALE", "SEDENTARY", 2450], // 2453.16
+    ["MALE", "LOW_ACTIVE", 2680], // 2679.54 — 명세의 확인용 값
+    ["MALE", "ACTIVE", 2970], // 2967.66
+    ["MALE", "VERY_ACTIVE", 3440], // 3441.00
+    ["FEMALE", "SEDENTARY", 1850], // 1851.44
+    ["FEMALE", "LOW_ACTIVE", 2050], // 2054.35
+    ["FEMALE", "ACTIVE", 2310], // 2307.99
+    ["FEMALE", "VERY_ACTIVE", 2610], // 2612.35
   ] as const)("%s %s → %i", (gender, activity, expected) => {
     const body: BodyProfile =
       gender === "MALE"
@@ -48,22 +49,46 @@ describe("estimateDailyKcal", () => {
     expect(estimateDailyKcal(body, NOW)).toBe(expected);
   });
 
-  it("백엔드 EerCalculator와 같은 산식 · 10kcal 단위 반올림", () => {
-    // 662 + 1.11 × (−9.53×28 + 15.91×70 + 539.6×1.75) = 2650.19
-    expect(estimateDailyKcal(MAN, NOW)).toBe(2650);
-    // 354 + 1.27 × (−6.91×31 + 9.36×55 + 726×1.62) = 2229.42
+  // 14~18세 식. 남성 16세 170cm 60kg = −876.9 + 계수 × 3137.1, 여성 16세 160cm 50kg = −332.5 + 계수 × 1994.4
+  it.each([
+    ["MALE", "SEDENTARY", 2260], // 2260.20
+    ["MALE", "LOW_ACTIVE", 2670], // 2668.02
+    ["MALE", "ACTIVE", 3080], // 3075.85
+    ["MALE", "VERY_ACTIVE", 3580], // 3577.78
+    ["FEMALE", "SEDENTARY", 1660], // 1661.90
+    ["FEMALE", "LOW_ACTIVE", 1980], // 1981.00
+    ["FEMALE", "ACTIVE", 2280], // 2280.16
+    ["FEMALE", "VERY_ACTIVE", 2780], // 2778.76
+  ] as const)("청소년 %s %s → %i", (gender, activity, expected) => {
+    const [heightCm, weightKg] = gender === "MALE" ? [170, 60] : [160, 50];
+    expect(
+      estimateDailyKcal(
+        { gender, birthYear: 2010, heightCm, weightKg, activity },
+        NOW,
+      ),
+    ).toBe(expected);
+  });
+
+  it("올해 − 출생 연도가 18이면 청소년 식, 19면 성인 식", () => {
+    // 18세 −1000.7 + 1.13 × 3449.25 = 2896.95, 19세 480.93 + 1.11 × 2058 = 2765.31
+    expect(estimateDailyKcal({ ...MAN, birthYear: 2008 }, NOW)).toBe(2900);
+    expect(estimateDailyKcal({ ...MAN, birthYear: 2007 }, NOW)).toBe(2770);
+  });
+
+  it("정확히 5로 끝나면 올린다(부동소수점 오차로 내려가지 않는다)", () => {
+    // 354 − 6.91 × 58 + 9.36 × 65 + 726 × 1.63 = 1745. 내려가면 구간도 2,000에서 1,500으로 바뀐다
     expect(
       estimateDailyKcal(
         {
           gender: "FEMALE",
-          birthYear: 1995,
-          heightCm: 162,
-          weightKg: 55,
-          activity: "ACTIVE",
+          birthYear: 1968,
+          heightCm: 163,
+          weightKg: 65,
+          activity: "SEDENTARY",
         },
         NOW,
       ),
-    ).toBe(2230);
+    ).toBe(1750);
   });
 
   it("활동량이 많을수록 높다", () => {
@@ -92,13 +117,13 @@ describe("toKcalBand", () => {
 
 describe("toSavedDailyKcal", () => {
   it("서버 범위(500–6,000) 밖은 끝 값으로 자르고 안은 그대로", () => {
-    expect(toSavedDailyKcal(270)).toBe(500);
-    expect(toSavedDailyKcal(8350)).toBe(6000);
+    expect(toSavedDailyKcal(400)).toBe(500);
+    expect(toSavedDailyKcal(11930)).toBe(6000);
     expect(toSavedDailyKcal(2570)).toBe(2570);
   });
 
   it("잘라도 점수 기준 구간은 같다", () => {
-    expect(toKcalBand(toSavedDailyKcal(270))).toBe(toKcalBand(270));
-    expect(toKcalBand(toSavedDailyKcal(8350))).toBe(toKcalBand(8350));
+    expect(toKcalBand(toSavedDailyKcal(400))).toBe(toKcalBand(400));
+    expect(toKcalBand(toSavedDailyKcal(11930))).toBe(toKcalBand(11930));
   });
 });
