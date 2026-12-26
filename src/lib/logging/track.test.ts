@@ -21,6 +21,7 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("isLoggingEnabled", () => {
   afterEach(() => {
+    vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   });
 
@@ -37,6 +38,20 @@ describe("isLoggingEnabled", () => {
     expect(isLoggingEnabled()).toBe(true);
     vi.stubEnv("NODE_ENV", "development");
     expect(isLoggingEnabled()).toBe(false);
+  });
+
+  it("자동 점검 브라우저는 켜져 있어도 보내지 않고, 사람 브라우저는 그대로 보낸다", () => {
+    vi.stubEnv("NEXT_PUBLIC_LOGGING_ENABLED", "true");
+    vi.stubGlobal("navigator", { webdriver: true });
+    expect(isLoggingEnabled()).toBe(false);
+
+    vi.stubGlobal("navigator", { webdriver: false });
+    expect(isLoggingEnabled()).toBe(true);
+    // 이 표시가 없는 옛 브라우저
+    vi.stubGlobal("navigator", {});
+    expect(isLoggingEnabled()).toBe(true);
+    vi.stubGlobal("navigator", undefined);
+    expect(isLoggingEnabled()).toBe(true);
   });
 });
 

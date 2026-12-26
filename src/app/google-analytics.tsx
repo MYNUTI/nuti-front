@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import Script from "next/script";
 import { useEffect, useRef } from "react";
 
+import { isAutomatedBrowser } from "@/lib/analytics/automated-browser";
 import {
   getMeasurementId,
   hasStartedAnalytics,
@@ -14,7 +15,8 @@ import { useAnalyticsOptOut } from "@/lib/analytics/use-opt-out";
 
 /*
  * Google 애널리틱스를 모든 화면에 붙인다. 화면 이동은 주소의 경로가 바뀔 때만 센다(「?」 뒤만 바뀌는
- * 시트·미리보기 열기는 같은 화면). 측정 ID가 없거나 「이용 통계 보내지 않기」를 켰으면 gtag.js도 부르지 않는다
+ * 시트·미리보기 열기는 같은 화면). 측정 ID가 없거나 「이용 통계 보내지 않기」를 켰으면 gtag.js도 부르지 않는다.
+ * 자동 점검 브라우저(`isAutomatedBrowser`)도 부르지 않는다
  */
 export function GoogleAnalytics() {
   const id = getMeasurementId();
@@ -23,7 +25,7 @@ export function GoogleAnalytics() {
   const previous = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!id || optedOut || readOptOut()) return;
+    if (!id || optedOut || readOptOut() || isAutomatedBrowser()) return;
     previous.current = trackPageView(id, previous.current);
   }, [id, optedOut, pathname]);
 
@@ -41,7 +43,8 @@ export function GoogleAnalytics() {
       document.removeEventListener("visibilitychange", reloadWhenVisible);
   }, [optedOut]);
 
-  if (!id || optedOut) return null;
+  // 서버 렌더와 첫 그리기는 optedOut이 true라 여기서 서버와 브라우저의 결과가 갈리지 않는다
+  if (!id || optedOut || isAutomatedBrowser()) return null;
   return (
     <Script
       src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`}
