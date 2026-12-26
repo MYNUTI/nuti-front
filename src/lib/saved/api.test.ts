@@ -36,4 +36,14 @@ describe("저장 API", () => {
       ["delete", "/me/saved-products/7%2Fx"],
     ]);
   });
+
+  it("되돌리기로 저장할 때만 restore=true를 붙인다", async () => {
+    const { http, requests } = client({ saved: true, savedCount: 3 });
+    await postSavedProduct(http, "7", { restore: true });
+    await postSavedProduct(http, "7");
+    expect(requests.map((request) => http.getUri(request))).toEqual([
+      "/me/saved-products/7?restore=true",
+      "/me/saved-products/7",
+    ]);
+  });
 });

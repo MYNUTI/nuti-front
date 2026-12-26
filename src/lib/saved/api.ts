@@ -25,12 +25,19 @@ export function fetchSavedProducts(
 
 /**
  * 이미 저장했어도 200. 동의는 필요 없다. 없거나 비활성이면 404 `PRODUCT_NOT_FOUND`, 200개를 넘으면 409
- * `SAVE_LIMIT_EXCEEDED`, 토큰·익명 ID가 모두 없으면 400 `ANONYMOUS_ID_REQUIRED`
+ * `SAVE_LIMIT_EXCEEDED`, 토큰·익명 ID가 모두 없으면 400 `ANONYMOUS_ID_REQUIRED`.
+ * `restore`: 「되돌리기」로 다시 저장할 때. 푼 지 10분 안이면 서버가 목록의 원래 자리에 두고, 지났으면 맨 앞에 둔다
  */
-export function postSavedProduct(http: AxiosInstance, productId: string) {
+export function postSavedProduct(
+  http: AxiosInstance,
+  productId: string,
+  { restore }: { restore?: boolean } = {},
+) {
   return http
     .post<ApiSuccess<SaveResultDto>>(
       `/me/saved-products/${encodeURIComponent(productId)}`,
+      undefined,
+      restore ? { params: { restore: true } } : undefined,
     )
     .then(unwrap);
 }

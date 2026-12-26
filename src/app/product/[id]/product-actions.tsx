@@ -102,8 +102,9 @@ export function ProductActions({
 }) {
   const saveRef = useRef<HTMLButtonElement>(null);
   const save = useSaveProduct({ screenNotice: true });
+  const restore = useSaveProduct({ screenNotice: true, restore: true });
   const remove = useRemoveSavedProduct({ screenNotice: true });
-  const saving = save.isPending || remove.isPending;
+  const saving = save.isPending || restore.isPending || remove.isPending;
   const compare = useCompare();
   const added = compare.some((item) => item.id === product.id);
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -133,7 +134,7 @@ export function ProductActions({
                 // 알림 띠가 누른 버튼째 사라지니 포커스를 ♡로 돌려놓는다
                 saveRef.current?.focus();
                 setToast(null);
-                save.mutateAsync(product.id).then(
+                restore.mutateAsync(product.id).then(
                   () => logProductSave("3-2", product.id, { grade, category }),
                   (error) => showFailure(error, SAVE_FAILED),
                 );

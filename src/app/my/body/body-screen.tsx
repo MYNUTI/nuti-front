@@ -13,7 +13,7 @@ import { TopBar } from "@/components/common/top-bar";
 import { BodyConsentSheet } from "@/components/consent/consent-sheets";
 import { bodyKeys } from "@/lib/body/keys";
 import { useSaveBodyProfile } from "@/lib/body/queries";
-import type { BodyProfileState } from "@/lib/body/types";
+import type { BodyProfileState, KcalBand } from "@/lib/body/types";
 import { useChangeConsent } from "@/lib/consent/queries";
 
 import { BodyForm, fieldName } from "./body-form";
@@ -74,7 +74,7 @@ function Head({
       >
         {title}
       </h2>
-      <p className="text-body1 whitespace-pre-line text-text-sub">
+      <p className="text-body1 break-keep whitespace-pre-line text-text-sub">
         {description}
       </p>
     </div>
@@ -86,11 +86,11 @@ function Guide({ withoutLabel }: { withoutLabel: string }) {
   const rows = [
     {
       label: "맞추면 바뀌는 것",
-      body: "다이어트 점수의 하루 칼로리 기준\n(기본 2,000kcal → 내 몸에 맞춘 값)",
+      body: "다이어트 점수의 하루 칼로리 기준\n(기본 2,000kcal → 내 몸에 맞춘 값)\n영양성분 %와 아쉬운 점의 기준\n(포장지의 1일 기준치 → 내 하루 기준)",
     },
     {
       label: "그대로인 것",
-      body: "근육 증가 점수,\n단백질, 당류, 나트륨 계산",
+      body: "근육 증가 점수,\n다이어트 점수에서 칼로리 말고 매기는 방식",
     },
     { label: withoutLabel, body: "스캔, 점수, 비교는 그대로 쓸 수 있어요" },
   ];
@@ -120,11 +120,14 @@ const NOT_SAVED: BodyProfileState = {
 export function BodyScreen({
   mode: accountMode,
   initial,
+  savedBand = 2000,
   step,
   preview,
 }: {
   mode: BodyMode;
   initial: BodyInput;
+  /** 지금 점수에 쓰는 구간. 맞추기 전이면 기본 2,000 */
+  savedBand?: KcalBand;
   /** `?step=result` — 5-7b 계산 결과 */
   step?: "result";
   /** 미리보기 주소로 연 화면(토큰 없음). API를 부르지 않는다 */
@@ -146,6 +149,8 @@ export function BodyScreen({
   const [leavingMode, setLeavingMode] = useState<BodyMode | null>(null);
   const mode = preview ? previewMode : (leavingMode ?? accountMode);
   const [input, setInput] = useState(initial);
+  // 저장하면 계정 값이 새 구간으로 바뀐다. 화면을 떠나기 전에 5-7b 문장이 바뀌지 않게 처음 값을 쓴다
+  const [bandBefore] = useState(savedBand);
   const [errors, setErrors] = useState<BodyErrors>({});
   const [sheet, setSheet] = useState<"consent" | "delete" | null>(null);
   // 동의하면 「동의하고 맞추기」 버튼이 사라져 시트가 초점을 돌려줄 곳이 없다. 새로 나온 입력 화면 제목으로 옮긴다
@@ -234,7 +239,8 @@ export function BodyScreen({
   const form =
     !showResult && (mode === "input" || mode === "saved" || mode === "signup");
   const kcal = calculated && estimateDailyKcal(calculated);
-  const copy = kcal !== null ? resultCopy(toKcalBand(kcal)) : null;
+  const band = kcal !== null ? toKcalBand(kcal) : null;
+  const copy = band !== null ? resultCopy(band, bandBefore) : null;
 
   return (
     <div className="flex min-h-dvh flex-col bg-bg-page pt-safe">
@@ -269,7 +275,7 @@ export function BodyScreen({
             <Head
               title={"내 몸에 맞춘 점수는\n가입하고 볼 수 있어요"}
               description={
-                "키, 체중, 활동량으로 하루 필요 칼로리를 계산해\n다이어트 점수를 맞춰요."
+                "키, 체중, 활동량으로 하루 필요 칼로리를 계산해\n다이어트 점수와 영양성분 기준을 맞춰요."
               }
             />
             <div className="pt-2">
@@ -288,10 +294,11 @@ export function BodyScreen({
             </div>
           </>
         )}
-        {showResult && calculated && kcal !== null && copy && (
+        {showResult && calculated && kcal !== null && band && copy && (
           <BodyResult
             profile={calculated}
             kcal={kcal}
+            band={band}
             sections={copy.sections}
             headingRef={resultHeading}
           />
@@ -300,7 +307,7 @@ export function BodyScreen({
           <>
             <Head
               title="몸 정보를 알려 주세요"
-              description="하루 필요 칼로리를 계산해 다이어트 점수에 맞춰요."
+              description="하루 필요 칼로리와 영양성분 기준을 내 몸에 맞춰요."
               headingRef={formHeading}
             />
             <BodyForm value={input} errors={errors} onChange={change} />
@@ -413,7 +420,7 @@ export function BodyScreen({
         dismissible
         danger
         title="내 몸에 맞춘 값을 지울까요?"
-        description="이 기기에 저장한 몸 정보를 지우고 다이어트 점수를 기본 2,000kcal로 다시 계산해요. 계정에 저장한 몸 정보도 지우고 몸 정보 동의도 철회돼요."
+        description="이 기기에 저장한 몸 정보를 지우고 다이어트 점수와 성분 비교를 기본 2,000kcal로 다시 계산해요. 계정에 저장한 몸 정보도 지우고 몸 정보 동의도 철회돼요."
         cancelLabel="그대로 두기"
         confirmLabel="철회하고 지우기"
         // replace: 뒤로 가기로 지운 값이 채워진 5-7에 돌아오지 않게 한다

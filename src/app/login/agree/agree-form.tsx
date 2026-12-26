@@ -283,7 +283,7 @@ export function AgreeForm({ failed }: { failed: boolean }) {
         dismissible
         title="맞춤형 영양 점수를 받을 수 없어요"
         description={
-          "몸 정보에 동의하지 않으면 다이어트 점수를\n기본(하루 2,000kcal 기준)으로 계산해요.\n나중에 내 정보에서 동의할 수 있어요."
+          "몸 정보에 동의하지 않으면 점수와 성분 비교를\n기본(하루 2,000kcal 기준)으로 계산해요.\n나중에 내 정보에서 동의할 수 있어요."
         }
         cancelLabel="몸 정보 없이 시작"
         onCancel={() => start(false)}

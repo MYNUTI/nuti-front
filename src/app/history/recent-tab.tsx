@@ -115,7 +115,7 @@ export function RecentTab({
     undoItem?: HistoryRowItem;
   } | null>(null);
   const hearts = useRef(new Map<string, HTMLButtonElement>());
-  const resave = useSaveProduct({ screenNotice: true });
+  const restore = useSaveProduct({ screenNotice: true, restore: true });
   const showToast = (message: string, undoItem?: HistoryRowItem) =>
     setToast((prev) => ({ key: (prev?.key ?? 0) + 1, message, undoItem }));
   const showFailure = (error: unknown, fallback: string) => {
@@ -126,7 +126,7 @@ export function RecentTab({
     // 알림 띠가 누른 버튼째 사라지니 포커스를 그 줄 ♡로 돌려놓는다(4-1은 줄이 빠지지 않는다)
     hearts.current.get(item.id)?.focus();
     setToast(null);
-    resave.mutateAsync(item.id).then(
+    restore.mutateAsync(item.id).then(
       () => logSave(item),
       (error) => showFailure(error, SAVE_FAILED),
     );
