@@ -50,7 +50,7 @@ function logSave(item: ProductCardInput, removed = false) {
  * - 카드 → 3-2. ♡ → 즐겨찾기 해제 — 카드가 빠지고 「저장을 풀었어요」 · 되돌리기(기능명세 「저장(♡), 즐겨찾기」, 그림 없음)
  * - 0개면 「아직 즐겨찾기한 제품이 없어요」, 못 불러오면 「기록을 불러오지 못했어요」(기능명세 COMP_006). 미리 보기 `?state=empty · error`
  * 목록은 `GET /me/saved-products`(즐겨찾기한 순, 20개씩)다. ♡를 누르면 카드를 바로 빼고 즐겨찾기 API로 해제한다(실패하면 되돌려
- * 놓는다). 되돌리기는 다시 저장이라 서버가 새로 즐겨찾기한 것으로 보아 맨 앞에 온다.
+ * 놓는다). 되돌리기는 `restore`로 다시 저장해 목록의 원래 자리로 돌아온다(COMP_006).
  * 처음 불러오는 동안 · 다음 페이지 실패는 4-1과 같은 한 줄.
  */
 export function SavedTab({
@@ -68,7 +68,7 @@ export function SavedTab({
   // 훅 하나를 모든 카드가 같이 쓰고 `mutateAsync`로 받는다. 카드마다 훅을 두면 ♡를 누르자마자 카드를 빼서(부품이 떨어져)
   // `mutate`에 넘긴 콜백이 불리지 않고, `mutate`를 훅 하나로 여러 번 부르면 콜백은 마지막 호출에만 불린다.
   // `isPending`은 목록을 다시 받을 때까지 이어져 그것으로 막으면 연달아 뺄 수 없어, 같은 카드만 막는다(`hidden`)
-  const save = useSaveProduct({ screenNotice: true });
+  const restore = useSaveProduct({ screenNotice: true, restore: true });
   const remove = useRemoveSavedProduct({ screenNotice: true });
   // 해제를 보냈거나 끝나 목록에서 뺀 카드. 서버 목록을 다시 받아 빠질 때까지 화면에서 먼저 뺀다
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
@@ -165,7 +165,7 @@ export function SavedTab({
     // 알림 띠가 누른 버튼째 사라지므로 저장이 끝날 때까지 늘 남는 곳(개수 문장, 0개면 빈 상태)에 둔다
     (heading.current ?? empty.current)?.focus();
     setRemoved(null);
-    save
+    restore
       .mutateAsync(id)
       .then(() => {
         logSave(item);

@@ -138,6 +138,21 @@ describe("savedMutations", () => {
     },
   );
 
+  it("restore를 켠 저장만 되돌리기로 보낸다", async () => {
+    const mock = mockAdapter(() => success({ saved: true, savedCount: 1 }));
+    api.defaults.adapter = mock.adapter;
+    await run(
+      savedMutations.save(queryClient, { restore: true }),
+      queryClient,
+      "7",
+    );
+    await run(savedMutations.save(queryClient), queryClient, "7");
+    expect(mock.requests.map(({ params }) => params)).toEqual([
+      { restore: true },
+      undefined,
+    ]);
+  });
+
   it("상세 캐시가 없으면 만들지 않는다", async () => {
     api.defaults.adapter = mockAdapter(() =>
       success({ saved: true, savedCount: 1 }),

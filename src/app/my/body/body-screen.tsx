@@ -239,7 +239,8 @@ export function BodyScreen({
   const form =
     !showResult && (mode === "input" || mode === "saved" || mode === "signup");
   const kcal = calculated && estimateDailyKcal(calculated);
-  const copy = kcal !== null ? resultCopy(toKcalBand(kcal), bandBefore) : null;
+  const band = kcal !== null ? toKcalBand(kcal) : null;
+  const copy = band !== null ? resultCopy(band, bandBefore) : null;
 
   return (
     <div className="flex min-h-dvh flex-col bg-bg-page pt-safe">
@@ -293,10 +294,11 @@ export function BodyScreen({
             </div>
           </>
         )}
-        {showResult && calculated && kcal !== null && copy && (
+        {showResult && calculated && kcal !== null && band && copy && (
           <BodyResult
             profile={calculated}
             kcal={kcal}
+            band={band}
             sections={copy.sections}
             headingRef={resultHeading}
           />
