@@ -36,7 +36,7 @@ export function ProductTopBar() {
 
 /*
  * 3-2 제품 결과(불러오는 중). 위 줄은 그대로, 아래는 3-2 배치 그대로의 회색 자리.
- * 1초 미만은 아무것도 띄우지 않고, 10초가 넘으면 문장을 덧붙인다(공통 LoadingState).
+ * 1초 미만은 아무것도 띄우지 않고, 10초가 넘으면 회색 자리를 문장으로 바꾼다(공통 LoadingState).
  */
 export function ProductLoading() {
   return (
