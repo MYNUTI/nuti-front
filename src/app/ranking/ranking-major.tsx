@@ -124,7 +124,7 @@ export function RankingMajorAll({
           ]}
         />
 
-        <div className="flex flex-1 flex-col gap-2.5 bg-bg-band px-4 pt-1 pb-4">
+        <div className="flex flex-1 flex-col gap-2.5 bg-bg-band px-4 py-4">
           {failed || (overview.isError && !overview.data) ? (
             <ErrorState
               title="순위를 불러오지 못했어요"

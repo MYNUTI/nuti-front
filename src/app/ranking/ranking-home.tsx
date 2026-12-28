@@ -174,7 +174,7 @@ export function RankingHome({
           ]}
         />
 
-        <div className="flex flex-1 flex-col gap-2.5 bg-bg-band px-4 pt-1 pb-4">
+        <div className="flex flex-1 flex-col gap-2.5 bg-bg-band px-4 py-4">
           {failed || (leaders.isError && !leaders.data) ? (
             <ErrorState
               // 랭킹의 오류 제목은 【최종】 2-2 메모(「순위를 불러오지 못했어요」)
