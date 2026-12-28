@@ -199,7 +199,7 @@ export function RankingMajorAll({
       )}
       {filter.brandReleased && (
         // 다른 종류에서 건 브랜드가 이 종류에 없어 풀었을 때(SRCH_007 12-11). 하단 탭 위 기본 자리
-        <Toast message="이 종류에 없는 브랜드라 풀었어요" />
+        <Toast message="이 종류에 없는 브랜드라 풀었어요" brief />
       )}
       {filter.tab && (
         <RankingFilterSheet

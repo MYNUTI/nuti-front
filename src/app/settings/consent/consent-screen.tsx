@@ -85,18 +85,20 @@ export function ConsentScreen({
     ? previewConsents
     : withPending(server, pending);
   const [sheet, setSheet] = useState<Sheet>(null);
-  const [toast, setToast] = useState<{ id: number; message: string } | null>(
-    null,
-  );
+  const [toast, setToast] = useState<{
+    id: number;
+    message: string;
+    brief: boolean;
+  } | null>(null);
 
-  function notify(message: string) {
-    setToast((prev) => ({ id: (prev?.id ?? 0) + 1, message }));
+  function notify(message: string, brief = false) {
+    setToast((prev) => ({ id: (prev?.id ?? 0) + 1, message, brief }));
   }
 
   function changed(key: Key, on: boolean) {
     if (key === "ads") notify(adsConsentMessage(on));
-    // 【최종】 메모: 실제로 철회했을 때만 「철회했어요」
-    else if (!on) notify("철회했어요");
+    // 【최종】 메모: 실제로 철회했을 때만 「철회했어요」(2초)
+    else if (!on) notify("철회했어요", true);
   }
 
   function set(key: Key, on: boolean) {
@@ -216,7 +218,9 @@ export function ConsentScreen({
         onConfirm={() => revoking && set(revoking, false)}
       />
 
-      {toast && <Toast key={toast.id} message={toast.message} />}
+      {toast && (
+        <Toast key={toast.id} message={toast.message} brief={toast.brief} />
+      )}
     </div>
   );
 }
