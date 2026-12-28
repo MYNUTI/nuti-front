@@ -13,6 +13,7 @@ import {
 } from "@/app/search/hangul";
 
 import {
+  findMajor,
   INGREDIENT_CHIPS,
   type IngredientChip,
   NO_FILTERS,
@@ -365,6 +366,23 @@ export function rankingHref(
 /** 그 종류의 점수 높은 순 순위(3-9 · 2-4 「○○ 순위 보기」, 3-2 「같은 종류 순위 보기」 — UI 플랜 결정 기록 2026-12-22) */
 export function scoreRankingHref(code: string): string {
   return rankingHref(code, { sort: "SCORE" });
+}
+
+// 술 · 영유아식 · 환자용 식품 · 분류 못 정함(1601~1604). 분류 목록에는 없지만 검색 · 제품 결과의 분류로는 온다
+const HIDDEN_MAJOR = "16";
+
+/**
+ * 순위가 닫힌 칩 주소를 대신할 주소. 칩 코드 앞 2자리가 대분류 코드라(백엔드 `CategorySeeder`가 강제) 그 대분류 전체로,
+ * 숨긴 대분류는 종류를 고르지 않은 순위로 보낸다. 없는 코드면 null(404)
+ */
+export function closedChipHref(
+  majors: readonly { code: string }[],
+  chipCode: string,
+  picked: { sort: RankingSort; filters: RankingFilters },
+): string | null {
+  const majorCode = chipCode.slice(0, 2);
+  if (findMajor(majors, majorCode)) return rankingHref(majorCode, picked);
+  return majorCode === HIDDEN_MAJOR ? "/ranking" : null;
 }
 
 /**
