@@ -45,7 +45,7 @@ export function RankingTitleBar({
   majorButtonRef?: React.Ref<HTMLButtonElement>;
 }) {
   return (
-    <div className="flex h-13 items-center bg-bg-page pr-2 pl-5">
+    <div className="flex h-15 items-center bg-bg-page pt-2 pr-2 pl-5">
       <h1 className="text-title1 text-text-strong">랭킹</h1>
       {onMajorClick && (
         <Chip
