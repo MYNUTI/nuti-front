@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { Coachmark } from "@/components/common/coachmark";
+import { detectCameraPlace } from "@/components/scan/camera-place";
 import { logEvent } from "@/lib/logging/track";
 import {
   isHomeGuideSeen,
@@ -18,8 +19,12 @@ import {
  * 닫으면(어느 쪽이든) 본 사실을 기기에 남기고, 이미 본 기기는 주소에 `?guide=1`이 있어도 띄우지 않는다(새로 고침 · 뒤로 가기).
  * 장이 보일 때마다 이벤트 `onboarding_step`을 보낸다.
  * 단계마다 key를 달리해 2/2로 넘어갈 때 초점을 새 말풍선으로 다시 옮긴다.
+ * PC(터치 없이 마우스로 쓰는 기기 · 3-1 스캔과 같은 판정)는 바코드를 찍을 수 없어 1/2를 빼고 검색칸 한 장만 보인다.
+ * 말은 「PC에서는 이름으로 찾아요」로 바꾸고, 이벤트 화면 값은 2/2와 같은 `2-1g-2`다(ONB_010 · 2026-12-29 —
+ * 홈 가이드를 본 외부 PC 방문자 7명 중 3명이 1/2의 스캔 버튼을 눌러 「PC에서는 카메라로 찍을 수 없어요」를 먼저 봤다).
  */
 const subscribe = () => () => {};
+const isPc = () => detectCameraPlace().kind === "pc";
 
 export function HomeGuide() {
   const router = useRouter();
@@ -31,6 +36,8 @@ export function HomeGuide() {
     isHomeGuideSeen,
     () => null,
   );
+  // 기기 판정도 브라우저에서만 한다(서버 렌더 · 하이드레이션 중에는 null · 띄우지 않음)
+  const pc = useSyncExternalStore<boolean | null>(subscribe, isPc, () => null);
   const close = () => {
     rememberHomeGuideSeen();
     router.replace("/home", { scroll: false });
@@ -45,18 +52,19 @@ export function HomeGuide() {
     if (seen) router.replace("/home", { scroll: false });
   }, [seen, router]);
 
-  const shown = seen === false;
+  const shown = seen === false && pc !== null;
+  const current = pc ? 2 : step;
   useEffect(() => {
     if (!shown) return;
-    const screen = step === 1 ? "2-1g-1" : "2-1g-2";
+    const screen = current === 1 ? "2-1g-1" : "2-1g-2";
     logEvent("onboarding_step", { screen, props: { screen } });
-  }, [shown, step]);
+  }, [shown, current]);
 
   if (!shown) return null;
 
   const linkClass = "text-body2-bold text-brand-link";
 
-  if (step === 1) {
+  if (current === 1) {
     return (
       <Coachmark
         key="scan"
@@ -101,8 +109,14 @@ export function HomeGuide() {
       padding={4}
       placement="below"
       tailOffset={32}
-      title="바코드가 없으면 이름으로 찾아요"
-      body={"이름으로 찾아도\n같은 점수가 나와요."}
+      title={
+        pc ? "PC에서는 이름으로 찾아요" : "바코드가 없으면 이름으로 찾아요"
+      }
+      body={
+        pc
+          ? "바코드를 찍을 때와\n같은 점수가 나와요."
+          : "이름으로 찾아도\n같은 점수가 나와요."
+      }
       actions={
         <button type="button" onClick={close} className={linkClass}>
           시작하기
