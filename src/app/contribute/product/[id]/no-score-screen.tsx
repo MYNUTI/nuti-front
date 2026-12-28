@@ -87,9 +87,11 @@ export async function NoScoreScreen({
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           {product.brandLine && (
-            <p className="text-body2 text-text-sub">{product.brandLine}</p>
+            <p className="truncate text-body2 text-text-sub">
+              {product.brandLine}
+            </p>
           )}
-          <h1 className="text-title2 break-keep text-text-strong">
+          <h1 className="text-title2 wrap-anywhere break-keep text-text-strong">
             {product.name}
           </h1>
           <p className="pt-2">

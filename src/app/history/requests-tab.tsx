@@ -218,11 +218,11 @@ function RequestsBody({
                     </Thumb>
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                       {p.brand && (
-                        <span className="text-body2 text-text-sub">
+                        <span className="truncate text-body2 text-text-sub">
                           {p.brand}
                         </span>
                       )}
-                      <span className="line-clamp-2 text-body1-medium break-keep text-text-strong">
+                      <span className="line-clamp-2 text-body1-medium wrap-anywhere break-keep text-text-strong">
                         {nameWithoutBrand(p.name, p.brand)}
                       </span>
                     </div>
@@ -311,12 +311,15 @@ function RequestRow({
         />
       </Thumb>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-body2 text-text-sub">
-          {[request.brand, KIND_LABEL[request.kind]]
-            .filter(Boolean)
-            .join(" · ")}
+        {/* 브랜드가 길면 브랜드만 줄이고 요청 종류는 남긴다 */}
+        <span className="flex text-body2 text-text-sub">
+          {request.brand && <span className="truncate">{request.brand}</span>}
+          <span className="shrink-0 whitespace-pre">
+            {request.brand && " · "}
+            {KIND_LABEL[request.kind]}
+          </span>
         </span>
-        <span className="line-clamp-2 text-body1-medium break-keep text-text-strong">
+        <span className="line-clamp-2 text-body1-medium wrap-anywhere break-keep text-text-strong">
           {nameWithoutBrand(request.name, request.brand)}
         </span>
         <span className="text-body2 text-text-sub">

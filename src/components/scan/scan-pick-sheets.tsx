@@ -139,7 +139,7 @@ function CandidateLine({ candidate }: { candidate: ProductCandidate }) {
             {candidate.brandLine}
           </span>
         )}
-        <span className="line-clamp-2 text-body1-medium break-keep text-text-strong">
+        <span className="line-clamp-2 text-body1-medium wrap-anywhere break-keep text-text-strong">
           {candidate.name}
         </span>
       </span>

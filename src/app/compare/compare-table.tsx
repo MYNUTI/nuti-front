@@ -414,7 +414,7 @@ export function CompareTable({
                     {p.brand}
                   </span>
                 )}
-                <span className="line-clamp-2 w-full text-center text-body2-medium break-keep text-text-strong">
+                <span className="line-clamp-2 w-full text-center text-body2-medium wrap-anywhere break-keep text-text-strong">
                   {p.name}
                 </span>
                 {perServing && (

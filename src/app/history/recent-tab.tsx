@@ -430,11 +430,13 @@ function HistoryRow({
         </Thumb>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           {item.brand && (
-            <span className="text-body2 text-text-sub">{item.brand}</span>
+            <span className="truncate text-body2 text-text-sub">
+              {item.brand}
+            </span>
           )}
           <ProductLink
             href={item.href}
-            className="line-clamp-2 text-body1-medium break-keep text-text-strong after:absolute after:inset-0"
+            className="line-clamp-2 text-body1-medium wrap-anywhere break-keep text-text-strong after:absolute after:inset-0"
           >
             {item.name}
           </ProductLink>

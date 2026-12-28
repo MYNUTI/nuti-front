@@ -26,9 +26,11 @@ export function ProductHero({
         <div className="size-64 *:size-full *:object-contain">{image}</div>
       </div>
       <div className="flex flex-col gap-1 px-5 pt-2 pb-1">
-        {meta && <p className="text-body2 text-text-sub">{meta}</p>}
-        {/* ⑩ 공통 규칙: 결과 머리 이름은 3줄까지, 단어 가운데서 줄을 바꾸지 않는다 */}
-        <h1 className="line-clamp-3 text-title1 break-keep text-text-strong">
+        {meta && (
+          <p className="text-body2 wrap-anywhere text-text-sub">{meta}</p>
+        )}
+        {/* ⑩ 공통 규칙: 결과 머리 이름은 3줄까지, 단어 가운데서 줄을 바꾸지 않는다(한 낱말이 한 줄보다 길 때만 끊는다) */}
+        <h1 className="line-clamp-3 text-title1 wrap-anywhere break-keep text-text-strong">
           {name}
         </h1>
         {basis && <p className="text-body2 text-text-sub">{basis}</p>}
