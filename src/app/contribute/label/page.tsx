@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { leaveClosedLabel } from "../leave-closed-label";
 import { passThrough } from "../pass-through";
 import { LabelCamera } from "./label-camera";
 
@@ -14,6 +15,7 @@ export default async function LabelPage({
   searchParams,
 }: PageProps<"/contribute/label">) {
   const query = await searchParams;
+  leaveClosedLabel(query);
   return (
     <LabelCamera
       nextQuery={passThrough(query).query}

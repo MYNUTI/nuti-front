@@ -14,6 +14,7 @@ import {
   ScoreRing,
   type ScoreBand,
 } from "@/components/common/score-ring";
+import { LabelLink } from "@/components/common/label-link";
 import { SortSheet } from "@/components/common/sort-sheet";
 import { StatusTag } from "@/components/common/status-tag";
 import { Thumb } from "@/components/common/thumb";
@@ -440,18 +441,23 @@ function HistoryRow({
           >
             {item.name}
           </ProductLink>
-          {item.more && (
-            // 3-4 · 3-7은 `generateMetadata`가 없어 일반 링크로 미리 불러온다(각 화면 뼈대가 바로 뜬다)
-            <Link
-              href={item.more.href}
-              className={cn(
-                "relative z-10 self-start text-body2",
-                item.score ? "text-brand-link" : "text-text-sub",
-              )}
-            >
-              {item.more.label} <span aria-hidden>›</span>
-            </Link>
-          )}
+          {/* 3-4 · 3-7은 `generateMetadata`가 없어 일반 링크로 미리 불러온다(각 화면 뼈대가 바로 뜬다) */}
+          {item.more &&
+            (item.score ? (
+              <Link
+                href={item.more.href}
+                className="relative z-10 self-start text-body2 text-brand-link"
+              >
+                {item.more.label} <span aria-hidden>›</span>
+              </Link>
+            ) : (
+              <LabelLink
+                href={item.more.href}
+                className="relative z-10 self-start text-left text-body2 text-text-sub"
+              >
+                {item.more.label} <span aria-hidden>›</span>
+              </LabelLink>
+            ))}
         </div>
         {item.score ? (
           <ScoreRing score={item.score.value} band={item.score.band} size="S" />

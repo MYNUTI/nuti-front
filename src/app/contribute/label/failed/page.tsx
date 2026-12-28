@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { fixtureUnreadReasons } from "../../_fixtures";
+import { leaveClosedLabel } from "../../leave-closed-label";
 import { passThrough } from "../../pass-through";
 import { UnreadScreen } from "./unread-screen";
 
@@ -14,6 +15,7 @@ export default async function UnreadPage({
   searchParams,
 }: PageProps<"/contribute/label/failed">) {
   const query = await searchParams;
+  leaveClosedLabel(query);
   const text = (key: string) => {
     const value = query[key];
     return typeof value === "string" ? value.trim() : "";

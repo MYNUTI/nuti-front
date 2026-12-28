@@ -10,6 +10,7 @@ import { logEvent } from "@/lib/logging/track";
 
 import { Button } from "@/components/common/button";
 import { EmptyState, ErrorState } from "@/components/common/empty-state";
+import { LabelLink } from "@/components/common/label-link";
 import { SectionHeader } from "@/components/common/section-header";
 import { nameWithoutBrand } from "@/components/common/product-card";
 import { StatusTag } from "@/components/common/status-tag";
@@ -229,12 +230,12 @@ function RequestsBody({
                     <div className="flex shrink-0 flex-col items-end gap-1.5">
                       <StatusTag status="noScore" />
                       <Button kind="tertiary" size="S" asChild>
-                        <Link href={`/contribute/label?product=${p.id}`}>
+                        <LabelLink href={`/contribute/label?product=${p.id}`}>
                           찍기
                           <span className="sr-only">
                             ({nameWithoutBrand(p.name, p.brand)} 영양성분표)
                           </span>
-                        </Link>
+                        </LabelLink>
                       </Button>
                     </div>
                   </div>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 
 import { Button } from "@/components/common/button";
+import { LabelLink } from "@/components/common/label-link";
 import type { Gtin } from "@/lib/scan/types";
 
 import { displayGtin } from "./display-gtin";
@@ -111,9 +112,12 @@ export function ScanNoScoreSheet({
           나중에 할게요
         </Button>
         <Button kind="primary" size="M" className="flex-1" asChild>
-          <Link href={`/contribute/label?gtin=${gtin}`}>
+          <LabelLink
+            href={`/contribute/label?gtin=${gtin}`}
+            toastClassName="top-[calc(var(--safe-top)+64px)] bottom-auto"
+          >
             영양성분표 찍고 점수 보기
-          </Link>
+          </LabelLink>
         </Button>
       </div>
       <div className="flex flex-wrap justify-center gap-1">

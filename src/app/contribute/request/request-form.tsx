@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 
 import { BackButton } from "@/components/common/back-button";
 import { BottomCta } from "@/components/common/bottom-cta";
 import { Button } from "@/components/common/button";
+import { LabelLink } from "@/components/common/label-link";
 import { TextField } from "@/components/common/text-field";
 import { TopBar } from "@/components/common/top-bar";
 import { IconImage } from "@/components/icons";
@@ -156,7 +156,8 @@ export function RequestForm({
         <p className="text-body2-medium text-text-body">
           영양성분표 사진(선택)
         </p>
-        <Link
+        <LabelLink
+          hideRequestHint
           href={`/contribute/label${labelQuery ? `?${labelQuery}` : ""}`}
           aria-describedby={`${formId}-photo-help`}
           className="flex size-22 flex-col items-center justify-center gap-1 rounded-md border-[1.5px] border-dashed border-line-strong text-body2 text-text-sub"
@@ -164,7 +165,7 @@ export function RequestForm({
           <IconImage className="size-6" />
           사진 추가
           <span className="sr-only">(영양성분표 찍기)</span>
-        </Link>
+        </LabelLink>
         <p id={`${formId}-photo-help`} className="text-body2 text-text-sub">
           사진의 숫자가 읽히면 값을 확인한 뒤 점수를 볼 수 있어요.
         </p>
