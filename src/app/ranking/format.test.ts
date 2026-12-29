@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  closedChipHref,
   ingredientChipLabel,
   ingredientReleasedMessage,
   noResultTitle,
@@ -336,5 +337,36 @@ describe("원재료 필터", () => {
         "XYLITOL",
       ]),
     ).toBe("무감미료를 골라서 스테비아, 알룰로스와 자일리톨은 해제했어요");
+  });
+});
+
+describe("순위가 닫힌 칩의 주소", () => {
+  const majors = [{ code: "01" }, { code: "10" }];
+  const picked = {
+    sort: "SCORE" as const,
+    filters: {
+      sellers: [],
+      brands: ["널담"],
+      nutrients: [],
+      ingredients: [],
+    },
+  };
+
+  it("앞 2자리 대분류 전체로 보내고 고른 정렬 · 필터를 잇는다", () => {
+    expect(closedChipHref(majors, "0104", picked)).toBe(
+      rankingHref("01", picked),
+    );
+    expect(closedChipHref(majors, "1003", picked)).toBe(
+      rankingHref("10", picked),
+    );
+  });
+
+  it("숨긴 대분류(술 · 영유아식 등)는 종류를 고르지 않은 순위로 보낸다", () => {
+    expect(closedChipHref(majors, "1601", picked)).toBe("/ranking");
+  });
+
+  it("없는 코드는 null", () => {
+    for (const code of ["9999", "1", "", "abcd"])
+      expect(closedChipHref(majors, code, picked)).toBeNull();
   });
 });

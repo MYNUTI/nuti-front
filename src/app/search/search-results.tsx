@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { GoalLink } from "@/app/my/goal/goal-link";
 import { Button } from "@/components/common/button";
 import { ErrorState } from "@/components/common/empty-state";
+import { LabelLink } from "@/components/common/label-link";
 import { ProductCard } from "@/components/common/product-card";
 import { SortSheet } from "@/components/common/sort-sheet";
 import { IconChevronDown } from "@/components/icons";
@@ -489,9 +490,12 @@ function NoResults({
         </Button>
         {/* 3-7 영양성분표 찍기(08단계). 경로는 UI 플랜 라우트 표의 /contribute/* */}
         <Button kind="secondary" asChild>
-          <Link href="/contribute/label" onClick={() => act("contribute")}>
+          <LabelLink
+            href="/contribute/label"
+            onNavigate={() => act("contribute")}
+          >
             영양성분표 찍고 점수 보기
-          </Link>
+          </LabelLink>
         </Button>
       </section>
       {/* 추정한 종류가 없으면(빈 목록) 이 구역째 없다 */}

@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 /*
  * v2/TopBar — 상단 막대 52. 디자인 type과의 대응:
  *   back · close · back-action → title + left/right에 TopBarButton
- *   root → root(왼쪽 큰 제목)
+ *   root → root(왼쪽 큰 제목). 탭 첫 화면(랭킹 제목 줄 포함)은 위 여백 8을 둔다
  *   search → left + children(SearchField)
  * dark는 카메라 화면 위에 얹는 투명 막대다.
  * 기기 위쪽 safe area는 쓰는 화면이 정한다.
@@ -52,6 +52,7 @@ export function TopBar({
       className={cn(
         "group relative flex h-13 items-center",
         dark ? "text-white" : "bg-bg-page text-text-strong",
+        root && "h-15 pt-2",
         className,
       )}
       {...props}

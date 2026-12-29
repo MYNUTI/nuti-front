@@ -89,9 +89,11 @@ export function ScoreScreen({
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           {product?.brand && (
-            <p className="text-body2 text-text-sub">{product.brand}</p>
+            <p className="truncate text-body2 text-text-sub">{product.brand}</p>
           )}
-          <h1 className="text-title2 break-keep text-text-strong">{name}</h1>
+          <h1 className="text-title2 wrap-anywhere break-keep text-text-strong">
+            {name}
+          </h1>
           <p className="flex items-center gap-2 pt-2 text-body1 text-text-sub">
             {score && (
               <ScoreRing score={score.value} band={score.band} size="M" />

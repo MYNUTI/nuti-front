@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { readServerDeviceGoal } from "@/lib/goal/device.server";
 import { getRankingCategories } from "@/lib/ranking/server";
 import { publicPage } from "@/lib/seo";
 
 import { findMajor, majorOf } from "../model";
-import { parseRankingSort } from "../format";
+import {
+  closedChipHref,
+  parseRankingFilters,
+  parseRankingSort,
+} from "../format";
 import { RankingList } from "../ranking-list";
 import { RankingMajorAll } from "../ranking-major";
 
@@ -43,7 +47,8 @@ export default async function RankingCodePage({
   searchParams,
 }: PageProps<"/ranking/[code]">) {
   const { code } = await params;
-  const { sort, state } = await searchParams;
+  const { sort, state, seller, brand, nutrient, ingredient } =
+    await searchParams;
   const goal = (await readServerDeviceGoal()) ?? "WEIGHT_LOSS";
   const { majors } = await getRankingCategories();
 
@@ -59,9 +64,17 @@ export default async function RankingCodePage({
       />
     );
 
-  // 순위가 열리지 않았거나 없는 칩(API는 404 `RANKING_NOT_OPEN` · `RESOURCE_NOT_FOUND`)
   const chipMajor = majorOf(majors, code);
-  if (!chipMajor) notFound();
+  if (!chipMajor) {
+    // 순위가 열리지 않은 칩(API는 404 `RANKING_NOT_OPEN`). 검색 · 제품 결과의 분류에는 열렸는지가 없어 링크하는 쪽이
+    // 거르지 못하므로 여기서 대분류 전체로 보낸다
+    const href = closedChipHref(majors, code, {
+      sort: parseRankingSort(sort),
+      filters: parseRankingFilters(seller, brand, nutrient, ingredient),
+    });
+    if (!href) notFound();
+    redirect(href);
+  }
   return (
     <RankingList
       majors={majors}

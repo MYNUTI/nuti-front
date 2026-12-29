@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { clearRecent } from "@/app/search/recent-store";
 import { BackButton } from "@/components/common/back-button";
 import { ListRow } from "@/components/common/list-row";
 import { ConfirmSheet } from "@/components/common/sheet";
@@ -61,29 +62,37 @@ export function SettingsScreen({
   const logout = useLogout();
 
   /*
-   * 서버에서 로그아웃하고(토큰 · 익명 ID 정리는 `useLogout`) 확인 시트 문구대로 이 기기의 비교함을 지운다. 몸 정보는
-   * 기기에 저장하지 않아(계정에만, 2026-12-13 결정) 지울 것이 없다.
+   * 서버에서 로그아웃하고(토큰 · 익명 ID 정리는 `useLogout`) 확인 시트 문구대로 이 기기의 비교함과 최근 검색어를
+   * 지운다. 몸 정보는 기기에 저장하지 않아(계정에만, 2026-12-13 결정) 지울 것이 없다.
    * 401은 서버가 이미 로그인으로 보지 않는 것이라 이 기기만 정리하고 로그아웃으로 친다. 그 밖의 실패는 로그인 상태로
    * 남고 공통 알림 띠 「인터넷 연결을 확인하고…」가 뜬다(다시 누르면 된다).
+   * mutate 콜백은 끝나기 전에 화면을 떠나면 불리지 않아 이 기기 값은 요청 Promise로 받아 떠나도 지운다.
+   * 이동은 콜백에 두어 이 화면에 남아 있을 때만 한다.
    * replace: 뒤로 가기로 로그인 후 설정에 돌아오지 않게 한다(계정 삭제와 같음)
    */
   function confirmLogout() {
     if (logout.isPending) return;
-    const done = () => {
+    const clearDevice = () => {
       clearCompare();
-      router.replace("/my");
+      clearRecent();
     };
+    const leave = () => router.replace("/my");
     // 미리보기(`?state=login`)는 토큰이 없어 보내면 401 → 익명 ID까지 바뀐다. 화면 이동만 한다
     if (!signedIn) {
-      router.replace("/my");
+      leave();
       return;
     }
-    logout.mutate(undefined, {
-      onSuccess: done,
-      onError: (error) => {
-        if (error instanceof ApiError && error.status === 401) done();
-      },
-    });
+    logout
+      .mutateAsync(undefined, {
+        onSuccess: leave,
+        onError: (error) => {
+          if (error instanceof ApiError && error.status === 401) leave();
+        },
+      })
+      .then(clearDevice)
+      .catch((error: unknown) => {
+        if (error instanceof ApiError && error.status === 401) clearDevice();
+      });
   }
 
   return (
@@ -107,7 +116,7 @@ export function SettingsScreen({
             description={
               loggedIn
                 ? "몸 정보 저장, 광고성 정보 수신"
-                : // 로그인 전에는 받은 동의가 없고 몸 정보는 이 기기에만 저장한다(【최종】 메모)
+                : // 로그인 전에는 받은 동의가 없다(【최종】 메모)
                   "로그인하면 동의를 바꿀 수 있어요"
             }
             // 미리보기(토큰 없음)만 주소로 로그인 후를 넘긴다. 실제 로그인은 5-5b가 토큰으로 안다
@@ -166,7 +175,7 @@ export function SettingsScreen({
         danger
         title="로그아웃할까요?"
         description={
-          "기록은 계정에 남아 다시 로그인하면 볼 수 있어요.\n이 기기의 몸 정보와 비교함은 지워져요."
+          "기록은 계정에 남아 다시 로그인하면 볼 수 있어요.\n이 기기의 비교함과 최근 검색어는 지워져요."
         }
         cancelLabel="그대로 두기"
         confirmLabel="로그아웃"

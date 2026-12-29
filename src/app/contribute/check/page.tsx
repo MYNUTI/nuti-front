@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { FIXTURE_NO_SCORE, fixtureReading } from "../_fixtures";
+import { leaveClosedLabel } from "../leave-closed-label";
 import { passThrough } from "../pass-through";
 import { CheckForm } from "./check-form";
 
@@ -15,6 +16,7 @@ export default async function CheckPage({
   searchParams,
 }: PageProps<"/contribute/check">) {
   const query = await searchParams;
+  leaveClosedLabel(query);
   const text = (key: string) => {
     const value = query[key];
     return typeof value === "string" ? value.trim() : "";

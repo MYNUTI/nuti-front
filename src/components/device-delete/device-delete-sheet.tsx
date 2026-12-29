@@ -25,9 +25,11 @@ function DeviceDeleteSheet({
   onOpenChange: (open: boolean) => void;
   email: string;
 }) {
-  const [toast, setToast] = useState<{ id: number; message: string } | null>(
-    null,
-  );
+  const [toast, setToast] = useState<{
+    id: number;
+    message: string;
+    brief: boolean;
+  } | null>(null);
   const [deviceId, setDeviceId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -37,7 +39,9 @@ function DeviceDeleteSheet({
 
   async function copy() {
     if (!deviceId) return;
+    // 【최종】 메모: 복사했으면 2초
     let message = "기기 번호를 복사했어요";
+    let brief = true;
     try {
       // https가 아니면 navigator.clipboard 자체가 없다(타입은 늘 있다고 본다)
       await navigator.clipboard.writeText(deviceId);
@@ -45,8 +49,9 @@ function DeviceDeleteSheet({
     } catch {
       // 【최종】 메모: 브라우저가 복사를 막으면 번호를 길게 눌러 고르게 한다(번호는 select-all)
       message = "복사하지 못했어요. 길게 눌러 복사해 주세요.";
+      brief = false;
     }
-    setToast((prev) => ({ id: (prev?.id ?? 0) + 1, message }));
+    setToast((prev) => ({ id: (prev?.id ?? 0) + 1, message, brief }));
   }
 
   return (
@@ -97,7 +102,12 @@ function DeviceDeleteSheet({
        */}
       <div className="pointer-events-none absolute inset-x-0 bottom-full mb-4 translate-x-0">
         {toast && (
-          <Toast key={toast.id} message={toast.message} className="bottom-0" />
+          <Toast
+            key={toast.id}
+            message={toast.message}
+            brief={toast.brief}
+            className="bottom-0"
+          />
         )}
       </div>
     </ConfirmSheet>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { Button } from "@/components/common/button";
+import { LabelLink } from "@/components/common/label-link";
 import { BottomSheet } from "@/components/common/sheet";
 
 /**
@@ -44,7 +45,12 @@ export function ScanMissSheet({
       <div className="mt-4 flex justify-center gap-1">
         {/* 디자인 메모: 영양성분표 찍어 분석하기 → 3-7. 경로는 UI 플랜 라우트 표의 /contribute/* */}
         <Button kind="text" size="M" asChild>
-          <Link href="/contribute/label">영양성분표 찍고 점수 보기</Link>
+          <LabelLink
+            href="/contribute/label"
+            toastClassName="top-[calc(var(--safe-top)+64px)] bottom-auto"
+          >
+            영양성분표 찍고 점수 보기
+          </LabelLink>
         </Button>
         <Button
           type="button"

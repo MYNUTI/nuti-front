@@ -46,7 +46,7 @@ const REVOKE: Record<
   body: {
     title: "몸 정보 동의를 철회할까요?",
     description:
-      "철회하면 계정과 이 기기에 저장한 몸 정보가 바로 지워지고,\n다이어트 점수는 기본 2,000kcal로 다시 계산해요.",
+      "철회하면 계정에 저장한 몸 정보가 바로 지워지고,\n다이어트 점수와 성분 비교는\n기본 2,000kcal로 다시 계산해요.",
     confirm: "철회하고 지우기",
   },
   ads: {
@@ -85,18 +85,20 @@ export function ConsentScreen({
     ? previewConsents
     : withPending(server, pending);
   const [sheet, setSheet] = useState<Sheet>(null);
-  const [toast, setToast] = useState<{ id: number; message: string } | null>(
-    null,
-  );
+  const [toast, setToast] = useState<{
+    id: number;
+    message: string;
+    brief: boolean;
+  } | null>(null);
 
-  function notify(message: string) {
-    setToast((prev) => ({ id: (prev?.id ?? 0) + 1, message }));
+  function notify(message: string, brief = false) {
+    setToast((prev) => ({ id: (prev?.id ?? 0) + 1, message, brief }));
   }
 
   function changed(key: Key, on: boolean) {
     if (key === "ads") notify(adsConsentMessage(on));
-    // 【최종】 메모: 실제로 철회했을 때만 「철회했어요」
-    else if (!on) notify("철회했어요");
+    // 【최종】 메모: 실제로 철회했을 때만 「철회했어요」(2초)
+    else if (!on) notify("철회했어요", true);
   }
 
   function set(key: Key, on: boolean) {
@@ -216,7 +218,9 @@ export function ConsentScreen({
         onConfirm={() => revoking && set(revoking, false)}
       />
 
-      {toast && <Toast key={toast.id} message={toast.message} />}
+      {toast && (
+        <Toast key={toast.id} message={toast.message} brief={toast.brief} />
+      )}
     </div>
   );
 }

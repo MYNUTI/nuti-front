@@ -4,6 +4,7 @@ import Link from "next/link";
 import { GOAL_LABEL, SCREEN_GOAL } from "@/app/my/goals";
 import { BottomCta } from "@/components/common/bottom-cta";
 import { Button } from "@/components/common/button";
+import { LabelLink } from "@/components/common/label-link";
 import { ProductRow } from "@/components/common/product-row";
 import { SectionHeader } from "@/components/common/section-header";
 import { StatusTag } from "@/components/common/status-tag";
@@ -87,9 +88,11 @@ export async function NoScoreScreen({
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           {product.brandLine && (
-            <p className="text-body2 text-text-sub">{product.brandLine}</p>
+            <p className="truncate text-body2 text-text-sub">
+              {product.brandLine}
+            </p>
           )}
-          <h1 className="text-title2 break-keep text-text-strong">
+          <h1 className="text-title2 wrap-anywhere break-keep text-text-strong">
             {product.name}
           </h1>
           <p className="pt-2">
@@ -150,11 +153,11 @@ export async function NoScoreScreen({
 
       <BottomCta className="fixed-app bottom-0 z-20">
         <Button kind="primary" className="flex-1" asChild>
-          <Link
+          <LabelLink
             href={`/contribute/label?product=${encodeURIComponent(product.id)}`}
           >
             영양성분표 찍고 점수 보기
-          </Link>
+          </LabelLink>
         </Button>
       </BottomCta>
     </main>

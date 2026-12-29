@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { clearRecent } from "@/app/search/recent-store";
 import { BottomCta } from "@/components/common/bottom-cta";
 import { Button } from "@/components/common/button";
 import { clearCompare } from "@/components/compare/compare-store";
@@ -15,10 +16,10 @@ const DELETED_HREF = "/home?state=deleted";
 
 /*
  * 「계정 삭제하기」 → `DELETE /users/me`(`useWithdraw`: 토큰 · 익명 ID · 기기 목표 · 온보딩 완료 기록 정리) → 2-1 홈 +
- * 「계정을 삭제했어요」. 이 기기는 처음 방문 상태로 돌아가야 해(ACCT_008) 비교함도 비운다.
+ * 「계정을 삭제했어요」. 이 기기는 처음 방문 상태로 돌아가야 해(ACCT_008) 비교함과 최근 검색어도 비운다.
  * 401은 이미 탈퇴한 계정인지 세션만 끝난 것인지 구분할 수 없어(서버는 둘 다 401) 삭제했다고 알리지 않고 5-6a로 보낸다.
- * 이 기기 정리는 `withdraw`가 이미 했고, 세션 만료면 공통 알림 띠 「다시 로그인해 주세요」가 함께 뜬다. 다시 로그인하면
- * 남아 있는 계정은 다시 삭제할 수 있고, 이미 지워진 계정은 새 가입이 된다.
+ * 이때도 이 기기는 처음 방문 상태로 정리하고(`withdraw`와 같음), 세션 만료면 공통 알림 띠 「다시 로그인해 주세요」가
+ * 함께 뜬다. 다시 로그인하면 남아 있는 계정은 다시 삭제할 수 있고, 이미 지워진 계정은 새 가입이 된다.
  * 그 밖의 실패는 이 화면에 남아 아래 문장을 띄운다(공통 알림 띠는 띄우지 않는다).
  * 로그인하지 않았으면 보내지 않는다(토큰 없이 보내면 401 → 기기 기록과의 연결이 끊긴다). 미리보기 표식(`?state=`)이 있으면
  * 삭제 뒤 화면으로 이동만 하고, 없으면(다른 탭에서 로그아웃 · 세션 만료) 5-6a로 보낸다
@@ -43,18 +44,22 @@ export function DeleteAccountCta({
       return;
     }
     setFailed(false);
-    const done = () => {
+    const clearDevice = () => {
       clearCompare();
-      router.replace(DELETED_HREF);
+      clearRecent();
     };
-    // mutate 콜백은 끝나기 전에 화면을 떠나면 불리지 않아 요청 Promise로 받는다. 떠나도 비교함까지 비운다
+    // mutate 콜백은 끝나기 전에 화면을 떠나면 불리지 않아 요청 Promise로 받는다. 떠나도 비교함 · 최근 검색어까지 비운다
     withdraw
       .mutateAsync()
-      .then(done)
+      .then(() => {
+        clearDevice();
+        router.replace(DELETED_HREF);
+      })
       .catch((error: unknown) => {
-        if (error instanceof ApiError && error.status === 401)
+        if (error instanceof ApiError && error.status === 401) {
+          clearDevice();
           router.replace("/login");
-        else setFailed(true);
+        } else setFailed(true);
       });
   }
 

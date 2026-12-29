@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Button } from "@/components/common/button";
 import { logEvent } from "@/lib/logging/track";
 import { EmptyState } from "@/components/common/empty-state";
+import { LabelLink } from "@/components/common/label-link";
 import { ProductHero } from "@/components/common/product-hero";
 import { SectionHeader } from "@/components/common/section-header";
 import { IconChevronRight } from "@/components/icons";
@@ -130,11 +131,15 @@ export function ExcludedResultView({
                 description="포장의 영양성분표를 보내 주시면 운영팀이 확인해 채워요."
                 actions={
                   <Button size="M" asChild>
-                    <Link
+                    <LabelLink
+                      // 점수를 매기지 않는 종류는 요청해도 점수가 나오지 않아 3-6으로 안내하지 않는다
+                      hideRequestHint
                       href={`/contribute/label?product=${encodeURIComponent(product.id)}`}
+                      // 아래 고정 버튼 줄 · 비교함 바 위
+                      toastClassName="bottom-[calc(65px+max(var(--safe-bottom),12px)+73px)]"
                     >
                       영양성분표 찍어 보내기
-                    </Link>
+                    </LabelLink>
                   </Button>
                 }
               />

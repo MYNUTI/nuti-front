@@ -100,7 +100,7 @@ export function ProductCard({
           </span>
         )}
       </span>
-      <span className="line-clamp-2 h-9 text-[13px] leading-[18px] font-medium break-keep text-text-strong">
+      <span className="line-clamp-2 h-9 text-[13px] leading-[18px] font-medium wrap-anywhere break-keep text-text-strong">
         {name}
         {product.ended && <span className="sr-only"> · 단종</span>}
       </span>

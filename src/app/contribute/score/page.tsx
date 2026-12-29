@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { FIXTURE_NO_SCORE, fixtureMyScore } from "../_fixtures";
+import { leaveClosedLabel } from "../leave-closed-label";
 import { passThrough } from "../pass-through";
 import { ScoreScreen } from "./score-screen";
 
@@ -14,6 +15,7 @@ export default async function ScorePage({
   searchParams,
 }: PageProps<"/contribute/score">) {
   const query = await searchParams;
+  leaveClosedLabel(query);
   const state = typeof query.state === "string" ? query.state : undefined;
   const { query: backQuery } = passThrough(query);
   const product =

@@ -109,7 +109,7 @@ export function RankCard({ product }: { product: RankedProduct }) {
           <Score product={product} className="scale-[0.9375]" />
         </span>
       </span>
-      <span className="line-clamp-2 h-9 text-[13px] leading-[18px] font-medium break-keep text-text-strong">
+      <span className="line-clamp-2 h-9 text-[13px] leading-[18px] font-medium wrap-anywhere break-keep text-text-strong">
         {product.name}
       </span>
       {product.sortText ? (

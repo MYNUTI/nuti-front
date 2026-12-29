@@ -17,7 +17,7 @@ import { IconBarcode } from "@/components/icons";
 /** 맨 위: 검색칸 + 바코드 버튼, 그 아래 「AI 영양 진단」 배너(늘 보임) */
 export function SearchSection() {
   return (
-    <div className="flex flex-col pt-2 pb-[11px]">
+    <div className="flex flex-col pt-4 pb-[11px]">
       <div className="flex items-center gap-1 pr-2 pl-5">
         <SearchFieldLink
           href="/search"
