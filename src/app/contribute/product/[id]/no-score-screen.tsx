@@ -155,6 +155,8 @@ export async function NoScoreScreen({
         <Button kind="primary" className="flex-1" asChild>
           <LabelLink
             href={`/contribute/label?product=${encodeURIComponent(product.id)}`}
+            // 이 화면의 다른 알림(고르기 · 정보 수정 요청)과 같은 자리라야 겹쳐 떠도 어긋나지 않는다
+            toastClassName="bottom-[calc(76px+max(var(--safe-bottom),12px))]"
           >
             영양성분표 찍고 점수 보기
           </LabelLink>

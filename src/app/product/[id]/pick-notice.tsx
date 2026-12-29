@@ -1,8 +1,9 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { Toast } from "@/components/common/toast";
 import { usePickBarcodeProduct } from "@/lib/product/queries";
 import {
   clearPickFor,
@@ -16,7 +17,7 @@ import {
 import { useProductToast } from "./product-actions";
 
 /** 주소에서 고르기 표식(`?picked=` · `?via=`)을 지운다. 화면을 다시 그리지 않게 history로 바꾼다 */
-export function stripPickMarks() {
+function stripPickMarks() {
   const rest = new URLSearchParams(window.location.search);
   if (!rest.has(PICKED_PARAM) && !rest.has(PICK_VIA_PARAM)) return;
   rest.delete(PICKED_PARAM);
@@ -36,9 +37,8 @@ export function stripPickMarks() {
  *   받아들여지면 같은 알림(메모 「이럴 땐」). 표식만 있고 이 탭의 바코드가 없으면(공유된 주소 등) 아무것도 보내지 않는다.
  * 표식과 바코드는 한 번 쓰고 지운다(새로 고치거나 뒤로 와도 다시 알리지 않게, `lib/scan/pick.ts`)
  */
-export function PickNotice({ productId }: { productId: string }) {
+function usePickNotice(productId: string, onThanks: () => void) {
   const params = useSearchParams();
-  const showToast = useProductToast();
   const pick = usePickBarcodeProduct();
   const handled = useRef(false);
   const picked = params.get(PICKED_PARAM) === "1";
@@ -49,32 +49,39 @@ export function PickNotice({ productId }: { productId: string }) {
     handled.current = true;
     stripPickMarks();
     if (picked) {
-      showToast({ message: PICK_THANKS });
+      onThanks();
       return;
     }
     const barcode = readPickFor();
     clearPickFor();
     if (barcode)
-      pick.mutate(
-        { barcode, productId, kind: "CONFIRM" },
-        { onSuccess: () => showToast({ message: PICK_THANKS }) },
-      );
+      // 개발 모드(StrictMode)는 effect를 다시 붙이는 사이 `mutate` 콜백을 잃어 요청 Promise로 받는다. 실패하면 알림 없이 둔다
+      pick
+        .mutateAsync({ barcode, productId, kind: "CONFIRM" })
+        .then(onThanks, () => {});
     // 붙을 때 한 번만
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+}
 
+/** 3-2. 알림은 담기 · 공유와 같은 알림 띠로 띄운다 */
+export function PickNotice({ productId }: { productId: string }) {
+  const showToast = useProductToast();
+  usePickNotice(productId, () => showToast({ message: PICK_THANKS }));
   return null;
 }
 
-/**
- * 고른 제품이 점수 없는 제품이라 3-2 주소가 3-6을 그릴 때. 3-6에서 알릴지는 정하지 않아(UI 플랜 「남은 질문」 110) 보내지 않고
- * 표식과 이 탭의 바코드만 지운다
- */
-export function PickMarksCleanup() {
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get(PICK_VIA_PARAM) === PICK_VIA_VALUE) clearPickFor();
-    stripPickMarks();
-  }, []);
-  return null;
+/** 고른 제품이 점수 없는 제품이라 3-2 주소가 3-6을 그릴 때. 점수가 있을 때와 같게 알린다(SCAN_008, 12-29 기획) */
+export function NoScorePickNotice({ productId }: { productId: string }) {
+  const [thanked, setThanked] = useState(false);
+  usePickNotice(productId, () => setThanked(true));
+  return (
+    thanked && (
+      <Toast
+        message={PICK_THANKS}
+        // 3-6의 다른 알림(`ReportAction`)과 같은 자리: 아래 고정 버튼 줄 위 12
+        className="bottom-[calc(76px+max(var(--safe-bottom),12px))]"
+      />
+    )
+  );
 }
