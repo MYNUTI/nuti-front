@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { BackButton } from "@/components/common/back-button";
 import { BottomCta } from "@/components/common/bottom-cta";
@@ -16,6 +16,11 @@ import { logEvent } from "@/lib/logging/track";
 import { cn } from "@/lib/utils";
 import type { Gtin } from "@/lib/scan/types";
 
+import {
+  clearSentDraft,
+  keepFailedDraft,
+  readRequestDraft,
+} from "./request-draft";
 import {
   BRAND_MAX_LENGTH,
   NAME_MAX_LENGTH,
@@ -34,6 +39,7 @@ import {
  *   바코드로 왔으면 이 기기가 요청한 바코드로 남겨 3-6 시트가 「이미 요청하셨어요」를 보이게 한다
  * - 보내는 동안은 다시 누르지 않게 막는다(제품명 요청은 보낼 때마다 새 요청이 된다)
  * - 실패하면 「보내지 못했어요…」(적은 내용은 그대로), 서버가 거절했으면 그 이유(이미 분석한 제품 등). 미리 보기 `?state=failed`
+ * - 응답이 없거나 서버 오류로 실패하면 적은 내용을 기기에 두고 다시 열 때 채운다(`request-draft.ts`). 보냈거나 서버가 거절하면 지운다
  * - 사진은 3-7 → 3-8로 이어지는 다른 길이라 이 요청에는 싣지 않는다
  */
 export function RequestForm({
@@ -60,6 +66,14 @@ export function RequestForm({
   const nameInput = useRef<HTMLInputElement>(null);
   const brandInput = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    const draft = readRequestDraft({ gtin, originKeyword });
+    if (!draft) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 브라우저에서만 알 수 있는 값을 열 때 읽는다
+    setName(draft.name);
+    setBrand(draft.brand);
+  }, [gtin, originKeyword]);
+
   const submit = () => {
     if (!name.trim()) {
       setNameError(true);
@@ -72,18 +86,27 @@ export function RequestForm({
     }
     // 성공 뒤에도 4-3으로 바꿔 가기(화면 이동)가 끝날 때까지 폼이 남아 있어, 그동안 다시 보내지 않게 한다
     if (request.isPending || request.isSuccess) return;
-    request.mutate(toRequestInput({ name, brand, gtin, originKeyword }), {
-      onSuccess: (result) => {
-        if (gtin) addRequestedHere(gtin);
-        // 「보냈어요…」 알림은 4-3이 `sent`를 보고 띄우고, 그 요청 줄(`id`)의 날짜 자리에 「방금」을 쓴다.
-        // 서버가 같은 요청을 이미 받았으면 기존 요청 번호가 와서 그 줄에 붙는다
-        // 바꿔 가서 뒤로 가기에 다 적은 폼이 다시 열려 한 번 더 보내지 않게 한다
-        router.replace(
-          `/history?tab=requests&sent=request&id=${encodeURIComponent(result.requestId)}`,
-        );
+    const sending = request.mutateAsync(
+      toRequestInput({ name, brand, gtin, originKeyword }),
+      {
+        onSuccess: (result) => {
+          if (gtin) addRequestedHere(gtin);
+          // 「보냈어요…」 알림은 4-3이 `sent`를 보고 띄우고, 그 요청 줄(`id`)의 날짜 자리에 「방금」을 쓴다.
+          // 서버가 같은 요청을 이미 받았으면 기존 요청 번호가 와서 그 줄에 붙는다
+          // 바꿔 가서 뒤로 가기에 다 적은 폼이 다시 열려 한 번 더 보내지 않게 한다
+          router.replace(
+            `/history?tab=requests&sent=request&id=${encodeURIComponent(result.requestId)}`,
+          );
+        },
+        onError: (error) => setFailed(requestFailMessage(error)),
       },
-      onError: (error) => setFailed(requestFailMessage(error)),
-    });
+    );
+    // 위 콜백은 끝나기 전에 화면을 떠나면 불리지 않아 요청 Promise로 받는다. 떠난 뒤 실패해도 적은 내용을 남긴다
+    sending.then(
+      () => clearSentDraft({ gtin, originKeyword }),
+      (error: unknown) =>
+        keepFailedDraft(error, { name, brand, gtin, originKeyword }),
+    );
   };
 
   // 3-7 → 3-8로 이름 · 브랜드 · 바코드를 이어 넘긴다(3-7 · 3-8은 08단계 다음 순서)
