@@ -250,7 +250,8 @@
 }
 
 /*
- * 불러오는 중(`LoadingState`): 회색 자리는 1초 뒤 켜고 10초에 끄고, 문장은 10초 뒤 켠다. 중간 모습 없이 바뀌게 step을 쓴다
+ * 불러오는 중(`LoadingState` · `LoadingText`): 회색 자리는 1초 뒤 켜고 10초에 끄고, 문장은 10초 뒤, 한 줄 글자는 1초 뒤
+ * 켠다. 중간 모습 없이 바뀌게 step을 쓴다
  * (끄는 쪽을 step-end로 두면 크롬이 끝난 뒤 다시 보인다).
  * 움직임이 아니라 시간만 재는 것이라 「동작 줄이기」에서도 둔다
  */
@@ -274,6 +275,10 @@
   animation:
     loading-hidden-until 1s step-end,
     loading-hidden-after 1ms 10s step-start forwards;
+}
+
+@utility loading-text {
+  animation: loading-hidden-until 1s step-end;
 }
 
 @utility loading-slow {
