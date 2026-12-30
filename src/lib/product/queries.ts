@@ -106,7 +106,7 @@ export function usePickBarcodeProduct() {
         kind: input.kind,
       }),
     meta: { notifyError: false },
-    // 「아니에요」 뒤 3-2에서 고르면 3-1은 이미 떠나 있다. 서버가 다음 조회부터 바로 결과를 주도록 남은 조회 캐시를 버린다
+    // 「아니에요」나 3-6 시트의 「이름으로 찾기」 뒤 3-2에서 고르면 3-1은 이미 떠나 있다. 서버가 다음 조회부터 바로 결과를 주도록 남은 조회 캐시를 버린다
     // (3-1이 떠 있는 동안은 그 화면이 떠날 때 버린다 — 지금 버리면 다시 조회해 이동이 겹친다)
     onSuccess: (_data, input) =>
       queryClient.removeQueries({

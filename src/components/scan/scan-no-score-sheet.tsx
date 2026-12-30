@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 
 import { Button } from "@/components/common/button";
 import { LabelLink } from "@/components/common/label-link";
+import { rememberPickFor } from "@/lib/scan/pick";
 import type { Gtin } from "@/lib/scan/types";
 
 import { displayGtin } from "./display-gtin";
@@ -15,8 +16,8 @@ import { displayGtin } from "./display-gtin";
  * 바코드가 어느 목록에도 없거나(기본), 식약처 바코드 목록에 이름 · 회사만 있고 영양 정보가 없을 때(이름을 아는 바코드).
  * 손잡이 · 제목 · (제품 줄) · 설명 · 바코드 번호, 「나중에 할게요」(→ 3-1) · 「영양성분표 찍고 점수 보기」(→ 3-7),
  * 글자 버튼 「제품 요청하기」(→ 3-6 제품 요청하기, 기본) 또는 「정보 수정 요청」(→ 정보가 틀렸어요 시트, 이름을 아는 바코드) ·
- * 「이름으로 찾기」(→ 2-3). 제보는 서버에 있는 제품에만 보낼 수 있어, 이름만 알고 제품이 없으면(`onReport` 없음)
- * 이름을 보이면서 「제품 요청하기」를 둔다.
+ * 「이름으로 찾기」(→ 2-3. 「아니에요, 직접 찾기」처럼 바코드를 기억해, 검색에서 고른 제품을 서버에 알린다 — SCAN_008).
+ * 제보는 서버에 있는 제품에만 보낼 수 있어, 이름만 알고 제품이 없으면(`onReport` 없음) 이름을 보이면서 「제품 요청하기」를 둔다.
  * 찾는 중 시트처럼 사용자가 닫는 모달이 아니라 결과 자리다. 뒤에서 카메라는 계속 읽고, 다른 바코드를 읽으면 결과가 바뀐다.
  */
 export function ScanNoScoreSheet({
@@ -138,7 +139,11 @@ export function ScanNoScoreSheet({
             제품 요청하기
           </Link>
         )}
-        <Link href="/search" className={textButton}>
+        <Link
+          href="/search"
+          onClick={() => rememberPickFor(gtin)}
+          className={textButton}
+        >
           이름으로 찾기
         </Link>
       </div>
