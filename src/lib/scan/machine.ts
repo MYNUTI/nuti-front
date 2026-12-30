@@ -24,7 +24,7 @@ export type ScanState =
     }
   /** 카메라를 쓸 수 없다. 앨범·사진 선택과 직접 입력은 가능하다. */
   | { stage: "photo"; reason: CameraUnavailableReason }
-  /** WASM을 못 불러와 사진도 읽을 수 없다. 직접 입력만 남는다. */
+  /** WASM을 못 불러와 사진도 읽을 수 없다. 직접 입력만 남고, 사진은 고를 때 WASM을 다시 불러와 본다. */
   | { stage: "manual" };
 
 export type ScanEvent =
@@ -59,7 +59,7 @@ export function reduce(state: ScanState, event: ScanEvent): ScanState {
       // 다른 앱이 점유 중인 것은 일시적이다. 프로브 중이었더라도 사진 경로에
       // 영구히 묶지 않는다 — 카메라를 놓아주면 그대로 이어갈 수 있어야 한다.
       if (event.kind === "in-use") return { ...state, retryable: "in-use" };
-      // 사진 디코딩도 같은 WASM을 쓰므로 WASM이 죽으면 직접 입력만 남는다.
+      // 사진 디코딩도 같은 WASM을 써서 사진 단계로 보내지 않는다. 다시 불러오기는 호출자가 맡는다.
       if (event.kind === "wasm-failed") return { stage: "manual" };
       return { stage: "photo", reason: event.kind };
 

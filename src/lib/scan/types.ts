@@ -53,6 +53,6 @@ export type CameraErrorKind =
   | "in-use"
   /** isSecureContext가 false. 개발 환경 전용이며 사진 폴백은 여전히 동작한다. */
   | "insecure-context"
-  /** WASM 로드 실패. 사진 폴백도 같은 WASM을 쓰므로 건너뛴다. */
+  /** WASM 로드 실패. 사진 단계도 같은 WASM을 쓰므로 보내지 않는다. */
   | "wasm-failed"
   | "unknown";
