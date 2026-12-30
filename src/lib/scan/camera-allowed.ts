@@ -21,7 +21,7 @@ export function isCameraAllowedBefore(): boolean {
   }
 }
 
-/** 거부로 확인되면 지운다(다음에 0-3x · 0-3을 제대로 보이게) */
+/** 거부로 확인되거나(다음에 0-3x · 0-3을 제대로 보이게) 계정을 삭제하면 지운다 */
 export function forgetCameraAllowed() {
   try {
     localStorage.removeItem(CAMERA_ALLOWED_KEY);

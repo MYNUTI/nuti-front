@@ -59,6 +59,7 @@ import { ScanConfirmSheet, ScanMultipleSheet } from "./scan-pick-sheets";
  * 못 읽을 때의 시간 규칙(디자인 메모). 스캐너(lib/scan)의 15초 안내 대신 화면이 직접 센다.
  *   10초 못 읽음(메모 8~10초) = 실패 1번 → 틀 아래 문장만 바뀜, 인식은 계속
  *   20초 = 실패 2번 → 「바코드를 못 읽었을 때」 시트(메모 「2번 실패하거나 20초」가 같은 시점이 된다)
+ * 판독기를 불러오지 못했을 때도 20초 시트를 띄운다(SCAN_004). 카메라가 없어 10초 문장은 바꾸지 않는다
  */
 const SLOW_AFTER_MS = 10_000;
 const CHECKSUM_NOTICE = "바코드 숫자가 완전하지 않아요. 한 번 더 비춰 주세요.";
@@ -178,10 +179,17 @@ export function ScanStage({
   const missCount = useRef(0);
   // 시트를 닫고 다시 비출 때마다 올려 시간을 처음부터 다시 센다
   const [readRound, setReadRound] = useState(0);
+  // 판독기를 불러오지 못해 못 읽음 시트가 떴으면, 다시 비출 때 스캐너를 새로 붙여 다시 불러온다
+  const readerFailed = useRef(false);
+  const [readerRound, setReaderRound] = useState(0);
 
   const restartReading = () => {
     setSlow(false);
     setReadRound((n) => n + 1);
+    if (readerFailed.current) {
+      readerFailed.current = false;
+      setReaderRound((n) => n + 1);
+    }
   };
 
   const lookup = useProductByBarcode(gtin);
@@ -478,6 +486,7 @@ export function ScanStage({
   return (
     <div className="flex h-dvh flex-col bg-bg-dark pt-safe">
       <BarcodeScan
+        key={readerRound}
         className="flex-1"
         cameraOff={cameraOff}
         onGtin={handleGtin}
@@ -524,8 +533,9 @@ export function ScanStage({
                       : "바코드를 틀 안에 맞춰 주세요"}
               </p>
             )}
-            {state.stage === "camera" &&
-              state.retryable === null &&
+            {(state.stage === "camera"
+              ? state.retryable === null
+              : state.stage === "manual" && !withoutCamera) &&
               gtin === null &&
               !manualOpen &&
               !missOpen &&
@@ -534,6 +544,7 @@ export function ScanStage({
                   key={readRound}
                   onSlow={() => setSlow(true)}
                   onMiss={() => {
+                    readerFailed.current = state.stage === "manual";
                     setMissOpen(true);
                     missCount.current += 1;
                     logRecognizeFail(missCount.current);
@@ -543,42 +554,39 @@ export function ScanStage({
             {renderSheet()}
           </>
         )}
-      >
-        {(state) => (
-          <nav
-            aria-label="다른 방법으로 찾기"
-            // 디자인 186은 홈 인디케이터(34)를 뺀 높이라 기기 safe area를 더한다
-            // 찾는 중 시트가 떠 있으면 디자인처럼 버튼 줄을 비워 두고 그 위에 시트를 올린다(자리는 남긴다).
-            // 3-2로 옮기는 사이에도 시트를 둔다
-            className={cn(
-              "flex h-[calc(186px+var(--safe-bottom))] shrink-0 items-start justify-between px-10 pt-[46px] pb-safe",
-              (finding || foundId || noScore) && "invisible",
-            )}
-          >
-            {photo.input}
-            {/* 【최종】 메모: 어느 화면에서나 「바코드 번호 입력 → 바코드 사진 올리기 → 이름으로 찾기」 */}
-            <ScanAction
-              ref={manualButton}
-              icon={<IconHash />}
-              onClick={() => openManual()}
-            >
-              바코드 번호 입력
-            </ScanAction>
-            <ScanAction
-              icon={<IconImage />}
-              // WASM이 죽었으면 사진도 읽을 수 없다.
-              disabled={state.stage === "manual" || photo.reading}
-              onClick={photo.open}
-            >
-              {photo.reading ? PHOTO_READING : "바코드 사진 올리기"}
-            </ScanAction>
-            {/* 디자인 메모: 이름으로 찾기 → 2-3 검색 */}
-            <ScanAction icon={<IconSearch />} href="/search">
-              이름으로 찾기
-            </ScanAction>
-          </nav>
+      />
+      <nav
+        aria-label="다른 방법으로 찾기"
+        // 디자인 186은 홈 인디케이터(34)를 뺀 높이라 기기 safe area를 더한다
+        // 찾는 중 시트가 떠 있으면 디자인처럼 버튼 줄을 비워 두고 그 위에 시트를 올린다(자리는 남긴다).
+        // 3-2로 옮기는 사이에도 시트를 둔다
+        className={cn(
+          "flex h-[calc(186px+var(--safe-bottom))] shrink-0 items-start justify-between px-10 pt-[46px] pb-safe",
+          (finding || foundId || noScore) && "invisible",
         )}
-      </BarcodeScan>
+      >
+        {photo.input}
+        {/* 【최종】 메모: 어느 화면에서나 「바코드 번호 입력 → 바코드 사진 올리기 → 이름으로 찾기」 */}
+        <ScanAction
+          ref={manualButton}
+          icon={<IconHash />}
+          onClick={() => openManual()}
+        >
+          바코드 번호 입력
+        </ScanAction>
+        <ScanAction
+          icon={<IconImage />}
+          // 판독기를 불러오지 못했어도 둔다(SCAN_004). 사진을 고르면 판독기를 다시 불러온다
+          disabled={photo.reading}
+          onClick={photo.open}
+        >
+          {photo.reading ? PHOTO_READING : "바코드 사진 올리기"}
+        </ScanAction>
+        {/* 디자인 메모: 이름으로 찾기 → 2-3 검색 */}
+        <ScanAction icon={<IconSearch />} href="/search">
+          이름으로 찾기
+        </ScanAction>
+      </nav>
 
       {(finding || foundId) && <ScanFindingSheet />}
       {/* 결과 자리는 모달이 아니라 결과만 읽어 준다(영역은 늘 두고 안쪽만 바꾼다) */}
@@ -739,7 +747,7 @@ function OnMount({ run }: { run: () => void }) {
   return null;
 }
 
-/** 카메라로 읽는 동안만 그려 시간을 센다. 그려지지 않으면(결과·시트가 떠 있으면) 멈춘다 */
+/** 카메라로 읽는 동안(판독기를 불러오지 못했을 때 포함)만 그려 시간을 센다. 그려지지 않으면(결과·시트가 떠 있으면) 멈춘다 */
 function ReadTimer({
   onSlow,
   onMiss,

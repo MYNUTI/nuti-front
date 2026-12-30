@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { clearRequestDraft } from "@/app/contribute/request/request-draft";
 import { clearRecent } from "@/app/search/recent-store";
 import { BackButton } from "@/components/common/back-button";
 import { ListRow } from "@/components/common/list-row";
@@ -63,7 +64,7 @@ export function SettingsScreen({
 
   /*
    * 서버에서 로그아웃하고(토큰 · 익명 ID 정리는 `useLogout`) 확인 시트 문구대로 이 기기의 비교함과 최근 검색어를
-   * 지운다. 몸 정보는 기기에 저장하지 않아(계정에만, 2026-12-13 결정) 지울 것이 없다.
+   * 지운다. 보내지 못한 제품 요청도 검색한 말이 들어 있어 함께 지운다. 몸 정보는 기기에 저장하지 않아(계정에만, 2026-12-13 결정) 지울 것이 없다.
    * 401은 서버가 이미 로그인으로 보지 않는 것이라 이 기기만 정리하고 로그아웃으로 친다. 그 밖의 실패는 로그인 상태로
    * 남고 공통 알림 띠 「인터넷 연결을 확인하고…」가 뜬다(다시 누르면 된다).
    * mutate 콜백은 끝나기 전에 화면을 떠나면 불리지 않아 이 기기 값은 요청 Promise로 받아 떠나도 지운다.
@@ -75,6 +76,7 @@ export function SettingsScreen({
     const clearDevice = () => {
       clearCompare();
       clearRecent();
+      clearRequestDraft();
     };
     const leave = () => router.replace("/my");
     // 미리보기(`?state=login`)는 토큰이 없어 보내면 401 → 익명 ID까지 바뀐다. 화면 이동만 한다

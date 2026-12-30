@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 const SHOW_AFTER_MS = 1_000;
 
@@ -17,18 +17,38 @@ let mountedCount = 0;
 let resetTimer: ReturnType<typeof setTimeout> | undefined;
 
 /**
+ * 서버가 그려 보낸 줄이면 기다림은 첫 화면이 보인 때 시작했다(effect는 하이드레이션 뒤에야 실행돼 그만큼 늦다).
+ * 첫 화면 시각이 아직 없으면(그리기 전에 하이드레이션됨 · 모르는 브라우저) 지금부터 센다 — 이동을 시작한 때로 세면 서버
+ * 응답이 느렸을 때 글자가 바로 번쩍인다
+ */
+export function firstPaintAt(): number {
+  const paint = performance.getEntriesByName("first-contentful-paint")[0];
+  return paint?.startTime ?? performance.now();
+}
+
+const noSubscribe = () => () => {};
+
+/**
  * 「불러오는 중」 글자. 【최종】 ⑩ 공통 메모 「1초 미만이면 아무것도 띄우지 않음(모든 화면 공통)」이라 기다림이 1초를 넘으면
- * 넣는다(빨리 끝나면 깜빡이지 않게). 화면 읽기가 읽게 감싸는 알림 영역(`role="status"`)은 쓰는 쪽이 처음부터 둔다
+ * 보인다(빨리 끝나면 깜빡이지 않게). 주소를 바로 열면 서버가 나머지를 보내는 동안 effect가 실행되지 않아 CSS 시간
+ * (`loading-text`, globals.css)이 켜고, effect가 실행되면 이어 센 시각에 JS가 켠다. 화면 읽기 글자는 JS만 넣는다 —
+ * 감싸는 알림 영역(`role="status"`)은 쓰는 쪽이 처음부터 둔다
  */
 export function LoadingText() {
   const [shown, setShown] = useState(false);
+  const hydrating = useSyncExternalStore(
+    noSubscribe,
+    () => false,
+    () => true,
+  );
+  const [fromServer] = useState(hydrating);
   useEffect(() => {
     clearTimeout(resetTimer);
     mountedCount += 1;
-    waitingSince ??= Date.now();
+    waitingSince ??= fromServer ? firstPaintAt() : performance.now();
     const timer = setTimeout(
       () => setShown(true),
-      loadingTextDelay(Date.now() - waitingSince),
+      loadingTextDelay(performance.now() - waitingSince),
     );
     return () => {
       clearTimeout(timer);
@@ -38,8 +58,15 @@ export function LoadingText() {
           waitingSince = null;
         }, 0);
     };
-  }, []);
-  return shown ? "불러오는 중" : null;
+  }, [fromServer]);
+  return (
+    <>
+      <span aria-hidden className={shown ? undefined : "loading-text"}>
+        불러오는 중
+      </span>
+      {shown && <span className="sr-only">불러오는 중</span>}
+    </>
+  );
 }
 
 /*

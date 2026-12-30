@@ -21,12 +21,6 @@ import { rememberCameraAllowed } from "@/lib/scan/camera-allowed";
 export type BarcodeScanProps = {
   onGtin: (gtin: Gtin, source: ScanSource) => void;
   /**
-   * 뷰파인더 아래를 호출자가 그린다. 보조 입력 버튼과 문구는 온보딩과 메인 탭이 달라서
-   * 스캐너가 소유하지 않는다. 단계를 넘겨주는 이유는 WASM이 죽었을 때처럼 호출자의
-   * 버튼 상태가 스캐너 상태에 따라 달라져야 하기 때문이다.
-   */
-  children?: (state: ScanState) => React.ReactNode;
-  /**
    * 뷰파인더 위에 겹쳐 그린다(상단 막대·안내 문장·결과 시트). 카메라 단계가 아니어도 같은 자리에 둔다.
    * 안내 문장이 단계마다 달라 단계를 넘겨준다.
    */
@@ -46,7 +40,6 @@ export type BarcodeScanProps = {
  */
 export function BarcodeScan({
   onGtin,
-  children,
   overlay,
   cameraOff = false,
   className,
@@ -126,8 +119,6 @@ export function BarcodeScan({
           className={className}
         />
       )}
-
-      {children?.(state)}
     </>
   );
 }

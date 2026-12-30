@@ -41,6 +41,8 @@ export const contributionMutations = {
         postAnalysisRequest(api, input),
       // 3-6 제품 요청하기가 실패 문장을 폼 안에 보인다
       meta: { notifyError: false },
+      // 기본값이면 오프라인에서 실패하지 않고 멈춰, 실패 문장도 적은 내용 남기기도 동작하지 않는다
+      networkMode: "always",
       // 마이는 내가 접수한 분석 요청 수를, 4-3은 내가 보낸 요청을 보여 준다
       onSuccess: () => {
         onSent?.();
