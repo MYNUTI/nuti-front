@@ -19,7 +19,7 @@ import { CameraPermission } from "./camera-permission";
 
 /*
  * 스캔에 들어오면 카메라 권한부터 본다. 디자인 메모: 한 번 허용하면 다음부터는 0-3 없이 바로 3-1.
- *   허용됨 → 3-1 스캔 · 거부됨 → 0-3x · 아직 안 물어봄·알 수 없음 → 0-3 권한 안내
+ *   허용됨 → 3-1 스캔 · 거부됨 → 0-3x · 아직 안 물어봄·알 수 없음 → 허용한 적이 있으면 3-1, 없으면 0-3 권한 안내
  * 권한 창은 스캐너가 카메라를 열 때(getUserMedia) 뜬다. 그래서 「카메라 허용하기」는 스캐너를 띄우기만 하고,
  * 거기서 거부하면 스캐너가 알려 0-3x로 간다.
  * 그보다 먼저 PC면 홈으로 보내 안내 시트를 띄운다. 앱 안 브라우저는 막지 않고 카메라를 열어 보고(카메라 위 안내 줄),
@@ -132,11 +132,11 @@ export function ScanEntry({
         forgetCameraAllowed();
       }
       setStep(
-        // 권한 상태를 읽을 수 없는 브라우저는 이 기기에서 허용한 적이 있으면 바로 3-1(ONB_007)
-        state === "granted" || (state === "unknown" && isCameraAllowedBefore())
-          ? { name: "scan" }
-          : state === "denied"
-            ? { name: "denied" }
+        // 이 기기에서 허용한 적이 있으면 권한 상태를 읽을 수 없거나 「매번 묻기」(prompt)여도 바로 3-1(ONB_007)
+        state === "denied"
+          ? { name: "denied" }
+          : state === "granted" || isCameraAllowedBefore()
+            ? { name: "scan" }
             : { name: "ask" },
       );
     });
@@ -223,7 +223,7 @@ export function ScanEntry({
                   : () => {
                       logCameraDenied(!!step.primed);
                       forgetCameraAllowed();
-                      // 「카메라 다시 켜기」로 열었다가 다시 거부되면 「아직 꺼져 있어요」(권한 상태를 읽을 수 없는 브라우저)
+                      // 「카메라 다시 켜기」로 열었다가 다시 거부되면 「아직 꺼져 있어요」(권한 상태를 읽을 수 없거나 「매번 묻기」인 브라우저)
                       setStep({ name: "denied", stillOff: retried });
                     }
             }

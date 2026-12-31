@@ -84,7 +84,7 @@ export function BarcodeScan({
 
       try {
         const lens = await pickMainLens();
-        // 카메라를 열 수 있었다(권한 허용). 권한 상태를 읽을 수 없는 브라우저에서 다음에 0-3을 건너뛰는 데 쓴다
+        // 카메라를 열 수 있었다(권한 허용). 권한 상태를 읽을 수 없거나 「매번 묻기」일 때 다음에 0-3을 건너뛰는 데 쓴다
         rememberCameraAllowed();
         if (!cancelled) dispatch({ type: "LENS_RESOLVED", lens });
       } catch (error) {
