@@ -6,6 +6,8 @@ import { Button } from "@/components/common/button";
 import { BottomSheet } from "@/components/common/sheet";
 import { useCameraPlace } from "@/components/scan/use-camera-place";
 
+import { skipOnboardingAbandon } from "./onboarding-abandon";
+
 /*
  * 0-4 서비스 소개(카카오톡 안에서 열었을 때, 【최종】 9306:8730).
  * 앱 안 브라우저에서 처음 열면 0-4 위에 한 번만 띄운다. 앱 이름은 넣지 않고 모든 앱 안 브라우저에 같은 문장을 쓴다(【최종】 메모).
@@ -73,6 +75,7 @@ export function InAppBrowserSheet() {
             kind="lime"
             onClick={() => {
               writeSeen();
+              skipOnboardingAbandon();
               window.location.href = openExternal(window.location.href);
             }}
           >

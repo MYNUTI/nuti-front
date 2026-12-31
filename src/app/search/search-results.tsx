@@ -484,7 +484,7 @@ function NoResults({
           가지고 있는 제품이라면
         </h3>
         <Button kind="secondary" asChild>
-          <Link href="/scan" onClick={() => act(null)}>
+          <Link href="/scan" onClick={() => act("scan")}>
             바코드 찍기
           </Link>
         </Button>

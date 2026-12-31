@@ -130,8 +130,9 @@ export type AppEventName =
 /** 스캔한 곳 추정. 매장 · 집 · 알 수 없음(LOG_005) */
 export type ScanContext = "store" | "home" | "unknown";
 
-/** 2-4b에서 고른 행동. correct는 바꿔 찾을 말, contribute는 요청 · 영양성분표 찍기, category는 같은 종류의 비슷한 제품 */
-export type ZeroResultAction = "correct" | "contribute" | "category" | "exit";
+/** 2-4b에서 고른 행동. correct는 바꿔 찾을 말, contribute는 요청 · 영양성분표 찍기, category는 같은 종류의 비슷한 제품, scan은 바코드 찍기 */
+export type ZeroResultAction =
+  "correct" | "contribute" | "category" | "scan" | "exit";
 
 /**
  * 이벤트별 속성(기능명세 LOG_002). 서버는 `props`를 검사하지 않고 그대로 저장해, 이름이 틀려도 오류가 나지 않는다.
