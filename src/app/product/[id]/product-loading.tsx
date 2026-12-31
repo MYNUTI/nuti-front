@@ -9,11 +9,11 @@ import { IconBack, IconBarcode } from "@/components/icons";
 /*
  * 3-2 위 줄(뒤로 + 검색칸 + 바코드). 불러오는 중에도 그대로 둔다(디자인 메모).
  * 【최종】 메모: ‹ → 어디서 왔든 2-1 홈(이전 화면은 기기 뒤로 가기로). 홈이 상태(첫 방문 · 담아 둔 비교함)를 스스로 고른다.
- * 바코드 → 3-1 스캔(연달아 찍기).
+ * 바코드 → 3-1 스캔(연달아 찍기). 검색칸은 홈 검색칸과 같은 높이(화면 위에서 16)다.
  */
 export function ProductTopBar() {
   return (
-    <header className="flex h-14 items-center gap-1 px-1">
+    <header className="flex h-17 items-center gap-1 px-1 pt-3">
       <TopBarButton asChild aria-label="홈으로">
         <Link href="/home">
           <IconBack />

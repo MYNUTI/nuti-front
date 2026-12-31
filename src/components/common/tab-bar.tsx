@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 /*
  * v2/TabBar — 탭 4곳 + 가운데 돌출 스캔 버튼(탭은 이동, 찍기는 동작이라 따로 튀어나온다).
  * 선택 탭만 tab/active 색 + 굵게. 디자인의 홈 인디케이터 34px 자리는 기기 safe area로 대신한다.
+ * 목록 줄 위에 얹은 버튼(기록 탭 ♡ 등 z-10)이 탭 위로 비치지 않게 그보다 위 층에 둔다.
  */
 const TABS = [
   { href: "/home", label: "홈", Icon: IconHome },
@@ -29,7 +30,7 @@ export function TabBar() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed-app bottom-0 border-t border-line-default bg-bg-page pb-safe">
+    <nav className="fixed-app bottom-0 z-20 border-t border-line-default bg-bg-page pb-safe">
       <ul className="flex h-14">
         {TABS.map(({ href, label, Icon }) => {
           const path = href.split("?")[0];
