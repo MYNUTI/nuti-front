@@ -11,8 +11,12 @@ import { BottomCta } from "@/components/common/bottom-cta";
 import { Button } from "@/components/common/button";
 import { SelectCard } from "@/components/common/select-card";
 import { Toast } from "@/components/common/toast";
-import { adsConsentMessage } from "@/components/consent/ads-consent";
+import {
+  adsConsentChangedAt,
+  adsConsentMessage,
+} from "@/components/consent/ads-consent";
 import { markAdsNoticeShown } from "@/lib/auth/progress";
+import { useMyConsents } from "@/lib/consent/queries";
 
 import { useSignedInOrLeave } from "../use-signed-in";
 
@@ -30,6 +34,7 @@ export function SignupGoalForm({
   const signedIn = useSignedInOrLeave((result) => result.signup !== undefined);
   const bodyConsent = signedIn?.signup?.body ?? false;
   const adsConsent = signedIn?.signup?.adsNotice ?? false;
+  const consents = useMyConsents({ enabled: adsConsent });
   const pickGoal = usePickGoal("5-6c");
   const [goal, setGoal] = useState(initialGoal);
   const [missing, setMissing] = useState(false);
@@ -113,10 +118,11 @@ export function SignupGoalForm({
           다음
         </Button>
       </BottomCta>
-      {/* 5-6에서 광고성 정보 수신에 동의했으면 다음 화면 위에 날짜를 알린다(법 의무, 【최종】 5-6 메모) */}
+      {/* 5-6에서 광고성 정보 수신에 동의했으면 다음 화면 위에 날짜를 알린다(법 의무, 【최종】 5-6 메모).
+          가입 응답에는 기록된 시각이 없어 따로 조회한다. 기다리느라 알림이 빠지지 않게 바로 띄우고, 오면 날짜만 바뀐다 */}
       {adsConsent && (
         <Toast
-          message={adsConsentMessage(true)}
+          message={adsConsentMessage(true, adsConsentChangedAt(consents.data))}
           className="bottom-[calc(76px+var(--safe-bottom))]"
         />
       )}

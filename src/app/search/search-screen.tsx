@@ -104,7 +104,11 @@ export function SearchScreen({
     <div className="flex min-h-dvh flex-col bg-bg-page pb-safe">
       {/* 【최종】 2-4(내려 볼 때): 결과를 내려도 검색칸은 위에 붙어 있다 */}
       <div className="sticky top-0 z-20 bg-bg-page pt-safe">
-        <TopBar left={<BackButton fallbackHref="/home" />}>
+        {/* 검색칸이 홈 검색칸과 같은 높이(화면 위에서 16)에 오게 한다. `loading.tsx`의 위 줄도 같은 값이다 */}
+        <TopBar
+          className="h-16 pt-3"
+          left={<BackButton fallbackHref="/home" />}
+        >
           <form
             role="search"
             className="min-w-0 flex-1"

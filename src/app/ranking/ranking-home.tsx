@@ -10,6 +10,7 @@ import { EmptyState, ErrorState } from "@/components/common/empty-state";
 import { TabBar } from "@/components/common/tab-bar";
 import { LoadingText } from "@/components/common/loading-line";
 import { useDeviceGoal } from "@/lib/goal/device";
+import { passThrough } from "@/lib/logging/entry";
 import { rankingQueries } from "@/lib/ranking/queries";
 
 import type { RankingGoal, RankingMajor } from "./model";
@@ -32,6 +33,7 @@ import { RankingCategorySheet } from "./ranking-category-sheet";
 import { RankingFilterSheet } from "./ranking-filter-sheet";
 import { TopRow } from "./ranking-items";
 import { useRankingFilters } from "./use-ranking-filters";
+import { useRankingView } from "./use-ranking-view";
 
 const noSubscribe = () => () => {};
 
@@ -94,13 +96,19 @@ export function RankingHome({
     () => null,
   );
 
+  // 탭이 거쳐 가는 것이 아니라 실제로 보인 첫 화면이면 들어온 화면으로 센다(`ranking_view`)
+  const shown = useRef(false);
   useEffect(() => {
     if (last) {
+      if (!shown.current) passThrough("/ranking");
       router.replace(`/ranking/${encodeURIComponent(last)}`);
       return;
     }
     // 이어 볼 곳이 없으면 표시를 지워, 다른 화면에 갔다가 뒤로 왔을 때 이어 보기가 걸리지 않게 한다
-    if (!fromTab) return;
+    if (!fromTab) {
+      shown.current = true;
+      return;
+    }
     const params = new URLSearchParams(searchParams);
     params.delete("from");
     const query = params.toString();
@@ -131,6 +139,8 @@ export function RankingHome({
     // 필터를 바꾸면 새 묶음이 올 때까지 앞 묶음을 둔다
     placeholderData: keepPreviousData,
   });
+
+  useRankingView("전체", !last && !failed && !!leaders.data);
 
   if (last)
     return (

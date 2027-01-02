@@ -217,6 +217,7 @@ export function CheckForm({
               aria-describedby={undefined}
               className="fixed-app inset-y-0 z-50 flex flex-col bg-bg-dark pt-safe pb-[max(var(--safe-bottom),12px)] outline-none"
             >
+              <Dialog.Title className="sr-only">찍은 사진</Dialog.Title>
               <TopBar
                 tone="dark"
                 right={
@@ -226,9 +227,7 @@ export function CheckForm({
                     </TopBarButton>
                   </Dialog.Close>
                 }
-              >
-                <Dialog.Title className="sr-only">찍은 사진</Dialog.Title>
-              </TopBar>
+              />
               {/* 메모: 크게 본 모습은 그림이 없어 화면 가득 사진만(남은 질문 46) */}
               <div className="relative min-h-0 flex-1">
                 <Image

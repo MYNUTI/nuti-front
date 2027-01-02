@@ -18,6 +18,7 @@ import { productKeys } from "@/lib/product/keys";
 import { rankingKeys } from "@/lib/ranking/keys";
 import { savedKeys } from "@/lib/saved/keys";
 import { searchKeys } from "@/lib/search/keys";
+import { clearPickFor } from "@/lib/scan/pick";
 
 // 누가 요청하느냐(토큰·익명 ID)에 따라 응답이 달라지는 조회. 약관·샘플·자동완성·인기 검색어는 사용자와
 // 무관해 빼고, 사용자에 따라 달라지는 조회를 새로 만들면 여기에 넣는다
@@ -102,6 +103,7 @@ export function connectSession(queryClient: QueryClient) {
     if (data === "logout") {
       clearSignedIn();
       clearPendingSignup();
+      clearPickFor();
     }
     void (data === "login"
       ? invalidateUserQueries(queryClient)

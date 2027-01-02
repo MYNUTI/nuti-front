@@ -11,12 +11,16 @@ import { ListRow } from "@/components/common/list-row";
 import { ConfirmSheet } from "@/components/common/sheet";
 import { Toast } from "@/components/common/toast";
 import { TopBar, TopBarButton } from "@/components/common/top-bar";
-import { adsConsentMessage } from "@/components/consent/ads-consent";
+import {
+  adsConsentChangedAt,
+  adsConsentMessage,
+} from "@/components/consent/ads-consent";
 import { BodyConsentSheet } from "@/components/consent/consent-sheets";
 import { IconSearch } from "@/components/icons";
 import { LoadingText } from "@/components/common/loading-line";
 import { useIsLoggedIn } from "@/lib/auth/session";
 import { useChangeConsent, useMyConsents } from "@/lib/consent/queries";
+import type { ConsentState } from "@/lib/consent/types";
 
 import {
   CONSENT_ITEM,
@@ -95,8 +99,9 @@ export function ConsentScreen({
     setToast((prev) => ({ id: (prev?.id ?? 0) + 1, message, brief }));
   }
 
-  function changed(key: Key, on: boolean) {
-    if (key === "ads") notify(adsConsentMessage(on));
+  function changed(key: Key, on: boolean, saved?: ConsentState[]) {
+    if (key === "ads")
+      notify(adsConsentMessage(on, adsConsentChangedAt(saved)));
     // 【최종】 메모: 실제로 철회했을 때만 「철회했어요」(2초)
     else if (!on) notify("철회했어요", true);
   }
@@ -109,7 +114,7 @@ export function ConsentScreen({
     }
     change.mutate(
       { item: CONSENT_ITEM[key], agreed: on },
-      { onSuccess: () => changed(key, on) },
+      { onSuccess: (saved) => changed(key, on, saved) },
     );
   }
 

@@ -61,7 +61,8 @@ export async function NoScoreScreen({
 
   return (
     <main className="flex flex-1 flex-col bg-bg-page pt-safe pb-[calc(76px+max(var(--safe-bottom),12px))]">
-      <header className="flex h-13 items-center justify-between px-1">
+      {/* 먼저 보이는 3-2 뼈대(`ProductTopBar`)와 같은 높이라 불러온 뒤 ‹와 내용이 움직이지 않는다 */}
+      <header className="flex h-17 items-center justify-between px-1 pt-3">
         {/* 【최종】 메모: 뒤로(‹) → 2-1 홈. 이전 화면은 기기 뒤로 가기로 */}
         <TopBarButton asChild aria-label="홈으로">
           <Link href="/home">

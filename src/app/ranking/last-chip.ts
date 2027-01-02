@@ -23,3 +23,12 @@ export function writeLastChip(code: string) {
     // 저장이 막혔으면 다음에 처음 화면으로 연다
   }
 }
+
+/** 계정 삭제 뒤 이 기기를 처음 방문 상태로 돌릴 때 부른다(ACCT_008) */
+export function clearLastChip() {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // 저장이 막혔으면 남은 값도 없다
+  }
+}

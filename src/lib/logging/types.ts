@@ -130,8 +130,21 @@ export type AppEventName =
 /** 스캔한 곳 추정. 매장 · 집 · 알 수 없음(LOG_005) */
 export type ScanContext = "store" | "home" | "unknown";
 
-/** 2-4b에서 고른 행동. correct는 바꿔 찾을 말, contribute는 요청 · 영양성분표 찍기, category는 같은 종류의 비슷한 제품 */
-export type ZeroResultAction = "correct" | "contribute" | "category" | "exit";
+/** 2-4b에서 고른 행동. correct는 바꿔 찾을 말, contribute는 요청 · 영양성분표 찍기, category는 같은 종류의 비슷한 제품, scan은 바코드 찍기 */
+export type ZeroResultAction =
+  "correct" | "contribute" | "category" | "scan" | "exit";
+
+/** 순위를 열기 바로 전에 본 화면. result는 제품 결과, direct는 앱 안에서 온 것이 아닐 때(주소 · 다른 사이트 · 새로 고침) */
+export type RankingEntry =
+  | "home"
+  | "search"
+  | "result"
+  | "ranking"
+  | "compare"
+  | "history"
+  | "my"
+  | "other"
+  | "direct";
 
 /**
  * 이벤트별 속성(기능명세 LOG_002). 서버는 `props`를 검사하지 않고 그대로 저장해, 이름이 틀려도 오류가 나지 않는다.
@@ -231,6 +244,14 @@ export type AppEventProps = {
   search_use: { query: string; result_count: number; sort_version: number };
   /** rank는 1부터. 맨 위 한 칸(이름이 같은 제품)도 센다 */
   search_result_tap: { rank: number; sort: SearchSort; sort_version: number };
+  /** category는 중분류(칩) · 대분류 코드, 고르지 않았으면 「전체」. coverage_pct는 중분류에만 있다(점수 있는 제품 %) */
+  ranking_view: {
+    category: string;
+    coverage_pct?: number;
+    entry: RankingEntry;
+  };
+  /** row_count는 고른 구간의 제품 수. band는 고른 점수 구간(1 매우 높음 ~ 5 매우 낮음), 전체면 뺀다 */
+  history_view: { row_count: number; band?: number };
   filter: {
     sellers: Seller[];
     brands: string[];

@@ -33,6 +33,7 @@ import {
 } from "./ranking-frame";
 import { RankRow } from "./ranking-items";
 import { useRankingFilters } from "./use-ranking-filters";
+import { useRankingView } from "./use-ranking-view";
 
 // 【최종】 메모: 묶음마다 실제 제품 상위 3개(다이어트 점수 순). 서버(`GET /rankings/overview`)도 칩마다 3개를 준다
 const ROWS_PER_GROUP = 3;
@@ -86,6 +87,7 @@ export function RankingMajorAll({
     // 필터를 바꾸면 새 묶음이 올 때까지 앞 묶음을 둔다
     placeholderData: keepPreviousData,
   });
+  useRankingView(major.code, !failed && !!overview.data);
   const groups = (overview.data?.groups ?? []).map((group) => ({
     chip: group.category,
     coverage: group.coverage,

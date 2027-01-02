@@ -37,6 +37,7 @@ import { writeLastChip } from "./last-chip";
 import { RankingCategorySheet } from "./ranking-category-sheet";
 import { RankingFilterSheet } from "./ranking-filter-sheet";
 import { useRankingFilters } from "./use-ranking-filters";
+import { useRankingView } from "./use-ranking-view";
 import { FilterChips, MidTabs, RankingTitleBar } from "./ranking-frame";
 import { RankCard } from "./ranking-items";
 
@@ -117,6 +118,7 @@ export function RankingList({
   const noResult = filtered && !!page && page.items.length === 0;
 
   useEffect(() => writeLastChip(code), [code]);
+  useRankingView(code, !failed && !!page, page?.coverage);
 
   // 정렬 · 필터 · 불러온 개수를 주소에 남겨 새로 고치거나 상세에서 뒤로 와도 같은 목록이 열린다.
   // 기록은 쌓지 않고, 다른 주소 값(목표 · 미리 보기)은 그대로 둔다
