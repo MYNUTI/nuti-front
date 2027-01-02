@@ -27,6 +27,7 @@ import {
 import { useDeviceGoal } from "@/lib/goal/device";
 import type { Goal } from "@/lib/goal/types";
 import { historyQueries } from "@/lib/history/queries";
+import { logEvent } from "@/lib/logging/track";
 import { useRemoveSavedProduct, useSaveProduct } from "@/lib/saved/queries";
 import { Toast } from "@/components/common/toast";
 import { logProductSave } from "@/components/product/save-log";
@@ -178,6 +179,17 @@ export function RecentTab({
   const groups = groupByDay(rows, new Date());
   // 거른 뒤 서로 다른 제품 수(메모). 앞 목록을 두는 동안은 새 구간의 수를 모른다
   const count = isPlaceholderData ? undefined : data?.pages[0]?.total;
+  // 캐시에 남은 옛 목록이 아니라 새로 받은 수를 탭을 열 때 한 번만 보낸다
+  const logged = useRef(false);
+  const viewedCount = history.isFetching || history.isError ? undefined : count;
+  useEffect(() => {
+    if (preview || viewedCount === undefined || logged.current) return;
+    logged.current = true;
+    logEvent("history_view", {
+      screen: "4-1",
+      props: { row_count: viewedCount, band: band ?? undefined },
+    });
+  }, [preview, viewedCount, band]);
   const goalLabel = GOAL_LABEL[SCREEN_GOAL[goal]];
   const state =
     preview ??
@@ -265,7 +277,10 @@ export function RecentTab({
             type="button"
             ref={trigger}
             aria-haspopup="dialog"
-            onClick={() => setSheetOpen(true)}
+            onClick={() => {
+              setSheetOpen(true);
+              logEvent("summary_view", { screen: "4-1" });
+            }}
             className={cn(
               "flex h-11 items-center gap-0.5 text-body2-medium text-text-strong",
               band ? "pl-2" : "pl-2 [&_svg]:size-4",

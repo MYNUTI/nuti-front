@@ -134,6 +134,18 @@ export type ScanContext = "store" | "home" | "unknown";
 export type ZeroResultAction =
   "correct" | "contribute" | "category" | "scan" | "exit";
 
+/** 순위를 열기 바로 전에 본 화면. result는 제품 결과, direct는 앱 안에서 온 것이 아닐 때(주소 · 다른 사이트 · 새로 고침) */
+export type RankingEntry =
+  | "home"
+  | "search"
+  | "result"
+  | "ranking"
+  | "compare"
+  | "history"
+  | "my"
+  | "other"
+  | "direct";
+
 /**
  * 이벤트별 속성(기능명세 LOG_002). 서버는 `props`를 검사하지 않고 그대로 저장해, 이름이 틀려도 오류가 나지 않는다.
  * 추천순 · 인기순 계산이 `product_id` · `removed` · `view_id` · `dwell_ms`를 이 이름으로 읽는다(백엔드
@@ -232,6 +244,14 @@ export type AppEventProps = {
   search_use: { query: string; result_count: number; sort_version: number };
   /** rank는 1부터. 맨 위 한 칸(이름이 같은 제품)도 센다 */
   search_result_tap: { rank: number; sort: SearchSort; sort_version: number };
+  /** category는 중분류(칩) · 대분류 코드, 고르지 않았으면 「전체」. coverage_pct는 중분류에만 있다(점수 있는 제품 %) */
+  ranking_view: {
+    category: string;
+    coverage_pct?: number;
+    entry: RankingEntry;
+  };
+  /** row_count는 고른 구간의 제품 수. band는 고른 점수 구간(1 매우 높음 ~ 5 매우 낮음), 전체면 뺀다 */
+  history_view: { row_count: number; band?: number };
   filter: {
     sellers: Seller[];
     brands: string[];

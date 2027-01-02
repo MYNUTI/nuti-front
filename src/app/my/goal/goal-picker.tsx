@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 
 import { SelectCard } from "@/components/common/select-card";
+import { trackReturn } from "@/lib/logging/entry";
 
 import type { Goal } from "../_fixtures";
 import { GOAL_CARDS } from "../goals";
@@ -20,6 +21,8 @@ export function GoalPicker({ goal, next }: { goal: Goal; next?: string }) {
 
   function change(to: Goal) {
     pickGoal(to);
+    // 보던 순위로 돌아가는 것을 새로 연 것으로 세지 않게 한다(`ranking_view`)
+    if (next) trackReturn(next.split("?")[0]);
     // 5-2를 방문 기록에서 빼 돌아간 화면에서 뒤로 가기가 5-2로 오지 않게 한다
     router.replace(next ?? `/my?from=${goal}`);
   }
